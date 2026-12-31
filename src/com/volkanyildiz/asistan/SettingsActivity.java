@@ -89,6 +89,7 @@ public class SettingsActivity extends Activity {
         section.addView(themes);
         check("Holografik çekirdek (kapalıysa robot görseli)", "hologram", true, null);
         check("Görsel efektler ve animasyonlar", "fx", true, null);
+        check("Bilim kurgu göstergesi (halkalar ve veri yazıları)", "scifi", true, null);
 
         section("Ses");
         check("Sesli yanıt", "voice", true, null);

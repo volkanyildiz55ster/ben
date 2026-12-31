@@ -20,6 +20,9 @@ public class SceneView extends View {
     /** true: holografik çekirdek, false: robot görselleri. */
     public boolean hologram = true;
     private final HudCore core = new HudCore();
+    private final HudArt art = new HudArt();
+    /** Bilim kurgu gösterge katmanı. */
+    public boolean scifi = true;
     /** Arkadaki 3B çekirdek; yoksa veya çalışmazsa 2B çizilir. */
     CoreView core3d;
     /** Mikrofon ses seviyesi 0..1; -1 ise yapay dalga. */
@@ -138,7 +141,8 @@ public class SceneView extends View {
             }
             // 3B görünümde süs çizgileri kapalı; yalnızca dokunma ve konum radarı
             if (animated) effects(c, w, h, w / 756, w / 2, h * .38f, rgb, !real);
-            status(c, w, h, rgb);
+            if (scifi) readout(c, w, h, t, rgb, loud);
+            else status(c, w, h, rgb);
             return;
         }
 
@@ -223,6 +227,17 @@ public class SceneView extends View {
 
         if (animated) effects(c, w, h, s, w / 2, top + 640 * s, rgb, true);
         status(c, w, h, rgb);
+    }
+
+    private void readout(Canvas c, float w, float h, float t, int rgb, float loud) {
+        String[] names = {"HAZIR", "DİNLİYOR", "DÜŞÜNÜYOR", "KONUŞUYOR", "TARIYOR"};
+        BatteryManager bm = (BatteryManager) getContext().getSystemService(Context.BATTERY_SERVICE);
+        String place = getContext().getSharedPreferences("ayarlar", Context.MODE_PRIVATE).getString("place", "");
+        place = place.split(",")[0].trim().toUpperCase(new Locale("tr", "TR"));
+        if (place.length() > 14) place = place.substring(0, 13) + "…";
+        art.draw(c, w, h, t, rgb, Math.min(1, loud), new String[]{clock.format(new Date()),
+                "%" + bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY), names[state], place.isEmpty() ? "—" : place});
+        if (animated) postInvalidateDelayed(32);
     }
 
     private void status(Canvas c, float w, float h, int rgb) {

@@ -94,6 +94,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         prefs = getSharedPreferences("ayarlar", MODE_PRIVATE);
         // 13. sürümün yeni görünümü bir kez varsayılan yapılır; kullanıcı sonra değiştirebilir
         if (!prefs.getBoolean("look13", false)) prefs.edit().putInt("theme", 5).putBoolean("look13", true).apply();
+        // 22. sürümün bilim kurgu görünümü için mavi hologram teması bir kez seçilir
+        if (!prefs.getBoolean("look22", false)) prefs.edit().putInt("theme", 1).putBoolean("look22", true).apply();
         theme = Theme.get(prefs.getInt("theme", 0));
         setTheme(theme.light ? android.R.style.Theme_Material_Light_NoActionBar : android.R.style.Theme_Material_NoActionBar);
         super.onCreate(state);
@@ -326,6 +328,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         resumed = true;
         hud.animated = fx;
         hud.hologram = prefs.getBoolean("hologram", true);
+        hud.scifi = prefs.getBoolean("scifi", true);
         core3d.setVisibility(hud.hologram ? View.VISIBLE : View.GONE);
         chat.animated = fx;
         if (fx) parallax.start(); else parallax.stop();
