@@ -76,6 +76,9 @@ public class BrainTest {
         com.volkanyildiz.asistan.History.add(f, "Siz: İlk\nsatır \\ n");
         com.volkanyildiz.asistan.History.add(f, "Asistan: ikinci");
         if (com.volkanyildiz.asistan.History.search(f, "").size() != 2 || !com.volkanyildiz.asistan.History.search(f, "ilk").get(0).contains("İlk\nsatır \\ n")) throw new AssertionError("geçmiş");
+        long m = 60000L;
+        int[] k = com.volkanyildiz.asistan.History.conversation(new long[]{0, m, 100 * m, 101 * m, 131 * m, 200 * m}, 3);
+        if (k[0] != 2 || k[1] != 4) throw new AssertionError("konuşma sınırı");
         f.delete();
         System.out.println("tüm testler geçti");
     }

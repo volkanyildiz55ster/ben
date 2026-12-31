@@ -35,7 +35,8 @@ public class ChatView extends ScrollView {
 
     public void add(String line) {
         lines.add(line);
-        History.add(new java.io.File(getContext().getFilesDir(), "history.txt"), line);
+        if (getContext().getSharedPreferences("ayarlar", Context.MODE_PRIVATE).getBoolean("gecmis", true))
+            Db.get(getContext()).addChat(line);
         if (lines.size() > 60) {
             lines.remove(0);
             box.removeViewAt(0);

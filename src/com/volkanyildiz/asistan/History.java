@@ -7,7 +7,10 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-/** Sohbet geçmişi: her satır "tarih\tmetin". En fazla 1000 kayıt. */
+/**
+ * Eski metin dosyası biçimi (her satır "tarih\tmetin"): 31.0'dan itibaren geçmiş SQLite'ta (Db) tutulur,
+ * bu sınıf eski kayıtları okur ve konuşma sınırını hesaplar.
+ */
 public final class History {
     static final int LIMIT = 1000;
 
@@ -50,6 +53,25 @@ public final class History {
             }
         } catch (IOException e) { /* boş liste */ }
         return out;
+    }
+
+    /** Eskiden yeniye {tarih, metin} çiftleri. */
+    static List<String[]> entries(File file) throws IOException {
+        List<String[]> out = new ArrayList<String[]>();
+        for (String s : raw(file)) {
+            int tab = s.indexOf('\t');
+            if (tab > 0) out.add(new String[]{s.substring(0, tab), unescape(s.substring(tab + 1))});
+        }
+        return out;
+    }
+
+    /** Arada 30 dakikadan uzun boşluk olmayan mesajlar tek konuşmadır; {ilk, son} sırasını döner. */
+    public static int[] conversation(long[] times, int at) {
+        long gap = 30 * 60000L;
+        int from = at, to = at;
+        while (from > 0 && times[from] - times[from - 1] <= gap) from--;
+        while (to < times.length - 1 && times[to + 1] - times[to] <= gap) to++;
+        return new int[]{from, to};
     }
 
     private static String unescape(String s) {

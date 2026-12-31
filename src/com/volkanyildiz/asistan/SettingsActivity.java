@@ -183,6 +183,7 @@ public class SettingsActivity extends Activity {
         });
 
         section("Veriler");
+        check("Sohbet geçmişini sakla", "gecmis", true, null);
         button(section, "Sohbet geçmişi", new View.OnClickListener() {
             public void onClick(View v) { startActivity(new Intent(SettingsActivity.this, HistoryActivity.class)); }
         });

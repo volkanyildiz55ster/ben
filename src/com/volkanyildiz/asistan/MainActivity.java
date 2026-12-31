@@ -250,6 +250,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(72), dp(64));
             lp.setMargins(dp(3), dp(3), dp(3), dp(6));
             strip.tabs.addView(tile, lp);
+            if (kind == TileView.TALK) // uzun basınca geçmiş
+                tile.setOnLongClickListener(new View.OnLongClickListener() {
+                    public boolean onLongClick(View v) {
+                        startActivity(new Intent(MainActivity.this, HistoryActivity.class));
+                        return true;
+                    }
+                });
             if (kind == TileView.TALK) {
                 homeTab = tile;
                 strip.select(tile);
@@ -259,9 +266,15 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         Button finish = button("Sohbeti bitir", new View.OnClickListener() {
             public void onClick(View v) { talk(false); }
         });
-        finish.setVisibility(View.GONE);
-        root.addView(finish);
-        talkBar = finish;
+        Button past = button("Geçmişte ara", new View.OnClickListener() {
+            public void onClick(View v) { startActivity(new Intent(MainActivity.this, HistoryActivity.class)); }
+        });
+        LinearLayout bar = new LinearLayout(this);
+        bar.addView(past, new LinearLayout.LayoutParams(0, -2, 1));
+        bar.addView(finish, new LinearLayout.LayoutParams(0, -2, 1));
+        bar.setVisibility(View.GONE);
+        root.addView(bar);
+        talkBar = bar;
         talkHidden = new View[]{row, strip, chipStrip};
         rateCard = new RateCard(this);
         screenRoot = root;
