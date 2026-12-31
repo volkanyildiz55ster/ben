@@ -7,3 +7,12 @@ Türkçe sesli Android asistanı. Kurucu: Volkan Yıldız.
 
 Yeni sürüm: `AndroidManifest.xml` içinde sürümü artırın, derleyin, APK'yı ve `version.json` dosyasını birlikte güncelleyin.
 Derleme için kendi `yildiz.keystore` dosyanız ve `KS_PASS` gerekir. **Anahtarı depoya koymayın.**
+
+## Serbest cümleyle komut
+
+Komutu önce `Brain.java` içindeki sabit kalıplar çözer. Kalıba uymayan cümle, API anahtarı varsa Gemini'ye `Actions.java`
+içindeki eylem listesiyle gider; Gemini ya yanıt verir ya da bir eylem seçer. Parametreler `Actions.resolve` içinde denetlenir,
+eylemi `MainActivity` çalıştırır ve sonuç Gemini'ye geri gönderilmez.
+
+Yeni eylem eklemek için: `Actions.tools` içinde bildirin, `Actions.fill` içinde çözün. Geri alınamıyorsa `confirm` alanını doldurun;
+kullanıcı onaylamadan çalışmaz. Testler: `sh run-tests.sh` (Debian/Ubuntu: `apt install libandroid-json-org-java`).

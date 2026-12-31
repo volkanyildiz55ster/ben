@@ -18,6 +18,8 @@ public final class Brain {
         public final Type type;
         public final String text;
         public final int hour, minute;
+        /** İstek anlaşıldı ama saat ya da süre okunamadı; text kullanıcıya gösterilecek örnektir. */
+        public boolean unclear;
         Reply(Type type, String text, int hour, int minute) {
             this.type = type; this.text = text; this.hour = hour; this.minute = minute;
         }
@@ -32,6 +34,7 @@ public final class Brain {
             + "uv gün doğumu batımı olacak şimdi şu an bu tahmini raporu peki acaba nedir").split(" ")));
 
     private static Reply say(String s) { return new Reply(Type.SAY, s, 0, 0); }
+    private static Reply unclear(String s) { Reply r = say(s); r.unclear = true; return r; }
     private static Reply act(Type t, String s) { return new Reply(t, s, 0, 0); }
     private static Reply num(Type t, int n) { return new Reply(t, "", n, 0); }
 
@@ -178,7 +181,7 @@ public final class Brain {
                 int sec = d.group(2).equals("saat") ? n * 3600 : d.group(2).equals("dakika") ? n * 60 : n;
                 if (sec > 0 && sec <= 86400) return new Reply(Type.TIMER, "Zamanlayıcı başlatılıyor.", sec, 0);
             }
-            return say("Süreyi söyleyin. Örnek: 5 dakika zamanlayıcı");
+            return unclear("Süreyi söyleyin. Örnek: 5 dakika zamanlayıcı");
         }
         if (has(c, "(el )?fener(i|ini)?(?=\\s|$)")) return act(has(c, "kapat|söndür") ? Type.TORCH_OFF : Type.TORCH_ON, "");
         Matcher phone = Pattern.compile("^([+\\d][\\d ]{5,})\\s*(numarasını )?ara$").matcher(c);
@@ -204,7 +207,7 @@ public final class Brain {
                 int min = m.group(2) == null ? 0 : Integer.parseInt(m.group(2));
                 if (h < 24 && min < 60) return new Reply(Type.ALARM, "Alarm kuruluyor.", h, min);
             }
-            return say("Saati rakamla söyleyin. Örnek: alarm kur 7 30");
+            return unclear("Saati rakamla söyleyin. Örnek: alarm kur 7 30");
         }
         if (has(c, "youtube")) return act(Type.YOUTUBE,
                 c.replaceAll("youtube('?[a-zçğıöşü]*)?|(^|\\s)(aç|ara)(?=\\s|$)", " ").trim());
