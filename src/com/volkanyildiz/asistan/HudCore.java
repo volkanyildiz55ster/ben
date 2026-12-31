@@ -3,14 +3,12 @@ package com.volkanyildiz.asistan;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.RectF;
 
-/** Holografik yapay zekâ çekirdeği: petek zemin, zırh dilimleri, dönen halkalar ve ses çubukları. */
+/** Holografik enerji çekirdeği: elektrik arkları, 3B yörünge halkaları, şok dalgaları ve kıvılcımlar. */
 final class HudCore {
     static final int CYAN = 0x36D6FF;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
-    private final RectF box = new RectF();
 
     /** rgb: ana renk (24 bit). level: 0..1 ses şiddeti. speed: hareket hızı. */
     void draw(Canvas c, float w, float h, float t, float speed, float level, int rgb) {
@@ -36,67 +34,84 @@ final class HudCore {
             c.drawCircle(cx, cy, r * (.18f + .075f * i), paint);
         }
 
-        // Dış ölçek çizgileri
+        // Şok dalgaları
         paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(1.2f * u);
-        for (int i = 0; i < 90; i++) {
-            double a = Math.PI * 2 * i / 90 + t * .06f;
-            float from = i % 5 == 0 ? 112 : 116;
-            paint.setColor(argb(i % 5 == 0 ? 190 : 90, CYAN));
-            line(c, cx, cy, a, from * u, 121 * u);
-        }
-        ring(c, cx, cy, 108 * u, t * 24 * speed, 3, 70, 2.5f * u, argb(220, CYAN));
-        ring(c, cx, cy, 101 * u, -t * 38 * speed, 6, 26, 1.2f * u, argb(160, rgb));
-
-        // Sivri zırh dilimleri
-        paint.setStyle(Paint.Style.FILL);
-        for (int i = 0; i < 8; i++) {
-            double a = Math.PI * 2 * i / 8 - t * .12f * speed;
-            float out = (i % 2 == 0 ? 95 : 86) + 3 * beat;
-            path.reset();
-            point(cx, cy, a - .30, 70 * u, true);
-            point(cx, cy, a - .16, (out - 7) * u, false);
-            point(cx, cy, a, out * u, false);
-            point(cx, cy, a + .16, (out - 7) * u, false);
-            point(cx, cy, a + .30, 70 * u, false);
-            path.close();
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(argb(55, rgb));
-            c.drawPath(path, paint);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(1.6f * u);
-            paint.setColor(argb(230, rgb));
-            c.drawPath(path, paint);
-        }
-
-        // Ses çubukları
-        paint.setStrokeWidth(1.8f * u);
-        for (int i = 0; i < 64; i++) {
-            double a = Math.PI * 2 * i / 64;
-            float wave = (float) Math.abs(Math.sin(t * 5 * speed + i * .7) * Math.cos(t * 2 + i * .23));
-            paint.setColor(argb(200, i % 8 == 0 ? CYAN : rgb));
-            line(c, cx, cy, a, 49 * u, (52 + 15 * wave * (.25f + level)) * u);
-        }
-        ring(c, cx, cy, 45 * u, t * 90 * speed, 2, 120, 3 * u, argb(235, CYAN));
-
-        // Altıgen çekirdek
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(3 * u);
-        paint.setColor(argb(255, rgb));
-        polygon(c, cx, cy, (34 + 3 * beat) * u, 6, t * .5f * speed);
-        paint.setStrokeWidth(1.4f * u);
-        polygon(c, cx, cy, 25 * u, 6, -t * .8f * speed);
-        paint.setStyle(Paint.Style.FILL);
-        paint.setColor(argb(120, rgb));
-        c.drawCircle(cx, cy, (15 + 5 * beat) * u, paint);
-        paint.setColor(argb(255, 0xFFE9E4));
-        c.drawCircle(cx, cy, (7 + 3 * beat) * u, paint);
-
-        // Yörünge noktaları
         for (int i = 0; i < 3; i++) {
-            double a = t * (.7f + i * .25f) * speed + i * 2.1;
-            paint.setColor(argb(255, i == 1 ? rgb : CYAN));
-            c.drawCircle(cx + (float) Math.cos(a) * 108 * u, cy + (float) Math.sin(a) * 108 * u, 3.2f * u, paint);
+            float k = frac(t * .38f * speed + i / 3f);
+            paint.setStrokeWidth((5 * (1 - k) + .5f) * u);
+            paint.setColor(argb((int) (150 * (1 - k)), i == 1 ? CYAN : rgb));
+            c.drawCircle(cx, cy, (28 + 100 * k) * u, paint);
+        }
+
+        // Dış ölçek
+        paint.setStrokeWidth(1.2f * u);
+        for (int i = 0; i < 72; i++) {
+            double a = Math.PI * 2 * i / 72 - t * .08f;
+            float lit = frac(i / 72f - t * .25f * speed);
+            paint.setColor(argb(40 + (int) (190 * lit * lit * lit), CYAN));
+            line(c, cx, cy, a, 114 * u, 123 * u);
+        }
+
+        // İçeri çekilen kıvılcımlar
+        paint.setStrokeWidth(1.6f * u);
+        for (int i = 0; i < 46; i++) {
+            float k = frac(t * (.22f + .3f * noise(i)) * speed + noise(i + 50));
+            double a = noise(i + 100) * Math.PI * 2 + k * 1.6;
+            float from = (118 - 88 * k) * u;
+            paint.setColor(argb((int) (230 * Math.sin(k * Math.PI)), i % 4 == 0 ? CYAN : rgb));
+            line(c, cx, cy, a, from, from + (3 + 9 * k) * u);
+        }
+
+        // 3B yörünge halkaları (arka yarı soluk, ön yarı parlak)
+        for (int i = 0; i < 3; i++) {
+            double tilt = i * Math.PI / 3 + t * .22f * speed;
+            float flat = .24f + .16f * (float) Math.sin(t * .8f + i * 2);
+            orbit(c, cx, cy, 98 * u, 98 * u * flat, tilt, i == 1 ? rgb : CYAN, u);
+            double a = t * (1.4f + i * .4f) * speed + i * 2;
+            float x = (float) Math.cos(a) * 98 * u, y = (float) Math.sin(a) * 98 * u * flat;
+            float px = cx + x * (float) Math.cos(tilt) - y * (float) Math.sin(tilt);
+            float py = cy + x * (float) Math.sin(tilt) + y * (float) Math.cos(tilt);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(argb(70, i == 1 ? rgb : CYAN));
+            c.drawCircle(px, py, 8 * u, paint);
+            paint.setColor(0xFFFFFFFF);
+            c.drawCircle(px, py, 3 * u, paint);
+        }
+
+        // Elektrik arkları: saniyede 14 kez yeni yol
+        int step = (int) (t * 14);
+        int arcs = 5 + (int) (5 * Math.min(1, level));
+        paint.setStyle(Paint.Style.STROKE);
+        for (int i = 0; i < arcs; i++) {
+            double a = noise(i * 31 + step / 5) * Math.PI * 2;
+            float reach = (52 + 34 * noise(i * 7 + step / 3) + 14 * level) * u;
+            path.reset();
+            point(cx, cy, a, 22 * u, true);
+            for (int n = 1; n <= 6; n++) {
+                float f = n / 6f;
+                double bend = (noise(step * 13 + i * 17 + n) - .5) * .5;
+                point(cx, cy, a + bend, 22 * u + (reach - 22 * u) * f, false);
+            }
+            paint.setStrokeWidth(5 * u);
+            paint.setColor(argb(60, rgb));
+            c.drawPath(path, paint);
+            paint.setStrokeWidth(1.3f * u);
+            paint.setColor(argb(235, i % 3 == 0 ? CYAN : 0xFFD9D2));
+            c.drawPath(path, paint);
+        }
+
+        // Kaynayan plazma küresi
+        paint.setStyle(Paint.Style.FILL);
+        for (int layer = 0; layer < 3; layer++) {
+            path.reset();
+            for (int n = 0; n < 48; n++) {
+                double a = Math.PI * 2 * n / 48;
+                float wob = (float) (Math.sin(a * 3 + t * 3 * speed + layer) + Math.sin(a * 5 - t * 4 * speed));
+                point(cx, cy, a, (30 - layer * 7 + 2 * beat + wob * (1.6f + 3 * level)) * u, n == 0);
+            }
+            path.close();
+            paint.setColor(argb(90 + layer * 60, layer == 2 ? 0xFFE9E4 : rgb));
+            c.drawPath(path, paint);
         }
 
         // Köşe ayraçları
@@ -111,15 +126,30 @@ final class HudCore {
         paint.setStyle(Paint.Style.FILL);
     }
 
-    private static int argb(int alpha, int rgb) { return (alpha << 24) | rgb; }
+    private static float frac(float v) { return v - (float) Math.floor(v); }
 
-    private void ring(Canvas c, float cx, float cy, float r, float turn, int count, float sweep, float width, int color) {
+    /** Tekrarlanabilir 0..1 sözde rastgele sayı. */
+    private static float noise(int n) { return frac((float) (Math.sin(n * 12.9898) * 43758.5453)); }
+
+    private void orbit(Canvas c, float cx, float cy, float rx, float ry, double tilt, int rgb, float u) {
+        float cos = (float) Math.cos(tilt), sin = (float) Math.sin(tilt), lx = 0, ly = 0;
         paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(width);
-        paint.setColor(color);
-        box.set(cx - r, cy - r, cx + r, cy + r);
-        for (int i = 0; i < count; i++) c.drawArc(box, turn + i * 360f / count, sweep, false, paint);
+        for (int n = 0; n <= 60; n++) {
+            double a = Math.PI * 2 * n / 60;
+            float x = (float) Math.cos(a) * rx, y = (float) Math.sin(a) * ry;
+            float px = cx + x * cos - y * sin, py = cy + x * sin + y * cos;
+            if (n > 0) {
+                boolean front = Math.sin(a) > 0;
+                paint.setStrokeWidth((front ? 2.4f : 1) * u);
+                paint.setColor(argb(front ? 220 : 75, rgb));
+                c.drawLine(lx, ly, px, py, paint);
+            }
+            lx = px;
+            ly = py;
+        }
     }
+
+    private static int argb(int alpha, int rgb) { return (alpha << 24) | rgb; }
 
     private void line(Canvas c, float cx, float cy, double a, float from, float to) {
         float x = (float) Math.cos(a), y = (float) Math.sin(a);
