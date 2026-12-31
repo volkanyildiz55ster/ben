@@ -184,6 +184,10 @@ public class SettingsActivity extends Activity {
 
         section("Veriler");
         check("Sohbet geçmişini sakla", "gecmis", true, null);
+        check("Notlar ve yapılacaklar", "notlar", true, null);
+        button(section, "Notlar ekranını aç", new View.OnClickListener() {
+            public void onClick(View v) { startActivity(new Intent(SettingsActivity.this, NotesActivity.class)); }
+        });
         button(section, "Sohbet geçmişi", new View.OnClickListener() {
             public void onClick(View v) { startActivity(new Intent(SettingsActivity.this, HistoryActivity.class)); }
         });
@@ -193,7 +197,7 @@ public class SettingsActivity extends Activity {
         button(section, "Notları sil", new View.OnClickListener() {
             public void onClick(View v) {
                 confirm("Tüm notlar silinsin mi?", new Runnable() {
-                    public void run() { prefs.edit().remove("notes").apply(); toast("Notlar silindi."); }
+                    public void run() { Notes.clear(SettingsActivity.this, Notes.NOTES); toast("Notlar silindi."); }
                 });
             }
         });

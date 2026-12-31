@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 /** Komut çözümleme: Android'e bağımlı değildir, ayrı test edilir. */
 public final class Brain {
     public enum Type { SAY, TIME, DATE, YOUTUBE, MAPS, SEARCH, ALARM, TIMER, TORCH_ON, TORCH_OFF, DIAL, CAMERA, BATTERY,
-        NOTE_ADD, NOTE_LIST, NOTE_CLEAR, SIM, UPDATE, APP, AI, LOCATION, WEATHER, THEME, VOLUME, RATE, STOP, REPEAT,
+        NOTE_ADD, NOTE_LIST, NOTE_CLEAR, NOTE_OPEN, TODO_ADD, TODO_LIST, SIM, UPDATE, APP, AI, LOCATION, WEATHER, THEME, VOLUME, RATE, STOP, REPEAT,
         MEDIA, BRIEF, REMIND, AGENDA, ADD_EVENT, CALL_CONTACT, MESSAGE, HISTORY,
         MONEY, PRAYER, NEWS, SHOP_ADD, SHOP_LIST, SHOP_CLEAR, TALK, RECORD, SCAN, WALLPAPER, PERSONA, SMALLTALK }
 
@@ -70,13 +70,26 @@ public final class Brain {
         String c = input == null ? "" : input.toLowerCase(new Locale("tr", "TR"))
                 .replaceAll("[?!,]", " ").replaceAll("\\.(\\s|$)", " ").trim();
         if (c.isEmpty()) return say("Sizi duyamadım.");
+        // Not metni, yazıldığı gibi (büyük harf ve virgülleriyle) saklanır
+        Matcher note = Pattern.compile("(?iu)^\\s*not al[\\s:,]+(.+)$").matcher(input);
+        if (note.find()) return act(Type.NOTE_ADD, note.group(1).trim());
+        if (!c.contains("alışveriş")) {
+            // "Listeye ekle: süt" yapılacaklara gider; alışveriş için "alışveriş listesine ekle" denir
+            String target = "(?:yapılacaklar(?:a| listesine)|görevlere|listeye|listesine)";
+            Matcher todo = Pattern.compile("^" + target + "(?: ekle)?[:\\s]+(.+?)(?: ekle)?$").matcher(c);
+            if (todo.find() && c.contains("ekle") && !todo.group(1).equals("ekle")) return act(Type.TODO_ADD, todo.group(1).trim());
+            todo = Pattern.compile("^(.+?)(?:['’]?y?[ıiuü])? " + target + " ekle$").matcher(c);
+            if (todo.find()) return act(Type.TODO_ADD, todo.group(1).trim());
+            if (c.matches("(yapılacaklar(ım|ımı)?|yapılacaklar listesi(ni)?|yapılacaklar listem(i)?|görevlerim(i)?)( neler)?( aç| göster| oku)?"))
+                return act(Type.TODO_LIST, "");
+        }
+        if (c.matches("notlar(ı aç| ekranı(nı aç)?)?|not defteri(ni aç)?|yapılacaklar ekranı(nı aç)?")) return act(Type.NOTE_OPEN, "");
         if (has(c, "kurucu|seni kim|yapımcı")) return say("Kurucum Volkan Yıldız.");
         Matcher item = Pattern.compile("^(?:alışveriş )?listesine (.+?) ekle$|^(?:alışveriş )?listeye (.+?) ekle$|^(.+?)(?:['’]?y?[ıiuü])? (?:alışveriş )?(?:listeye|listesine) ekle$").matcher(c);
         if (item.find()) return act(Type.SHOP_ADD, item.group(1) != null ? item.group(1) : item.group(2) != null ? item.group(2) : item.group(3));
         if (c.startsWith("alışveriş listesine ") && c.endsWith(" ekle")) return act(Type.SHOP_ADD, c.substring(20, c.length() - 5).trim());
         if (c.matches("(alışveriş )?liste(yi|sini|mi)? (temizle|sil|boşalt)")) return act(Type.SHOP_CLEAR, "");
         if (c.matches("alışveriş( listesi(ni|m)?)?( aç| göster| oku)?|alışveriş listemi (aç|göster|oku)")) return act(Type.SHOP_LIST, "");
-        if (c.startsWith("not al ")) return act(Type.NOTE_ADD, c.substring(7).trim());
         if (has(c, "notlarım|notları (göster|oku)")) return act(Type.NOTE_LIST, "");
         if (has(c, "notları(mı)? sil")) return act(Type.NOTE_CLEAR, "");
         Matcher call = Pattern.compile("^(.+?)['’]y?[ıiuü] ara$").matcher(c);

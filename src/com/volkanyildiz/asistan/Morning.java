@@ -39,7 +39,7 @@ public class Morning extends BroadcastReceiver {
             public void run() {
                 try {
                     String weather = WidgetProvider.refresh(context);
-                    String notes = context.getSharedPreferences("ayarlar", Context.MODE_PRIVATE).getString("notes", "");
+                    String notes = Notes.enabled(context) ? Notes.text(context, Notes.NOTES) : "";
                     show(context, "morning", "Günlük özet", 1, "Günaydın!", (weather.isEmpty() ? "Güne hazır mısınız?" : weather) + (notes.isEmpty() ? "" : "\nNotlar:\n" + notes));
                 } finally { pending.finish(); }
             }

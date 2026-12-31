@@ -26,6 +26,16 @@ public class BrainTest {
         eq("7 bölü 0", Brain.Type.SAY, "Sıfıra bölünemez.");
         eq("not al süt al", Brain.Type.NOTE_ADD, "süt al");
         eq("notlarım", Brain.Type.NOTE_LIST, null);
+        eq("Not al: Süt, ekmek", Brain.Type.NOTE_ADD, "Süt, ekmek");
+        eq("Listeye ekle: süt", Brain.Type.TODO_ADD, "süt");
+        eq("listeye süt ekle", Brain.Type.TODO_ADD, "süt");
+        eq("süt listeye ekle", Brain.Type.TODO_ADD, "süt");
+        eq("yapılacaklara faturayı öde ekle", Brain.Type.TODO_ADD, "faturayı öde");
+        eq("Yapılacaklarımı oku", Brain.Type.TODO_LIST, null);
+        eq("yapılacaklar", Brain.Type.TODO_LIST, null);
+        eq("alışveriş listesine süt ekle", Brain.Type.SHOP_ADD, "süt");
+        eq("süt alışveriş listesine ekle", Brain.Type.SHOP_ADD, "süt");
+        eq("notları aç", Brain.Type.NOTE_OPEN, null);
         eq("notları sil", Brain.Type.NOTE_CLEAR, null);
         eq("5 dakika zamanlayıcı", Brain.Type.TIMER, null);
         if (Brain.handle("5 dakika zamanlayıcı").hour != 300) throw new AssertionError("timer");

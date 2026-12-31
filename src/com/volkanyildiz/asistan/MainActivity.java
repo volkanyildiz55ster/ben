@@ -741,7 +741,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             case TileView.CAMERA: camera(); break;
             case TileView.VOICE: voiceSettings(); break;
             case TileView.THEME: themes(); break;
-            case TileView.NOTES: if (!busy) { byVoice = false; run("notlarım"); } break;
+            case TileView.NOTES:
+                if (Notes.enabled(this)) startActivity(new Intent(this, NotesActivity.class));
+                else answer("Notlar özelliği ayarlardan kapalı.");
+                break;
             case TileView.MONEY: if (!busy) { byVoice = false; run("döviz"); } break;
             case TileView.PRAYER: if (!busy) { byVoice = false; run("namaz vakitleri"); } break;
             case TileView.NEWS: if (!busy) { byVoice = false; run("haberler"); } break;
@@ -873,7 +876,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 + ", saat " + new SimpleDateFormat("HH:mm", TR).format(new Date()) + ". ");
         BatteryManager bm = (BatteryManager) getSystemService(BATTERY_SERVICE);
         s.append("Pil yüzde ").append(bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)).append(". ");
-        String notes = prefs.getString("notes", "");
+        String notes = Notes.enabled(this) ? Notes.text(this, Notes.NOTES) : "";
         if (!notes.isEmpty()) s.append("Notlarınız:\n").append(notes);
         final String start = s.toString();
         if (!prefs.contains("lat")) { answer(start + "Hava durumunu eklemek için Hava bölümünü bir kez açın."); return; }
@@ -1186,22 +1189,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 BatteryManager bm = (BatteryManager) getSystemService(BATTERY_SERVICE);
                 answer("Pil yüzde " + bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY));
                 break;
-            case NOTE_ADD:
-                prefs.edit().putString("notes", prefs.getString("notes", "") + "• " + r.text + "\n").apply();
-                answer("Not alındı.");
-                break;
-            case NOTE_LIST:
-                String notes = prefs.getString("notes", "");
-                answer(notes.isEmpty() ? "Hiç notunuz yok." : "Notlarınız:\n" + notes);
-                break;
-            case NOTE_CLEAR:
-                new AlertDialog.Builder(this).setMessage("Tüm notlar silinsin mi?")
-                        .setPositiveButton("Sil", new DialogInterface.OnClickListener() {
-                            public void onClick(DialogInterface d, int w) {
-                                prefs.edit().remove("notes").apply();
-                                answer("Notlar silindi.");
-                            }
-                        }).setNegativeButton("Vazgeç", null).show();
+            case NOTE_ADD: case NOTE_LIST: case NOTE_CLEAR: case NOTE_OPEN: case TODO_ADD: case TODO_LIST:
+                notes(r);
                 break;
             case SIM: answer(r.text); simulate(r.hour); break;
             case UPDATE: Updater.check(this, Updater.address(prefs), true); break;
@@ -1277,6 +1266,31 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         "Hatırlatma alarmı kuruluyor: " + r.text);
                 break;
             default: answer(r.text);
+        }
+    }
+
+    private void notes(Brain.Reply r) {
+        if (!Notes.enabled(this)) { answer("Notlar özelliği ayarlardan kapalı."); return; }
+        switch (r.type) {
+            case NOTE_ADD: Notes.add(this, Notes.NOTES, r.text); answer("Not alındı."); break;
+            case TODO_ADD: Notes.add(this, Notes.TODOS, r.text); answer(r.text + " yapılacaklara eklendi."); break;
+            case NOTE_LIST:
+                String notes = Notes.text(this, Notes.NOTES);
+                answer(notes.isEmpty() ? "Hiç notunuz yok." : "Notlarınız:\n" + notes);
+                break;
+            case TODO_LIST:
+                String todos = Notes.text(this, Notes.TODOS);
+                answer(todos.isEmpty() ? "Yapılacak bir şeyiniz yok." : "Yapılacaklar:\n" + todos);
+                break;
+            case NOTE_OPEN: startActivity(new Intent(this, NotesActivity.class)); break;
+            default:
+                new AlertDialog.Builder(this).setMessage("Tüm notlar silinsin mi?")
+                        .setPositiveButton("Sil", new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface d, int w) {
+                                Notes.clear(MainActivity.this, Notes.NOTES);
+                                answer("Notlar silindi.");
+                            }
+                        }).setNegativeButton("Vazgeç", null).show();
         }
     }
 

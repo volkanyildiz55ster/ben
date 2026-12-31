@@ -14,6 +14,7 @@ import java.util.Locale;
 final class Db extends SQLiteOpenHelper {
     private static Db instance;
     private final File legacy;
+    private final Context context;
 
     static synchronized Db get(Context c) {
         if (instance == null) instance = new Db(c.getApplicationContext());
@@ -21,22 +22,51 @@ final class Db extends SQLiteOpenHelper {
     }
 
     private Db(Context c) {
-        super(c, "nebula.db", null, 1);
+        super(c, "nebula.db", null, 2);
+        context = c;
         legacy = new File(c.getFilesDir(), "history.txt");
     }
 
     @Override public void onCreate(SQLiteDatabase db) {
         // zaman: milisaniye; kucuk: Türkçe küçük harfli kopya (SQLite İ/ı harflerini eşleştiremez)
+        notes(db);
         db.execSQL("CREATE TABLE gecmis(_id INTEGER PRIMARY KEY AUTOINCREMENT, zaman INTEGER NOT NULL, metin TEXT NOT NULL, kucuk TEXT NOT NULL)");
     }
 
-    @Override public void onUpgrade(SQLiteDatabase db, int from, int to) { }
+    @Override public void onUpgrade(SQLiteDatabase db, int from, int to) {
+        if (from < 2) notes(db);
+    }
+
+    private static void notes(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE notlar(_id INTEGER PRIMARY KEY AUTOINCREMENT, zaman INTEGER NOT NULL, metin TEXT NOT NULL)");
+        db.execSQL("CREATE TABLE gorevler(_id INTEGER PRIMARY KEY AUTOINCREMENT, zaman INTEGER NOT NULL, metin TEXT NOT NULL, bitti INTEGER NOT NULL DEFAULT 0)");
+    }
+
+    /** Eskiden ayarlarda tutulan notları bir kez tabloya taşır. */
+    private void importNotes(SQLiteDatabase db) {
+        android.content.SharedPreferences p = context.getSharedPreferences("ayarlar", Context.MODE_PRIVATE);
+        if (!p.contains("notes")) return;
+        db.beginTransaction();
+        try {
+            for (String line : p.getString("notes", "").split("\n")) {
+                String text = line.startsWith("• ") ? line.substring(2).trim() : line.trim();
+                if (text.isEmpty()) continue;
+                ContentValues v = new ContentValues();
+                v.put("zaman", System.currentTimeMillis());
+                v.put("metin", text);
+                db.insertOrThrow("notlar", null, v);
+            }
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+        p.edit().remove("notes").apply();
+    }
 
     private static String lower(String s) { return s.toLowerCase(new Locale("tr", "TR")); }
 
     /** Eski metin dosyasındaki geçmişi bir kez içeri aktarır; yalnızca aktarım tamamlanınca dosyayı siler. */
-    private SQLiteDatabase open() {
+    synchronized SQLiteDatabase open() {
         SQLiteDatabase db = getWritableDatabase();
+        importNotes(db);
         if (!legacy.exists()) return db;
         db.beginTransaction();
         try {

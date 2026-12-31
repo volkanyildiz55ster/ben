@@ -47,9 +47,11 @@ public class InfoTest {
         cmd("sabah namazı nasıl kılınır", "AI", null);
         cmd("haberler", "NEWS", null);
         cmd("son dakika haberleri", "NEWS", null);
-        cmd("listeye süt ekle", "SHOP_ADD", "süt");
+        cmd("listeye süt ekle", "TODO_ADD", "süt");
+        cmd("alışveriş listesine süt ekle", "SHOP_ADD", "süt");
         cmd("alışveriş listesine iki ekmek ekle", "SHOP_ADD", "iki ekmek");
-        cmd("yumurta listeye ekle", "SHOP_ADD", "yumurta");
+        cmd("yumurta listeye ekle", "TODO_ADD", "yumurta");
+        cmd("yumurtayı alışveriş listesine ekle", "SHOP_ADD", "yumurta");
         cmd("alışveriş listesi", "SHOP_LIST", null);
         cmd("listeyi temizle", "SHOP_CLEAR", null);
         cmd("takvime toplantı ekle", "ADD_EVENT", null);
