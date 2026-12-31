@@ -129,8 +129,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
         chat = new ChatView(this, theme);
         chat.animated = prefs.getBoolean("fx", true);
-        if (ChatView.empty()) chat.add("Sistem hazır. Robota ya da mikrofona dokunup konuşun, yazın ya da kamerayla bir şey sorun. "
-                + "Yapay zekâ için Ayarlar'dan Gemini API anahtarınızı girin. Komutları görmek için \"yardım\" deyin.");
         View robot = new View(this);
         robot.setContentDescription("Konuş");
         robot.setOnClickListener(new View.OnClickListener() {
