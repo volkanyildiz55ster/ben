@@ -38,6 +38,12 @@ public class LauncherActivity extends Activity {
     private FrameLayout stage;
     private int themeShown = -1;
     private long weatherAsked;
+    private ArkEffects effects;
+    private Tilt tilt;
+    private FxSound sound;
+    private android.animation.ValueAnimator intro;
+    private View skip;
+    private boolean introPending, launching;
     private int ticks;
     private final android.os.Handler handler = new android.os.Handler();
     private final Mic mic = new Mic();
@@ -89,6 +95,8 @@ public class LauncherActivity extends Activity {
             public void changed(List<AppRepo.App> order) { store(order); }
         };
         stage.addView(ring);
+        effects = new ArkEffects(this);
+        stage.addView(effects);
         buttons = new LinearLayout(this);
         buttons.addView(button("Halkayı seç", new View.OnClickListener() {
             public void onClick(View v) { choose(); }
@@ -141,6 +149,26 @@ public class LauncherActivity extends Activity {
             public void close() { drawer(false, false); }
         };
         root.addView(all);
+        sound = new FxSound(this, prefs);
+        tilt = new Tilt(this, new Tilt.Listener() {
+            public void tilt(float x, float y) { parallax(x, y); }
+        });
+        Access.read(this, prefs);
+        introPending = state == null && !Access.still && prefs.getBoolean("fx", true);
+        if (introPending) {
+            core.intro(0);
+            ring.spread(0);
+            skip = new View(this); // dokununca açılış atlanır
+            skip.setContentDescription("Açılışı atla");
+            skip.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    if (intro == null) begin();
+                    intro.end();
+                }
+            });
+            root.addView(skip);
+            sound.start();
+        }
         setContentView(root);
         Insets.apply(this, 0xFF01020A);
         Morning.schedule(this);
@@ -191,6 +219,7 @@ public class LauncherActivity extends Activity {
         info.theme(t);
         core.theme(t);
         ring.theme(t);
+        effects.theme(t);
         founder.setTextColor(t.dim);
         title.setTextColor(t.ring);
         dots.setTextColor(t.dim);
@@ -231,6 +260,50 @@ public class LauncherActivity extends Activity {
         }).start();
     }
 
+    /** Açılış: 1,4 saniyede halkalar çizilir, simgeler yerlerine fırlar. */
+    private void begin() {
+        if (!introPending || intro != null) return;
+        intro = android.animation.ValueAnimator.ofFloat(0, 1);
+        intro.setDuration(1400);
+        intro.setInterpolator(new android.view.animation.LinearInterpolator());
+        intro.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+            public void onAnimationUpdate(android.animation.ValueAnimator a) {
+                float t = (Float) a.getAnimatedValue();
+                core.intro(t);
+                float u = Math.max(0, (t - .3f) / .7f) - 1;
+                ring.spread(1 + u * u * (2.6f * u + 1.6f)); // hedefi biraz aşıp geri gelir
+            }
+        });
+        intro.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(android.animation.Animator a) {
+                introPending = false;
+                core.intro(1);
+                ring.spread(1);
+                if (skip != null) skip.setVisibility(View.GONE);
+            }
+        });
+        intro.start();
+    }
+
+    /** 0 Düşük, 1 Orta, 2 Yüksek; animasyonlar kapalıysa Düşük. */
+    private int strength() {
+        return Access.still || !prefs.getBoolean("fx", true) ? 0 : prefs.getInt("fxLevel", 1);
+    }
+
+    private void parallax(float x, float y) {
+        float d = getResources().getDisplayMetrics().density;
+        background.setTranslationX(-x * 12 * d);
+        background.setTranslationY(y * 12 * d);
+        stage.setTranslationX(x * 6 * d);
+        stage.setTranslationY(-y * 6 * d);
+        info.setTranslationX(x * 3 * d);
+        days.setTranslationX(x * 2 * d);
+    }
+
+    private void pulse() {
+        ring.pulse(MailListener.waiting(this), resumed && !Access.still && prefs.getBoolean("fx", true));
+    }
+
     private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
     private TextView text(String s, int size, int color) {
@@ -253,8 +326,23 @@ public class LauncherActivity extends Activity {
         super.onResume();
         resumed = true;
         Access.read(this, prefs);
-        core.run(!Access.still);
+        core.run(!Access.still && prefs.getBoolean("fx", true));
         applyTheme();
+        launching = false;
+        int strength = strength();
+        core.strength(strength);
+        info.effects(strength > 0);
+        background.setScaleX(1.07f); // eğilince kenar görünmesin
+        background.setScaleY(1.07f);
+        if (strength > 0) tilt.start(); else tilt.stop();
+        sound.resume();
+        MailListener.changed = new Runnable() {
+            public void run() { pulse(); }
+        };
+        pulse();
+        if (introPending) handler.postDelayed(new Runnable() {
+            public void run() { if (resumed) begin(); } // uygulama listesi gecikirse
+        }, 700);
         ticks = 0;
         handler.removeCallbacks(tick);
         handler.post(tick);
@@ -281,7 +369,14 @@ public class LauncherActivity extends Activity {
 
     @Override protected void onPause() {
         resumed = false;
-        handler.removeCallbacks(tick);
+        handler.removeCallbacksAndMessages(null);
+        if (intro != null) intro.end();
+        tilt.stop();
+        sound.pause();
+        MailListener.changed = null;
+        ring.rest();
+        effects.clear();
+        for (AppRepo.App a : apps) ring.highlight(a, false, null);
         core.run(false);
         ring.cancel();
         stopMic();
@@ -362,6 +457,11 @@ public class LauncherActivity extends Activity {
             if (a != null) list.add(a);
         }
         ring.set(list);
+        if (introPending && intro == null) {
+            ring.spread(0);
+            if (resumed) begin();
+        }
+        pulse();
     }
 
     private void store(List<AppRepo.App> order) {
@@ -395,8 +495,34 @@ public class LauncherActivity extends Activity {
                 }).setNegativeButton("Vazgeç", null).show();
     }
 
-    private void launch(AppRepo.App app) {
+    /** Simge parlar, çekirdekten ışık hattı çizilir, sonra uygulama açılır. */
+    private void launch(final AppRepo.App app) {
+        if (launching) return;
+        FxSound.key();
+        float[] at = new float[2];
+        if (strength() == 0 || all.getVisibility() == View.VISIBLE || !ring.highlight(app, true, at)) {
+            start(app);
+            return;
+        }
+        launching = true;
+        effects.beam(stage.getWidth() / 2f, stage.getHeight() / 2f, at[0], at[1]);
+        handler.postDelayed(new Runnable() {
+            public void run() {
+                launching = false;
+                effects.clear();
+                ring.highlight(app, false, null);
+                start(app);
+            }
+        }, ArkEffects.BEAM);
+    }
+
+    private void start(AppRepo.App app) {
         if (!AppRepo.open(this, app)) Toast.makeText(this, app.label + " açılamadı.", Toast.LENGTH_SHORT).show();
+    }
+
+    @Override protected void onDestroy() {
+        sound.release();
+        super.onDestroy();
     }
 
     private void drawer(boolean open, boolean keyboard) {

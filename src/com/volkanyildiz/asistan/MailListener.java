@@ -7,11 +7,13 @@ import android.content.SharedPreferences;
 import android.provider.Settings;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
- * İsteğe bağlı e-posta özeti: yalnızca Gmail'in ekranda duran bildirimlerinden gönderen ve konuyu okur.
+ * Bildirim erişimi (isteğe bağlı). E-posta özeti açıksa yalnızca Gmail'in ekranda duran bildirimlerinden
+ * gönderen ve konuyu okur; halkadaki nabız için yalnızca bildirimin hangi uygulamadan geldiğine bakar.
  * Hiçbir şey saklamaz veya göndermez; posta kutusuna erişmez, mail gönderemez ve silemez.
  */
 public class MailListener extends NotificationListenerService {
@@ -19,9 +21,37 @@ public class MailListener extends NotificationListenerService {
     private static final int LIMIT = 5;
     private static volatile MailListener connected;
 
-    @Override public void onListenerConnected() { connected = this; }
+    /** Silinebilir bildirimi olan paketler (yalnızca paket adı). */
+    private static final Set<String> waiting = new HashSet<String>();
+    static Runnable changed;
 
-    public void onListenerDisconnected() { connected = null; }
+    static Set<String> waiting(Context c) {
+        boolean on = c.getSharedPreferences("ayarlar", Context.MODE_PRIVATE).getBoolean("nabiz", true) && allowed(c);
+        return on ? new HashSet<String>(waiting) : new HashSet<String>();
+    }
+
+    private void scan() {
+        waiting.clear();
+        try {
+            for (StatusBarNotification n : getActiveNotifications())
+                if (n.isClearable()) waiting.add(n.getPackageName());
+        } catch (RuntimeException e) { /* bağlantı koptu */ }
+        if (changed != null) changed.run();
+    }
+
+    @Override public void onListenerConnected() {
+        connected = this;
+        scan();
+    }
+
+    public void onListenerDisconnected() {
+        connected = null;
+        waiting.clear();
+    }
+
+    @Override public void onNotificationPosted(StatusBarNotification n) { scan(); }
+
+    @Override public void onNotificationRemoved(StatusBarNotification n) { scan(); }
 
     @Override public void onDestroy() {
         connected = null;

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.volkanyildiz.asistan" android:versionCode="39" android:versionName="39.0">
+    package="com.volkanyildiz.asistan" android:versionCode="40" android:versionName="40.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -75,7 +75,7 @@
         </service>
         <receiver android:name=".Prayer" android:exported="false" />
         <service android:name=".WakeService" android:exported="false" android:foregroundServiceType="microphone" />
-        <service android:name=".MailListener" android:exported="false" android:label="Yıldız Asistan e-posta özeti"
+        <service android:name=".MailListener" android:exported="false" android:label="Yıldız Asistan bildirim erişimi"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
         </service>

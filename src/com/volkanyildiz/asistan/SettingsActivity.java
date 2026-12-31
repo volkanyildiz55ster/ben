@@ -188,6 +188,20 @@ public class SettingsActivity extends Activity {
         section("Ana ekran");
         section.addView(text("Ark ekranı teması", 13, theme.text));
         choice(ArkTheme.names(), "arkTema", 2);
+        check("Bildirim gelen uygulama halkada nabız atsın", "nabiz", true, null);
+        button(section, "Bildirim erişimi ver", new View.OnClickListener() {
+            public void onClick(View v) {
+                new android.app.AlertDialog.Builder(SettingsActivity.this).setTitle("Bildirim erişimi")
+                        .setMessage("Android bu izinle uygulamaya bütün bildirimleri gösterir. Halka için yalnızca hangi uygulamadan "
+                                + "geldiğine bakılır; hiçbir şey saklanmaz veya gönderilmez.")
+                        .setPositiveButton("Ayarları aç", new android.content.DialogInterface.OnClickListener() {
+                            public void onClick(android.content.DialogInterface d, int w) {
+                                try { startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")); }
+                                catch (RuntimeException e) { toast("Bu ekran açılamadı."); }
+                            }
+                        }).setNegativeButton("Vazgeç", null).show();
+            }
+        });
         button(section, "Varsayılan ana ekran yap", new View.OnClickListener() {
             public void onClick(View v) { LauncherSetup.set(SettingsActivity.this, true); }
         });

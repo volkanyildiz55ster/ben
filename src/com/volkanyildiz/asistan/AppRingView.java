@@ -31,6 +31,9 @@ final class AppRingView extends ViewGroup {
     private boolean rotating, dragging, moved;
     private VelocityTracker tracker;
     private long frame;
+    private float spread = 1;
+    private final java.util.Set<String> waiting = new java.util.HashSet<String>();
+    private boolean animating;
 
     AppRingView(Context c) {
         super(c);
@@ -80,6 +83,62 @@ final class AppRingView extends ViewGroup {
         rotating = dragging = false;
     }
 
+    /** Açılışta simgeler çekirdekten dışarı fırlar; 0 merkez, 1 yerinde. */
+    void spread(float s) {
+        spread = s;
+        for (int i = 0; i < getChildCount(); i++) getChildAt(i).setAlpha(Math.max(0, Math.min(1, s * 1.5f)));
+        place();
+    }
+
+    /** Simgeyi parlatır ve merkezini out içine yazar; halkada yoksa false. */
+    boolean highlight(AppRepo.App app, boolean on, float[] out) {
+        for (int i = 0; i < apps.size() && i < getChildCount(); i++) {
+            if (!apps.get(i).key.equals(app.key)) continue;
+            View v = getChildAt(i);
+            v.setScaleX(on ? 1.35f : 1);
+            v.setScaleY(on ? 1.35f : 1);
+            // simge çerçevesi çekirdek rengiyle parlar
+            ((android.graphics.drawable.GradientDrawable) v.getBackground())
+                    .setColor(on ? theme.core & 0x00FFFFFF | 0xCC000000 : theme.panel);
+            if (out != null) {
+                out[0] = v.getTranslationX() + size() / 2f;
+                out[1] = v.getTranslationY() + size() / 2f;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /** Bildirimi olan uygulamalar hafifçe nabız atar. */
+    void pulse(java.util.Set<String> packages, boolean animate) {
+        waiting.clear();
+        waiting.addAll(packages);
+        animating = animate;
+        removeCallbacks(beat);
+        for (int i = 0; i < getChildCount(); i++) {
+            getChildAt(i).setScaleX(1);
+            getChildAt(i).setScaleY(1);
+        }
+        if (animating && !waiting.isEmpty()) postOnAnimation(beat);
+    }
+
+    private final Runnable beat = new Runnable() {
+        public void run() {
+            float s = 1.08f + .08f * (float) Math.sin(SystemClock.uptimeMillis() / 250.0);
+            for (int i = 0; i < apps.size() && i < getChildCount(); i++) {
+                if (!waiting.contains(apps.get(i).component.getPackageName()) || dragging && i == pressed) continue;
+                getChildAt(i).setScaleX(s);
+                getChildAt(i).setScaleY(s);
+            }
+            if (animating) postOnAnimation(this);
+        }
+    };
+
+    void rest() {
+        animating = false;
+        removeCallbacks(beat);
+    }
+
     private float radius() { return Math.min(getWidth(), getHeight()) / 2f - size() / 2f - 4; }
 
     private int size() { return Math.min(icon, (int) (Math.min(getWidth(), getHeight()) * .13f)); }
@@ -99,7 +158,7 @@ final class AppRingView extends ViewGroup {
     }
 
     private void place() {
-        float cx = getWidth() / 2f, cy = getHeight() / 2f, radius = radius(), half = size() / 2f;
+        float cx = getWidth() / 2f, cy = getHeight() / 2f, radius = radius() * spread, half = size() / 2f;
         for (int i = 0; i < getChildCount(); i++) {
             if (dragging && i == pressed) continue;
             double a = Math.toRadians(RingStore.angle(i, apps.size(), offset));

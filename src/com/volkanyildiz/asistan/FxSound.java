@@ -48,7 +48,12 @@ final class FxSound {
 
     static void sync() { if (current != null) current.update(); }
 
+    private static boolean played;
+
+    /** Açılış sesi her çalıştırmada bir kez çalar (ark ekranı veya asistan, hangisi önce açılırsa). */
     void start() {
+        if (played) return;
+        played = true;
         bootWanted = true;
         playBoot();
     }
@@ -69,6 +74,7 @@ final class FxSound {
     }
 
     void resume() {
+        current = this;
         resumed = true;
         playBoot();
         update();

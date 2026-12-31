@@ -21,6 +21,15 @@ final class InfoPanelView extends View {
     private ArkTheme theme = ArkTheme.ALL[2];
     private String time = "", city = "Hava", temp = "--°", sky = "Dokunun", battery = "", storage = "", wifi = "";
     private float touchX;
+    private String previous = "";
+    private long changed;
+    private boolean effects;
+
+    /** Tarama çizgisi ve rakam geçişi. */
+    void effects(boolean on) {
+        effects = on;
+        invalidate();
+    }
 
     InfoPanelView(Context c) { super(c); }
 
@@ -40,7 +49,12 @@ final class InfoPanelView extends View {
     /** Saniyede bir çağrılır. */
     void tick() {
         now.setTimeInMillis(System.currentTimeMillis());
-        time = String.format(Locale.US, "%02d:%02d", now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE));
+        String next = String.format(Locale.US, "%02d:%02d", now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE));
+        if (!next.equals(time)) {
+            previous = time;
+            changed = android.os.SystemClock.uptimeMillis();
+            time = next;
+        }
         invalidate();
     }
 
@@ -115,7 +129,7 @@ final class InfoPanelView extends View {
         // ibreler dijital saatin okunmasını bozmasın
         p.setColor(theme.panel | 0xFF000000);
         c.drawRect(cx - r * .55f, cy + r * .3f, cx + r * .55f, cy + r * .68f, p);
-        line(c, time, cx, cy + r * .6f, r * .3f, r * 1.3f, theme.text, true);
+        digits(c, cx, cy + r * .6f, r * .3f);
         float left = 8 + side / 2, right = w - 8 - side / 2;
         line(c, city, left, h * .27f, h * .13f, side - 8, theme.dim, false);
         line(c, temp, left, h * .6f, h * .27f, side - 8, theme.text, true);
@@ -123,6 +137,44 @@ final class InfoPanelView extends View {
         line(c, battery, right, h * .29f, h * .14f, side - 8, theme.text, true);
         line(c, storage, right, h * .55f, h * .14f, side - 8, theme.text, false);
         line(c, wifi, right, h * .81f, h * .13f, side - 8, theme.dim, false);
+        if (effects) scan(c, w, h);
+    }
+
+    /** Değişen rakam yukarı kayarken yenisi alttan gelir. */
+    private void digits(Canvas c, float cx, float y, float size) {
+        p.setStyle(Paint.Style.FILL);
+        p.setTypeface(Typeface.MONOSPACE);
+        p.setTextAlign(Paint.Align.LEFT);
+        p.setColor(theme.text);
+        p.setTextSize(size * Math.min(1.15f, Access.text));
+        float step = p.measureText("0"), x = cx - step * time.length() / 2;
+        float t = effects ? Math.min(1, (android.os.SystemClock.uptimeMillis() - changed) / 350f) : 1;
+        c.save();
+        c.clipRect(x - 2, y - size * 1.05f, x + step * time.length() + 2, y + size * .3f);
+        for (int i = 0; i < time.length(); i++, x += step) {
+            if (t < 1 && previous.length() == time.length() && previous.charAt(i) != time.charAt(i)) {
+                c.drawText(previous, i, i + 1, x, y - size * 1.3f * t, p);
+                c.drawText(time, i, i + 1, x, y + size * 1.3f * (1 - t), p);
+            } else c.drawText(time, i, i + 1, x, y, p);
+        }
+        c.restore();
+        p.setTextAlign(Paint.Align.CENTER);
+        if (t < 1) postInvalidateOnAnimation();
+    }
+
+    /** Yedi saniyede bir panelin üstünden geçen holografik çizgi. */
+    private void scan(Canvas c, float w, float h) {
+        long phase = System.currentTimeMillis() % 7000; // saniye tazelemesiyle aynı saat
+        if (phase >= 900) return; // sonraki kare saniyelik tazelemede gelir
+        float y = h * phase / 900f;
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(theme.ring);
+        p.setAlpha(35);
+        c.drawRect(6, Math.max(2, y - h * .12f), w - 6, y, p);
+        p.setAlpha(150);
+        c.drawRect(6, y, w - 6, y + 2, p);
+        p.setAlpha(255);
+        postInvalidateOnAnimation();
     }
 
     private void hand(Canvas c, float cx, float cy, float degrees, float length, float width, int color) {
