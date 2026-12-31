@@ -252,8 +252,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
         final GlowTabStrip strip = new GlowTabStrip(this);
         tabStrip = strip;
-        int[] order = {TileView.CAMERA, TileView.MODELS, TileView.TALK, 0, TileView.MONEY, TileView.PRAYER, TileView.NEWS, TileView.SHOP,
-                TileView.RECORD, TileView.SCAN, 1, 2, 4, 5, TileView.WALL, 6, 7, 8};
+        int[] order = {TileView.CAMERA, TileView.TALK, 0, TileView.MONEY, TileView.PRAYER, TileView.NEWS, TileView.SHOP,
+                TileView.RECORD, TileView.SCAN, 1, 4, 5, 6, 7, 8};
         for (int i = 0; i < order.length; i++) {
             final int kind = order[i];
             TileView tile = new TileView(this, kind, FxSkin.theme());

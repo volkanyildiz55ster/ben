@@ -23,7 +23,7 @@ final class AllAppsView extends LinearLayout {
     }
 
     /** Listede görünen asistan komutları. */
-    static final String[] COMMANDS = {"Günlük özet", "Hava durumu", "Haberler", "Döviz", "Kamera", "Modeller", "Sohbet",
+    static final String[] COMMANDS = {"Günlük özet", "Hava durumu", "Haberler", "Döviz", "Kamera", "Sohbet",
             "Notlar", "Hatırlatıcılar", "Ayarlar"};
     private static final Locale TR = new Locale("tr", "TR");
 

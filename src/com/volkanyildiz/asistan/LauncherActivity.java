@@ -555,7 +555,7 @@ public class LauncherActivity extends Activity {
         else if (name.equals("Ayarlar")) startActivity(new Intent(this, SettingsActivity.class));
         else {
             Bridge.tile = name.equals("Hava durumu") ? TileView.WEATHER : name.equals("Kamera") ? TileView.CAMERA
-                    : name.equals("Modeller") ? TileView.MODELS : name.equals("Sohbet") ? TileView.TALK : TileView.NOTES;
+                    : name.equals("Sohbet") ? TileView.TALK : TileView.NOTES;
             assistant();
         }
     }
