@@ -88,6 +88,17 @@ public class SettingsActivity extends Activity {
         section.addView(text("Tema", 13, theme.text));
         section.addView(themes);
         check("Görsel efektler ve animasyonlar", "fx", true, null);
+        section.addView(text("Efekt yoğunluğu", 13, theme.text));
+        Spinner strength = new Spinner(this);
+        strength.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, FxLevel.NAMES));
+        strength.setSelection(prefs.getInt("fxLevel", 1));
+        strength.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            public void onItemSelected(AdapterView<?> a, View v, int position, long id) {
+                prefs.edit().putInt("fxLevel", position).apply();
+            }
+            public void onNothingSelected(AdapterView<?> a) { }
+        });
+        section.addView(strength);
 
         section("Ses");
         check("Sesli yanıt", "voice", true, null);
@@ -303,4 +314,14 @@ public class SettingsActivity extends Activity {
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
 
     private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
+
+    @Override protected void onPostCreate(android.os.Bundle saved) {
+        super.onPostCreate(saved);
+        FxTransitions.arrive(this, saved);
+    }
+
+    @Override public void finish() {
+        super.finish();
+        FxTransitions.back(this);
+    }
 }

@@ -77,17 +77,7 @@ public class ChatView extends ScrollView {
         t.setTranslationY(dp(24));
         t.animate().alpha(1).translationY(0).setDuration(280);
         if (!bot) return;
-        t.setText("");
-        final int step = Math.max(1, text.length() / 90);
-        t.post(new Runnable() {
-            int n;
-            public void run() {
-                n = Math.min(text.length(), n + step);
-                t.setText(text.substring(0, n));
-                if (n < text.length()) { t.postDelayed(this, 16); toEnd(); }
-                else toEnd();
-            }
-        });
+        FxTypewriter.type(t, text, new Runnable() { public void run() { toEnd(); } });
     }
 
     private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }

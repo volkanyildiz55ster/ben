@@ -66,4 +66,14 @@ public class PersonaActivity extends Activity {
         setContentView(scroll);
         Insets.apply(this, theme.background);
     }
+
+    @Override protected void onPostCreate(android.os.Bundle saved) {
+        super.onPostCreate(saved);
+        FxTransitions.arrive(this, saved);
+    }
+
+    @Override public void finish() {
+        super.finish();
+        FxTransitions.back(this);
+    }
 }

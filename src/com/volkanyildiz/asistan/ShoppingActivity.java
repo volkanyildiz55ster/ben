@@ -106,4 +106,14 @@ public class ShoppingActivity extends Activity {
     }
 
     private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
+
+    @Override protected void onPostCreate(android.os.Bundle saved) {
+        super.onPostCreate(saved);
+        FxTransitions.arrive(this, saved);
+    }
+
+    @Override public void finish() {
+        super.finish();
+        FxTransitions.back(this);
+    }
 }

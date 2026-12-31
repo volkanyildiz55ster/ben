@@ -129,4 +129,14 @@ public class ThemeActivity extends Activity {
             if (move) postInvalidateDelayed(33);
         }
     }
+
+    @Override protected void onPostCreate(android.os.Bundle saved) {
+        super.onPostCreate(saved);
+        FxTransitions.arrive(this, saved);
+    }
+
+    @Override public void finish() {
+        super.finish();
+        FxTransitions.back(this);
+    }
 }

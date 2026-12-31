@@ -65,6 +65,6 @@ public class TileView extends View {
         p.setTextAlign(Paint.Align.CENTER);
         c.drawText(NAMES[kind], x, h * .9f, p);
         // Yalnızca ekranda görünen simgeler, saniyede 15 kare
-        if (move && getGlobalVisibleRect(seen)) postInvalidateDelayed(66);
+        if (move && isSelected() && getGlobalVisibleRect(seen)) postInvalidateDelayed(33);
     }
 }

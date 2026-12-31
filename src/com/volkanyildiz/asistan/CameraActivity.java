@@ -309,4 +309,14 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
     public void onSurfaceTextureSizeChanged(SurfaceTexture s, int w, int h) { if (camera != null) fit(); }
     public boolean onSurfaceTextureDestroyed(SurfaceTexture s) { close(); return true; }
     public void onSurfaceTextureUpdated(SurfaceTexture s) { }
+
+    @Override protected void onPostCreate(android.os.Bundle saved) {
+        super.onPostCreate(saved);
+        FxTransitions.arrive(this, saved);
+    }
+
+    @Override public void finish() {
+        super.finish();
+        FxTransitions.back(this);
+    }
 }

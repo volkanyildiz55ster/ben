@@ -4,7 +4,7 @@ import android.content.Context;
 import android.graphics.*;
 import android.view.View;
 
-/** Altıgen kristal mikrofon düğmesi; dinlerken çevresindeki altıgenler ses seviyesiyle büyür. */
+/** Mikrofon düğmesi: dinlerken nabız gibi atar ve çevresine ses dalgası halkaları yayar. */
 public class MicButton extends View {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
@@ -49,25 +49,36 @@ public class MicButton extends View {
     @Override protected void onDraw(Canvas c) {
         float x = getWidth() / 2f, y = getHeight() / 2f, u = Math.min(x, y);
         if (u <= 0) return;
+        float beat = active ? 1 + .08f * (float) Math.sin(FxState.t * 9) + .1f * level : 1;
+        float b = u * (isPressed() ? .55f : .6f) * beat;
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(u * .04f);
-        hexagon(x, y, u * (active ? .84f + .15f * level : .9f));
-        p.setColor(active ? 0xCCFF3FC8 : 0x772CF5E0);
-        c.drawPath(path, p);
-        hexagon(x, y, u * (isPressed() ? .68f : .74f));
+        if (active)
+            for (int i = 0; i < 3; i++) {
+                float k = (FxState.t * 1.1f + i / 3f) % 1;
+                p.setStrokeWidth(u * .05f);
+                p.setColor(((int) (220 * (1 - k)) << 24) | 0xFF3FC8);
+                c.drawCircle(x, y, u * (.6f + .38f * k + .02f * level), p);
+            }
+        else {
+            p.setStrokeWidth(u * .035f);
+            p.setColor(0x772CF5E0);
+            hexagon(x, y, b * 1.22f);
+            c.drawPath(path, p);
+        }
+        hexagon(x, y, b);
         p.setStyle(Paint.Style.FILL);
-        p.setColor(Color.WHITE);
+        p.setColor(0xFFFFFFFF);
         p.setShader(active ? hot : calm);
         c.drawPath(path, p);
         p.setShader(null);
         p.setColor(0xFF050B22);
-        box.set(x - u * .14f, y - u * .38f, x + u * .14f, y + u * .09f);
-        c.drawRoundRect(box, u * .14f, u * .14f, p);
+        box.set(x - b * .19f, y - b * .5f, x + b * .19f, y + b * .12f);
+        c.drawRoundRect(box, b * .19f, b * .19f, p);
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(u * .075f);
+        p.setStrokeWidth(b * .1f);
         p.setStrokeCap(Paint.Cap.ROUND);
-        box.set(x - u * .27f, y - u * .28f, x + u * .27f, y + u * .22f);
+        box.set(x - b * .36f, y - b * .37f, x + b * .36f, y + b * .29f);
         c.drawArc(box, 0, 180, false, p);
-        c.drawLine(x, y + u * .22f, x, y + u * .37f, p);
+        c.drawLine(x, y + b * .29f, x, y + b * .5f, p);
     }
 }

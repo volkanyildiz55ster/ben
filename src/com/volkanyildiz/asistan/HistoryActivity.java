@@ -59,4 +59,14 @@ public class HistoryActivity extends Activity {
         adapter.clear();
         adapter.addAll(History.search(file, q));
     }
+
+    @Override protected void onPostCreate(android.os.Bundle saved) {
+        super.onPostCreate(saved);
+        FxTransitions.arrive(this, saved);
+    }
+
+    @Override public void finish() {
+        super.finish();
+        FxTransitions.back(this);
+    }
 }

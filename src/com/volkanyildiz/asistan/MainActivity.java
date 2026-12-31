@@ -36,6 +36,9 @@ import android.provider.MediaStore;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.BatteryManager;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
 import android.provider.AlarmClock;
 import android.speech.RecognizerIntent;
 import android.speech.tts.TextToSpeech;
@@ -59,7 +62,23 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private MicButton micButton;
     private final Mic mic = new Mic();
     private EditText input;
-    private NebulaView hud;
+    private CrystalView hud;
+    private SpaceView space;
+    private StageLayout stage;
+    private HeaderView header;
+    private FxCommandRing commandRow;
+    private GlowTabStrip tabStrip;
+    private View homeTab;
+    private BootView boot;
+    private final FxClock clock = new FxClock();
+    private final SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm", TR);
+    private final Runnable deviceTick = new Runnable() {
+        public void run() {
+            if (!resumed) return;
+            readDevice();
+            handler.postDelayed(this, 2000);
+        }
+    };
     private static final int IMAGE = 2;
     private static final ArrayList<String[]> history = new ArrayList<String[]>();
     private boolean busy, resumed, byVoice;
@@ -108,21 +127,34 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
 
-        // Başlığı NebulaView çizer; burada yalnızca yeri ve ayar düğmesi vardır
-        FrameLayout header = new FrameLayout(this);
-        header.setContentDescription("NEBULA X, Kurucu: Volkan Yıldız");
+        FxState.state = FxState.IDLE;
+        FxState.level = -1;
+        FxLevel.set(prefs.getInt("fxLevel", 1));
+        FrameLayout top = new FrameLayout(this);
+        header = new HeaderView(this);
+        top.addView(header, new FrameLayout.LayoutParams(-1, -1));
         TextView gear = label("⚙", 24, 0xFF2CF5E0);
         gear.setContentDescription("Ayarlar");
         gear.setPadding(dp(12), dp(6), dp(12), dp(10));
+        FxTouch.ripple(gear, null, 0x2CF5E0);
         gear.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { settings(); }
+            public void onClick(View v) { FxTouch.tick(v); settings(); }
         });
-        header.addView(gear, new FrameLayout.LayoutParams(-2, -2, Gravity.RIGHT));
-        root.addView(header, new LinearLayout.LayoutParams(-1, dp(84)));
+        top.addView(gear, new FrameLayout.LayoutParams(-2, -2, Gravity.RIGHT));
+        root.addView(top, new LinearLayout.LayoutParams(-1, dp(72)));
+
+        chips = new LinearLayout(this);
+        chips.setPadding(dp(8), dp(2), dp(8), dp(4));
+        HorizontalScrollView chipStrip = new HorizontalScrollView(this);
+        chipStrip.setHorizontalScrollBarEnabled(false);
+        chipStrip.addView(chips);
+        root.addView(chipStrip);
 
         chat = new ChatView(this, Theme.NEBULA);
         chat.animated = prefs.getBoolean("fx", true);
-        View robot = new View(this);
+        stage = new StageLayout(this);
+        hud = stage.crystal;
+        final View robot = hud;
         robot.setContentDescription("Konuş");
         robot.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { if (!busy) listen(); }
@@ -153,7 +185,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 return false;
             }
         });
-        root.addView(robot, new LinearLayout.LayoutParams(-1, 0, 68));
+        root.addView(stage, new LinearLayout.LayoutParams(-1, 0, 68));
         root.addView(chat, new LinearLayout.LayoutParams(-1, 0, 24));
 
         input = new EditText(this);
@@ -161,7 +193,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         input.setTextColor(0xFFEAF6FF);
         input.setHintTextColor(0xFF8FA6D0);
         input.setTextSize(16);
-        input.setBackground(null); // cam çerçeveyi NebulaView çizer
+        input.setBackground(null); // cam çerçeveyi FxCommandRing çizer
         input.setPadding(dp(16), dp(12), dp(8), dp(12));
         input.setSingleLine(true);
         input.setImeOptions(EditorInfo.IME_ACTION_SEND);
@@ -173,24 +205,20 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 return true;
             }
         });
-        chips = new LinearLayout(this);
-        chips.setPadding(dp(8), dp(4), dp(8), 0);
-        HorizontalScrollView chipStrip = new HorizontalScrollView(this);
-        chipStrip.setHorizontalScrollBarEnabled(false);
-        chipStrip.addView(chips);
-        root.addView(chipStrip);
-        LinearLayout row = new LinearLayout(this);
+        FxCommandRing row = new FxCommandRing(this);
+        commandRow = row;
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(18), dp(8), dp(16), dp(8));
+        row.setPadding(dp(18), dp(4), dp(12), dp(4));
         row.addView(input, new LinearLayout.LayoutParams(0, -2, 1));
         micButton = new MicButton(this);
         micButton.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { if (!busy) listen(); }
         });
-        row.addView(micButton, new LinearLayout.LayoutParams(dp(60), dp(60)));
+        row.addView(micButton, new LinearLayout.LayoutParams(dp(72), dp(64)));
         root.addView(row);
 
-        LinearLayout tiles = new LinearLayout(this);
+        final GlowTabStrip strip = new GlowTabStrip(this);
+        tabStrip = strip;
         int[] order = {TileView.CAMERA, TileView.MODELS, TileView.TALK, 0, TileView.MONEY, TileView.PRAYER, TileView.NEWS, TileView.SHOP,
                 TileView.RECORD, TileView.SCAN, 1, 2, 4, 5, TileView.WALL, 6, 7, 8};
         for (int i = 0; i < order.length; i++) {
@@ -198,16 +226,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             TileView tile = new TileView(this, kind, Theme.NEBULA);
             tile.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
-                    if (prefs.getBoolean("fx", true)) v.animate().rotationXBy(360).setStartDelay(0).setDuration(450);
+                    FxTouch.tick(v);
+                    strip.select(v);
                     tile(kind);
-                }
-            });
-            tile.setOnTouchListener(new View.OnTouchListener() {
-                public boolean onTouch(View v, MotionEvent e) {
-                    int a = e.getActionMasked();
-                    float k = a == MotionEvent.ACTION_DOWN ? .9f : 1;
-                    if (a != MotionEvent.ACTION_MOVE) v.animate().scaleX(k).scaleY(k).setStartDelay(0).setDuration(120);
-                    return false;
                 }
             });
             if (state == null && prefs.getBoolean("fx", true)) {
@@ -217,11 +238,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             }
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(72), dp(64));
             lp.setMargins(dp(3), dp(3), dp(3), dp(6));
-            tiles.addView(tile, lp);
+            strip.tabs.addView(tile, lp);
+            if (kind == TileView.TALK) {
+                homeTab = tile;
+                strip.select(tile);
+            }
         }
-        HorizontalScrollView strip = new HorizontalScrollView(this);
-        strip.setHorizontalScrollBarEnabled(false);
-        strip.addView(tiles);
         root.addView(strip);
         Button finish = button("Sohbeti bitir", new View.OnClickListener() {
             public void onClick(View v) { talk(false); }
@@ -230,48 +252,37 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         root.addView(finish);
         talkBar = finish;
         talkHidden = new View[]{row, strip, chipStrip};
-        // Simge şeridi kavisli görünür: kenardakiler içe döner
-        final HorizontalScrollView curved = strip;
-        final LinearLayout icons = tiles;
-        final Runnable curve = new Runnable() {
-            public void run() {
-                if (curved.getWidth() == 0) return;
-                float middle = curved.getScrollX() + curved.getWidth() / 2f;
-                for (int i = 0; i < icons.getChildCount(); i++) {
-                    View t = icons.getChildAt(i);
-                    float off = Math.max(-1, Math.min(1, (t.getLeft() + t.getWidth() / 2f - middle) / (curved.getWidth() / 2f)));
-                    t.setRotationY(-42 * off);
-                    t.invalidate(); // görünüme yeni girenlerin animasyonu sürsün
-                }
-            }
-        };
-        strip.setOnScrollChangeListener(new View.OnScrollChangeListener() {
-            public void onScrollChange(View v, int x, int y, int oldX, int oldY) { curve.run(); }
-        });
-        strip.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
-            public void onLayoutChange(View v, int a, int b, int c, int d, int e, int f, int g, int h) { curve.run(); }
-        });
         if (state == null && prefs.getBoolean("fx", true)) {
             chat.setAlpha(0);
             chat.animate().alpha(1).setStartDelay(350).setDuration(700);
         }
         parallax = new Tilt(this, new Tilt.Listener() {
             public void tilt(float x, float y) {
-                hud.tilt(x, y);
-                chat.setRotationY(x * 5);
+                FxState.tiltX = x;
+                FxState.tiltY = y;
             }
         });
 
         FrameLayout frame = new FrameLayout(this);
         frame.setBackgroundColor(0xFF01020A);
-        hud = new NebulaView(this);
-        hud.anchor(header, robot, row);
-        frame.addView(hud);
+        space = new SpaceView(this);
+        frame.addView(space);
+        root.setClipChildren(false);
         frame.addView(root);
-        root.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
-            public void onLayoutChange(View v, int a, int b, int c, int d, int e, int f, int g, int h) { hud.invalidate(); }
-        });
-        if (state == null && prefs.getBoolean("fx", true) && !listenRequested) frame.addView(new Intro(this));
+        clock.add(space);
+        clock.add(header);
+        clock.add(hud);
+        for (HoloPanel panel : stage.panels) clock.add(panel);
+        clock.add(stage.energy);
+        clock.add(commandRow);
+        clock.add(micButton);
+        clock.add(tabStrip);
+        if (state == null && prefs.getBoolean("fx", true) && !listenRequested) {
+            boot = new BootView(this, new Runnable() {
+                public void run() { stage.arrive(0); }
+            });
+            frame.addView(boot);
+        }
         setContentView(frame);
         // Ana ekran her temada koyu: durum çubuğu simgeleri açık renk kalır
         getWindow().getDecorView().setSystemUiVisibility(0);
@@ -287,13 +298,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if (status != TextToSpeech.SUCCESS) return;
         ttsReady = Voices.apply(tts, prefs);
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-            public void onStart(String id) { setHud(NebulaView.SPEAKING); }
-            public void onError(String id) { setHud(NebulaView.IDLE); }
+            public void onStart(String id) { setHud(FxState.SPEAKING); }
+            public void onError(String id) { setHud(FxState.IDLE); }
             public void onDone(String id) {
                 if (!"reply".equals(id) && !"test".equals(id)) return;
                 runOnUiThread(new Runnable() {
                     public void run() {
-                        hud.setState(NebulaView.IDLE);
+                        hud.setState(FxState.IDLE);
                         if (resumed && !busy && (talking || byVoice && prefs.getBoolean("loop", false)) && !mic.listening()) listen();
                     }
                 });
@@ -320,9 +331,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         boolean fx = prefs.getBoolean("fx", true);
         resumed = true;
         applyPersona();
-        hud.animated = fx;
         chat.animated = fx;
-        if (fx) parallax.start(); else parallax.stop();
+        FxLevel.set(prefs.getInt("fxLevel", 1));
+        if (fx) { parallax.start(); clock.start(); } else { parallax.stop(); clock.stop(); }
+        stage.energy.settle();
+        tabStrip.select(homeTab);
+        handler.removeCallbacks(deviceTick);
+        handler.post(deviceTick);
         hud.invalidate();
     }
 
@@ -332,7 +347,46 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         handler.removeCallbacks(wakeTick);
         wakeMic.cancel();
         parallax.stop();
+        clock.stop();
+        handler.removeCallbacks(deviceTick);
+        stage.energy.stop();
+        FxTypewriter.finish();
+        if (boot != null) boot.close();
         super.onPause();
+    }
+
+    /** Saat, pil ve ağ bilgisini okur; efektler FxState üzerinden kullanır. */
+    private void readDevice() {
+        FxState.clock = timeFormat.format(new Date());
+        FxState.hasKey = !prefs.getString("key", "").isEmpty();
+        BatteryManager bm = (BatteryManager) getSystemService(BATTERY_SERVICE);
+        FxState.battery = Math.max(0, Math.min(100, bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)));
+        String link = "ÇEVRİMDIŞI";
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            NetworkCapabilities n = cm.getNetworkCapabilities(cm.getActiveNetwork());
+            if (n != null && n.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET))
+                link = n.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ? "Wi-Fi BAĞLI"
+                        : n.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ? "MOBİL VERİ" : "ÇEVRİMİÇİ";
+        } catch (RuntimeException e) { /* ağ bilgisi okunamazsa çevrimdışı gösterilir */ }
+        FxState.link = link;
+        FxState.online = !link.equals("ÇEVRİMDIŞI");
+        stage.energy.level(FxState.battery, prefs.getBoolean("fx", true));
+        // Efektler kapalıyken saat çalışmaz; bilgiler burada yenilenir
+        if (!prefs.getBoolean("fx", true)) {
+            header.invalidate();
+            hud.invalidate();
+            for (HoloPanel panel : stage.panels) panel.invalidate();
+        }
+    }
+
+    /** Açık panel varsa geri tuşu önce onu kapatır. */
+    private boolean closePanel() { return HoloPanel.closeOpen(); }
+
+    @Override public void startActivityForResult(Intent intent, int code, Bundle options) {
+        super.startActivityForResult(intent, code, options);
+        // Uygulamanın kendi ekranları yana kayarak açılır
+        if (intent.getComponent() != null && getPackageName().equals(intent.getComponent().getPackageName())) FxTransitions.forward(this);
     }
 
     private void setHud(final int state) {
@@ -389,7 +443,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         final ArrayList<String[]> turns = new ArrayList<String[]>(history);
         turns.add(new String[]{"user", question});
         busy = true;
-        hud.setState(NebulaView.THINKING);
+        hud.setState(FxState.THINKING);
+        final long asked = System.currentTimeMillis();
         new Thread(new Runnable() {
             public void run() {
                 String text = null, error = null;
@@ -407,8 +462,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     public void run() {
                         if (isDestroyed()) return;
                         busy = false;
-                        hud.setState(NebulaView.IDLE);
+                        hud.setState(FxState.IDLE);
                         if (reply == null) { answer(problem); return; }
+                        FxState.lastReplyMs = System.currentTimeMillis() - asked;
+                        FxState.replies++;
+                        hud.answered();
                         if (toList) {
                             String shopping = prefs.getString("shopping", "");
                             List<String> found = Persona.ingredients(reply);
@@ -437,15 +495,15 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         share = andShare;
         if (locator.busy()) return;
         if (!locator.allowed()) { locator.ask(); return; }
-        hud.setState(NebulaView.LOCATING);
+        hud.setState(FxState.LOCATING);
         append("Konum aranıyor…");
         locator.get(new Locator.Callback() {
             public void found(Location l, boolean old) {
-                hud.setState(NebulaView.IDLE);
+                hud.setState(FxState.IDLE);
                 MainActivity.this.found(l, old);
             }
             public void failed(String reason) {
-                hud.setState(NebulaView.IDLE);
+                hud.setState(FxState.IDLE);
                 answer(reason);
             }
         });
@@ -684,7 +742,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         final String start = s.toString();
         if (!prefs.contains("lat")) { answer(start + "Hava durumunu eklemek için Hava bölümünü bir kez açın."); return; }
         busy = true;
-        hud.setState(NebulaView.THINKING);
+        hud.setState(FxState.THINKING);
         new Thread(new Runnable() {
             public void run() {
                 String text = "Hava durumu alınamadı.";
@@ -697,7 +755,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     public void run() {
                         if (isDestroyed()) return;
                         busy = false;
-                        hud.setState(NebulaView.IDLE);
+                        hud.setState(FxState.IDLE);
                         answer(start + "\n" + w);
                     }
                 });
@@ -711,7 +769,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private void fetch(final Job job) {
         if (busy) return;
         busy = true;
-        hud.setState(NebulaView.THINKING);
+        hud.setState(FxState.THINKING);
         new Thread(new Runnable() {
             public void run() {
                 String text;
@@ -722,7 +780,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     public void run() {
                         if (isDestroyed()) return;
                         busy = false;
-                        hud.setState(NebulaView.IDLE);
+                        hud.setState(FxState.IDLE);
                         answer(done);
                     }
                 });
@@ -807,11 +865,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             if (mic.listening()) stopMic();
             if (tts != null) tts.stop();
             byVoice = false;
-            hud.setState(NebulaView.IDLE);
+            hud.setState(FxState.IDLE);
         }
     }
 
     @Override public void onBackPressed() {
+        if (closePanel()) return;
         if (talking) talk(false);
         else super.onBackPressed();
     }
@@ -857,13 +916,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             return;
         }
         beep();
-        hud.setState(NebulaView.LISTENING);
+        hud.setState(FxState.LISTENING);
         micButton.set(true, 0);
         input.setHint("Dinliyorum…");
         try {
             mic.start(this, english() ? "en-US" : "tr-TR", new Mic.Callback() {
                 public void level(float level) {
-                    hud.level = level;
+                    FxState.level = level;
                     micButton.set(true, level);
                 }
                 public void partial(String text) { input.setHint(text); }
@@ -885,8 +944,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private void stopMic() {
         mic.cancel();
-        hud.level = -1;
-        hud.setState(NebulaView.IDLE);
+        FxState.level = -1;
+        hud.setState(FxState.IDLE);
         micButton.set(false, 0);
         input.setHint("Komutunuzu girin…");
     }
@@ -895,7 +954,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, english() ? "en-US" : "tr-TR");
-        try { beep(); startActivityForResult(i, VOICE); hud.setState(NebulaView.LISTENING); }
+        try { beep(); startActivityForResult(i, VOICE); hud.setState(FxState.LISTENING); }
         catch (Exception e) { answer("Bu telefonda ses tanıma bulunamadı. Google uygulamasını kontrol edin."); }
     }
 
@@ -907,7 +966,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
-        hud.setState(NebulaView.IDLE);
+        hud.setState(FxState.IDLE);
         if (request == IMAGE && result == RESULT_OK && data != null && data.getData() != null) {
             String q = input.getText().toString().trim();
             if (q.isEmpty()) q = "Bu görselde ne var? Kısaca açıkla.";
@@ -1026,7 +1085,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 if (ttsReady) Voices.apply(tts, prefs);
                 answer("Konuşma hızı ayarlandı.");
                 break;
-            case STOP: byVoice = false; if (tts != null) tts.stop(); hud.setState(NebulaView.IDLE); break;
+            case STOP: byVoice = false; if (tts != null) tts.stop(); hud.setState(FxState.IDLE); break;
             case REPEAT: answer(lastAnswer.isEmpty() ? "Henüz bir yanıt vermedim." : lastAnswer); break;
             case MEDIA: media(r.hour); break;
             case MONEY: money(r.text); break;
@@ -1223,8 +1282,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if (persona >= 0 && persona != chosen) history.clear(); // modeller birbirinin konuşmasını sürdürmez
         persona = chosen;
         int color = m.color == 0 ? 0xFF2CF5E0 : m.color;
-        hud.persona(m.name.toUpperCase(TR), color & 0x00FFFFFF,
-                "Kurucu: Volkan Yıldız" + (chosen == 0 ? "" : "  •  " + m.name));
+        FxState.persona = m.name.toUpperCase(TR);
+        FxState.accent = color & 0x00FFFFFF;
+        FxState.founder = "Kurucu: Volkan Yıldız" + (chosen == 0 ? "" : "  •  " + m.name);
         chips.removeAllViews();
         for (int i = 0; i < m.actions.length; i++) {
             final String action = m.actions[i][1];
@@ -1235,10 +1295,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             shape.setCornerRadii(new float[]{dp(14), dp(14), dp(3), dp(3), dp(14), dp(14), dp(3), dp(3)});
             shape.setColor(selected ? color : (color & 0x00FFFFFF) | 0x22000000);
             shape.setStroke(dp(1), (color & 0x00FFFFFF) | 0xAA000000);
-            chip.setBackground(shape);
+            FxTouch.ripple(chip, shape, color);
             chip.setClickable(true);
             chip.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) { act(action); }
+                public void onClick(View v) { FxTouch.tick(v); act(action); }
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
             lp.setMargins(dp(3), 0, dp(3), 0);

@@ -1,0 +1,130 @@
+package com.volkanyildiz.asistan;
+
+import android.content.Context;
+import android.graphics.*;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
+
+/**
+ * Yarı saydam cam panel. Çizim 100 birim genişliğe göre yapılır. Açılışta süzülerek gelir;
+ * dokununca ekranın ortasında büyüyüp ayrıntı satırlarını gösterir, tekrar dokununca döner.
+ */
+abstract class HoloPanel extends View {
+    /** Aynı anda yalnızca bir panel büyür. */
+    static HoloPanel open;
+    protected final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    protected final Paint add = FxDraw.additive();
+    private final Path path = new Path();
+    private final String title;
+    protected final int color;
+    private final int shape;
+    private final float turn;
+    private boolean expanded;
+    private String[][] rows;
+    private float rowsAt;
+
+    HoloPanel(Context c, String title, int color, int shape, float turn) {
+        super(c);
+        this.title = title;
+        this.color = color;
+        this.shape = shape;
+        this.turn = turn;
+        setRotationY(turn);
+        setContentDescription(title);
+        setOnClickListener(new OnClickListener() {
+            public void onClick(View v) { toggle(); }
+        });
+    }
+
+    /** Panel yüksekliği (birim). */
+    abstract float units();
+    /** Küçük görünümün içeriği. */
+    abstract void body(Canvas c);
+    /** Büyümüş görünümde gösterilecek en fazla 5 satır: etiket, değer. */
+    abstract String[][] detail();
+
+    void arrive(long delay) {
+        setAlpha(0);
+        setTranslationX(turn > 0 ? -300 : 300);
+        animate().alpha(1).translationX(0).setStartDelay(delay).setDuration(550).setInterpolator(new DecelerateInterpolator());
+    }
+
+    static boolean closeOpen() {
+        if (open == null) return false;
+        open.toggle();
+        return true;
+    }
+
+    private void toggle() {
+        if (!expanded && open != null) open.toggle();
+        expanded = !expanded;
+        rows = null;
+        open = expanded ? this : null;
+        ViewGroup parent = (ViewGroup) getParent();
+        float scale = expanded ? parent.getWidth() * .84f / getWidth() : 1;
+        float x = expanded ? parent.getWidth() / 2f - (getLeft() + getWidth() / 2f) : 0;
+        float y = expanded ? parent.getHeight() / 2f - (getTop() + getHeight() / 2f) : 0;
+        if (expanded) bringToFront();
+        animate().scaleX(scale).scaleY(scale).translationX(x).translationY(y).rotationY(expanded ? 0 : turn)
+                .setStartDelay(0).setDuration(300).setInterpolator(new DecelerateInterpolator());
+        invalidate();
+    }
+
+    private void outline(float h) {
+        path.rewind();
+        if (shape == 0) { path.moveTo(1, 1); path.lineTo(78, 1); path.lineTo(99, 19); path.lineTo(99, h - 1); path.lineTo(10, h - 1); path.lineTo(1, h - 10); }
+        else if (shape == 1) { path.moveTo(14, 1); path.lineTo(99, 1); path.lineTo(99, h - 20); path.lineTo(82, h - 1); path.lineTo(1, h - 1); path.lineTo(1, 13); }
+        else if (shape == 2) { path.moveTo(1, 8); path.lineTo(8, 1); path.lineTo(42, 1); path.lineTo(50, 8); path.lineTo(99, 8); path.lineTo(99, h - 8); path.lineTo(92, h - 1); path.lineTo(1, h - 1); }
+        else { path.moveTo(1, 1); path.lineTo(99, 1); path.lineTo(99, h * .55f); path.lineTo(92, h * .66f); path.lineTo(92, h - 1); path.lineTo(8, h - 1); path.lineTo(1, h - 9); }
+        path.close();
+    }
+
+    protected void text(Canvas c, String s, float x, float y, float size, int argb, boolean bold) {
+        p.setStyle(Paint.Style.FILL);
+        p.setTypeface(bold ? FxDraw.MONO_BOLD : FxDraw.MONO);
+        p.setTextSize(size);
+        p.setColor(argb);
+        c.drawText(s, x, y, p);
+    }
+
+    @Override protected void onDraw(Canvas c) {
+        float unit = getWidth() / 100f, h = units();
+        c.save();
+        c.scale(unit, unit);
+        outline(h);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(expanded ? 0xF2071030 : 0xA607122E);
+        c.drawPath(path, p);
+        add.setStyle(Paint.Style.STROKE);
+        if (FxLevel.softGlow()) {
+            add.setStrokeWidth(2.6f);
+            add.setColor(FxDraw.argb(45, color));
+            c.drawPath(path, add);
+        }
+        add.setStrokeWidth(.8f);
+        add.setColor(FxDraw.argb(210, color));
+        c.drawPath(path, add);
+        text(c, title, 7, shape == 2 ? 19 : 14, 8.4f, 0xFF000000 | color, true);
+        float line = shape == 2 ? 23 : 18;
+        FxDraw.line(c, add, 7, line, 40, line, 1.2f, FxDraw.argb(220, color));
+        FxDraw.line(c, add, 43, line, 93, line, .5f, FxDraw.argb(90, color));
+        if (expanded) {
+            // Ayrıntılar saniyede bir yenilenir
+            if (rows == null || Math.abs(FxState.t - rowsAt) > 1) {
+                rows = detail();
+                rowsAt = FxState.t;
+            }
+            for (int i = 0; i < rows.length && i < 5; i++) {
+                text(c, rows[i][0], 7, line + 11 + i * 10.5f, 5.6f, 0xFFA9C2E8, false);
+                text(c, rows[i][1], 47, line + 11 + i * 10.5f, 6f, 0xFFF2FAFF, true);
+            }
+        } else {
+            // Camdan geçen tarama ışığı yazıların arkasında kalacak kadar soluktur
+            float scan = FxDraw.frac(FxState.t * .19f + shape * .27f) * h;
+            FxDraw.line(c, add, 4, scan, 96, scan, 1.2f, FxDraw.argb(35, color));
+            body(c);
+        }
+        c.restore();
+    }
+}
