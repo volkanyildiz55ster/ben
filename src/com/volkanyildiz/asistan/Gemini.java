@@ -16,8 +16,13 @@ public final class Gemini {
     private static final String SYSTEM = "Sen Yıldız Asistan adlı bir sesli asistansın. Kurucun Volkan Yıldız. "
             + "Kullanıcının dilinde, kısa ve net yanıt ver. Yanıtın sesli okunacağı için Markdown kullanma.";
 
+    public static final String FALLBACK_MODEL = "gemini-flash-lite-latest";
+
     public static final class ApiException extends Exception {
+        int code;
         ApiException(String m) { super(m); }
+        ApiException(int code) { super(error(code)); this.code = code; }
+        boolean busy() { return code == 500 || code == 502 || code == 503 || code == 504; }
     }
 
     /** turns: {"user"|"model", metin}. image: son mesaja eklenecek base64 JPEG veya null. */
@@ -52,6 +57,8 @@ public final class Gemini {
 
     static String error(int code) {
         if (code == 400 || code == 401 || code == 403) return "API anahtarı geçersiz veya yetkisiz (" + code + ").";
+        if (code == 500 || code == 502 || code == 503 || code == 504)
+            return "Google sunucusu şu an yoğun (" + code + "). Birkaç dakika sonra tekrar deneyin.";
         if (code == 404) return "Model bulunamadı. Ayarlar'dan model adını kontrol edin.";
         if (code == 429) return "Kullanım sınırı doldu. Biraz sonra tekrar deneyin.";
         return "Yapay zekâ servisi hata verdi (" + code + ").";
@@ -74,7 +81,20 @@ public final class Gemini {
         return text + "\n[Teknik: " + e.getClass().getSimpleName() + ": " + detail + "]";
     }
 
+    /** Sunucu yoğunsa bir kez daha dener, sonra yedek modele geçer. */
     public static String ask(String base, String key, String model, List<String[]> turns, String image) throws Exception {
+        try { return once(base, key, model, turns, image); }
+        catch (ApiException e) { if (!e.busy()) throw e; }
+        Thread.sleep(1500);
+        try { return once(base, key, model, turns, image); }
+        catch (ApiException busy) {
+            if (!busy.busy() || model.equals(FALLBACK_MODEL)) throw busy;
+            try { return once(base, key, FALLBACK_MODEL, turns, image); }
+            catch (ApiException other) { throw busy; }
+        }
+    }
+
+    private static String once(String base, String key, String model, List<String[]> turns, String image) throws Exception {
         if (!model.matches("[A-Za-z0-9._-]+")) throw new ApiException(error(404));
         if (!key.matches("[!-~]+")) throw new ApiException(error(401));
         HttpURLConnection c = (HttpURLConnection) new URL(base + model + ":generateContent").openConnection();
@@ -88,7 +108,7 @@ public final class Gemini {
         OutputStream os = c.getOutputStream();
         try { os.write(body(turns, image).toString().getBytes("UTF-8")); } finally { os.close(); }
         int code = c.getResponseCode();
-        if (code != 200) throw new ApiException(error(code));
+        if (code != 200) throw new ApiException(code);
         InputStream in = c.getInputStream();
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try {

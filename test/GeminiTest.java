@@ -36,6 +36,34 @@ public class GeminiTest {
         status[0] = 429;
         try { Gemini.ask(base, "test-key", "m-1", t, null); throw new AssertionError("hata beklenirdi"); }
         catch (Gemini.ApiException e) { if (!e.getMessage().startsWith("Kullanım")) throw new AssertionError(e.getMessage()); }
+        // 503: aynı model bir kez daha, sonra yedek model
+        final List<String> paths = new ArrayList<String>();
+        s.removeContext("/");
+        s.createContext("/", new HttpHandler() {
+            public void handle(HttpExchange x) throws java.io.IOException {
+                String path = x.getRequestURI().getPath();
+                paths.add(path);
+                x.getRequestBody().readAllBytes();
+                byte[] r = "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"yedek\"}]}}]}".getBytes("UTF-8");
+                x.sendResponseHeaders(path.startsWith("/" + Gemini.FALLBACK_MODEL) ? 200 : 503, r.length);
+                x.getResponseBody().write(r);
+                x.close();
+            }
+        });
+        if (!Gemini.ask(base, "test-key", "m-1", t, null).equals("yedek")) throw new AssertionError("yedek");
+        if (paths.size() != 3 || !paths.get(1).equals("/m-1:generateContent")) throw new AssertionError(paths.toString());
+        paths.clear();
+        s.removeContext("/");
+        s.createContext("/", new HttpHandler() {
+            public void handle(HttpExchange x) throws java.io.IOException {
+                paths.add(x.getRequestURI().getPath());
+                x.getRequestBody().readAllBytes();
+                x.sendResponseHeaders(paths.size() < 3 ? 503 : 404, -1);
+                x.close();
+            }
+        });
+        try { Gemini.ask(base, "test-key", "m-1", t, null); throw new AssertionError("hata beklenirdi"); }
+        catch (Gemini.ApiException e) { if (!e.getMessage().contains("yoğun")) throw new AssertionError(e.getMessage()); }
         s.stop(0);
         System.out.println("gemini testleri geçti");
     }
