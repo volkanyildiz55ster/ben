@@ -21,7 +21,10 @@ public final class Gemini {
     public static final class ApiException extends Exception {
         int code;
         ApiException(String m) { super(m); }
-        ApiException(int code) { super(error(code)); this.code = code; }
+        ApiException(int code, String detail) {
+            super(error(code) + (detail.isEmpty() ? "" : "\n[Google: " + detail + "]"));
+            this.code = code;
+        }
         boolean busy() { return code == 500 || code == 502 || code == 503 || code == 504; }
     }
 
@@ -81,17 +84,35 @@ public final class Gemini {
         return text + "\n[Teknik: " + e.getClass().getSimpleName() + ": " + detail + "]";
     }
 
-    /** Sunucu yoğunsa bir kez daha dener, sonra yedek modele geçer. */
+    /** Yoğunlukta bir kez daha dener; yoğunluk veya kota sürerse yedek modele geçer. */
     public static String ask(String base, String key, String model, List<String[]> turns, String image) throws Exception {
+        ApiException first;
         try { return once(base, key, model, turns, image); }
-        catch (ApiException e) { if (!e.busy()) throw e; }
-        Thread.sleep(1500);
-        try { return once(base, key, model, turns, image); }
-        catch (ApiException busy) {
-            if (!busy.busy() || model.equals(FALLBACK_MODEL)) throw busy;
-            try { return once(base, key, FALLBACK_MODEL, turns, image); }
-            catch (ApiException other) { throw busy; }
+        catch (ApiException e) { first = e; }
+        if (first.busy()) {
+            Thread.sleep(1500);
+            try { return once(base, key, model, turns, image); }
+            catch (ApiException e) { first = e; }
         }
+        // Kota model başına ayrıdır, yedek modelde hak kalmış olabilir
+        if ((!first.busy() && first.code != 429) || model.equals(FALLBACK_MODEL)) throw first;
+        try { return once(base, key, FALLBACK_MODEL, turns, image); }
+        catch (ApiException other) { throw first; }
+    }
+
+    /** Google'ın hata açıklaması; yalnızca kota hatasında gösterilir, anahtar gizlenir. */
+    private static String detail(HttpURLConnection c, String key) {
+        try {
+            InputStream in = c.getErrorStream();
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            try {
+                byte[] buf = new byte[4096];
+                for (int n; out.size() < 65536 && (n = in.read(buf)) > 0;) out.write(buf, 0, n);
+            } finally { in.close(); }
+            String m = new JSONObject(out.toString("UTF-8")).getJSONObject("error").getString("message")
+                    .replace(key, "***").trim();
+            return m.length() > 400 ? m.substring(0, 400) + "…" : m;
+        } catch (Exception e) { return ""; }
     }
 
     private static String once(String base, String key, String model, List<String[]> turns, String image) throws Exception {
@@ -108,7 +129,7 @@ public final class Gemini {
         OutputStream os = c.getOutputStream();
         try { os.write(body(turns, image).toString().getBytes("UTF-8")); } finally { os.close(); }
         int code = c.getResponseCode();
-        if (code != 200) throw new ApiException(code);
+        if (code != 200) throw new ApiException(code, code == 429 ? detail(c, key) : "");
         InputStream in = c.getInputStream();
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try {

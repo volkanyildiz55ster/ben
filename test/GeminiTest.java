@@ -64,6 +64,29 @@ public class GeminiTest {
         });
         try { Gemini.ask(base, "test-key", "m-1", t, null); throw new AssertionError("hata beklenirdi"); }
         catch (Gemini.ApiException e) { if (!e.getMessage().contains("yoğun")) throw new AssertionError(e.getMessage()); }
+        // 429: aynı modeli yinelemeden yedeğe geç; yedek de doluysa Google'ın açıklamasını göster
+        paths.clear();
+        s.removeContext("/");
+        final int[] fallback = {200};
+        s.createContext("/", new HttpHandler() {
+            public void handle(HttpExchange x) throws java.io.IOException {
+                String path = x.getRequestURI().getPath();
+                paths.add(path);
+                x.getRequestBody().readAllBytes();
+                int c = path.startsWith("/" + Gemini.FALLBACK_MODEL) ? fallback[0] : 429;
+                byte[] r = (c == 200 ? "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"yedek\"}]}}]}"
+                        : "{\"error\":{\"message\":\"Quota exceeded, limit: 20 test-key\"}}").getBytes("UTF-8");
+                x.sendResponseHeaders(c, r.length);
+                x.getResponseBody().write(r);
+                x.close();
+            }
+        });
+        if (!Gemini.ask(base, "test-key", "m-1", t, null).equals("yedek") || paths.size() != 2) throw new AssertionError(paths.toString());
+        fallback[0] = 429;
+        try { Gemini.ask(base, "test-key", "m-1", t, null); throw new AssertionError("hata beklenirdi"); }
+        catch (Gemini.ApiException e) {
+            if (!e.getMessage().contains("limit: 20") || e.getMessage().contains("test-key")) throw new AssertionError(e.getMessage());
+        }
         s.stop(0);
         System.out.println("gemini testleri geçti");
     }
