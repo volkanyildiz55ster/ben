@@ -38,5 +38,6 @@ final class SpaceView extends View {
         if (skin == FxSkin.CYBER && !picture) city.draw(c, w, h, t, density);
         weather.draw(c, w, h, t, density);
         if (skin == FxSkin.RETRO) FxRetro.scanlines(c, overlay, w, h, density);
+        if (Access.contrast) c.drawColor(0xA0000000);
     }
 }

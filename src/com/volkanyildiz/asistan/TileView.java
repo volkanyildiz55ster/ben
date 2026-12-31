@@ -61,7 +61,7 @@ public class TileView extends View {
         icons.draw(c, kind, x, h * .39f, u * .22f, t);
         p.setStyle(Paint.Style.FILL);
         p.setColor(theme.text);
-        p.setTextSize(u * .16f);
+        p.setTextSize(u * .16f * Math.min(1.2f, Access.text));
         p.setTextAlign(Paint.Align.CENTER);
         c.drawText(NAMES[kind], x, h * .9f, p);
         // Yalnızca ekranda görünen simgeler, saniyede 15 kare

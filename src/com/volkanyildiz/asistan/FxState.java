@@ -12,6 +12,8 @@ final class FxState {
     static float loud, energy = .2f, speed = 1;
     /** Geçen süre ve işlem hızına göre ilerleyen parçacık zamanı. */
     static float t, phase;
+    /** Konuşulan son kelimenin zamanı (motor bildirirse). */
+    static float wordAt = -9;
     static float tiltX, tiltY;
 
     static String persona = "YILDIZ", founder = "Kurucu: Volkan Yıldız";
@@ -31,9 +33,12 @@ final class FxState {
     }
 
     static void advance(float dt) {
+        if (Access.still) dt *= .3f;
         t = (t + dt) % 3600;
+        float since = t - wordAt;
         float voice = state == LISTENING ? (level >= 0 ? level : .4f)
-                : state == SPEAKING ? .35f + .5f * (float) Math.abs(Math.sin(t * 8) * Math.cos(t * 3.1f)) : 0;
+                : state == SPEAKING ? (since >= 0 && since < 1.2f ? .2f + .75f * (float) Math.exp(-since * 7)
+                        : .35f + .5f * (float) Math.abs(Math.sin(t * 8) * Math.cos(t * 3.1f))) : 0;
         loud += (Math.min(1, voice) - loud) * Math.min(1, dt * 12);
         float ease = Math.min(1, dt * 6);
         energy += ((state == SPEAKING ? 1 : state == IDLE ? .2f : .6f) - energy) * ease;

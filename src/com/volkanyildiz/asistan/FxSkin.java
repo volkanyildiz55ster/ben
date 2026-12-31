@@ -46,8 +46,16 @@ final class FxSkin {
         }
         if (chosen != 0) a = chosen;
         if (image) panel = (panel & 0x00FFFFFF) | 0xD8000000;
+        if (Access.contrast) {
+            panel = 0xFA000000;
+            dim = 0xFFFFFFFF;
+            bar = 0xFF000000;
+            ice = 0xFFFFFF;
+        }
         FxDraw.palette(a, b, c, d, ice);
     }
+
+    static int accent(int choice) { return ACCENTS[Math.max(0, Math.min(ACCENTS.length - 1, choice))]; }
 
     /** Parlak geniş ışık yalnızca Uzay ve Siberpunk'ta. */
     static boolean glows() { return skin == SPACE || skin == CYBER; }

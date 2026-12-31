@@ -12,5 +12,8 @@ final class FxTouch {
         v.setBackground(new RippleDrawable(ColorStateList.valueOf(0x99000000 | rgb), content, null));
     }
 
-    static void tick(View v) { v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); }
+    static void tick(View v) {
+        v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+        FxSound.key();
+    }
 }

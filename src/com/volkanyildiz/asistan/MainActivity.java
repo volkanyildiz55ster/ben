@@ -70,6 +70,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private GlowTabStrip tabStrip;
     private View homeTab;
     private RateCard rateCard;
+    private FxOverlay overlay;
+    private FxSound sound;
     private LinearLayout screenRoot, leftColumn, rightColumn;
     private View topBar, chipBar;
     private String skinKey;
@@ -134,8 +136,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
         FxState.state = FxState.IDLE;
         FxState.level = -1;
-        FxLevel.set(prefs.getInt("fxLevel", 1));
-        skinKey = FxSkin.key(prefs);
+        Access.read(this, prefs);
+        FxLevel.set(Access.still ? 0 : prefs.getInt("fxLevel", 1));
+        skinKey = FxSkin.key(prefs) + Access.key(this, prefs);
         FxSkin.apply(prefs);
         final int accent = 0xFF000000 | FxDraw.TEAL;
         FrameLayout top = new FrameLayout(this);
@@ -220,7 +223,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         row.addView(input, new LinearLayout.LayoutParams(0, -2, 1));
         micButton = new MicButton(this);
         micButton.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { if (!busy) listen(); }
+            public void onClick(View v) { FxSound.key(); if (!busy) listen(); }
         });
         row.addView(micButton, new LinearLayout.LayoutParams(dp(72), dp(64)));
         root.addView(row);
@@ -299,12 +302,19 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         clock.add(commandRow);
         clock.add(micButton);
         clock.add(tabStrip);
-        if (state == null && prefs.getBoolean("fx", true) && !listenRequested) {
+        if (state == null && prefs.getBoolean("fx", true) && !listenRequested && !Access.still) {
             boot = new BootView(this, new Runnable() {
                 public void run() { stage.arrive(0); }
             });
             frame.addView(boot);
         }
+        overlay = new FxOverlay(this);
+        frame.addView(overlay, boot == null || boot.getParent() == null ? frame.getChildCount() : frame.indexOfChild(boot));
+        header.secret = new Runnable() {
+            public void run() { overlay.starRain(); }
+        };
+        sound = new FxSound(this, prefs);
+        if (state == null) sound.start();
         setContentView(frame);
         HoloPanel.scrim = new FxScrim(new View[]{space, topBar, chipBar, hud, stage.energy, chat, commandRow, tabStrip, talkBar, rateCard},
                 stage.panels, getResources().getDisplayMetrics().density);
@@ -323,6 +333,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         ttsReady = Voices.apply(tts, prefs);
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
             public void onStart(String id) { setHud(FxState.SPEAKING); }
+            // API 26+: motor her kelimeyi bildirir, kristal ona göre dalgalanır
+            public void onRangeStart(String id, int start, int end, int frame) { FxState.wordAt = FxState.t; }
             public void onError(String id) { setHud(FxState.IDLE); }
             public void onDone(String id) {
                 if (!"reply".equals(id) && !"test".equals(id)) return;
@@ -351,14 +363,17 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
         WidgetProvider.draw(this);
         // Ayarlar ekranında tema değiştiyse veya sohbet silindiyse ekranı yenile
-        if (stale || Theme.get(prefs.getInt("theme", 0)) != theme || !FxSkin.key(prefs).equals(skinKey)) recreate();
+        if (stale || Theme.get(prefs.getInt("theme", 0)) != theme || !(FxSkin.key(prefs) + Access.key(this, prefs)).equals(skinKey)) recreate();
         refreshWeather();
         boolean fx = prefs.getBoolean("fx", true);
         resumed = true;
         applyPersona();
         chat.animated = fx;
-        FxLevel.set(prefs.getInt("fxLevel", 1));
-        if (fx) { parallax.start(); clock.start(); } else { parallax.stop(); clock.stop(); }
+        FxLevel.set(Access.still ? 0 : prefs.getInt("fxLevel", 1));
+        if (fx && !Access.still) parallax.start(); else parallax.stop();
+        if (fx) clock.start(); else clock.stop();
+        overlay.enabled = fx && !Access.still;
+        sound.resume();
         stage.energy.settle();
         tabStrip.select(homeTab);
         handler.removeCallbacks(deviceTick);
@@ -375,6 +390,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         clock.stop();
         handler.removeCallbacks(deviceTick);
         stage.energy.stop();
+        sound.pause();
+        overlay.clear();
         header.stop();
         rateCard.stop();
         HoloPanel.closeOpen();
@@ -399,6 +416,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         : n.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ? "MOBİL VERİ" : "ÇEVRİMİÇİ";
         } catch (RuntimeException e) { /* ağ bilgisi okunamazsa çevrimdışı gösterilir */ }
         FxState.link = link;
+        FxSound.sync(); // sessize alınınca ambiyans durur
         boolean known = System.currentTimeMillis() - prefs.getLong("wxTime", 0) < 3 * 3600000L && prefs.contains("wxCode");
         int wx = known ? Weather.category(prefs.getInt("wxCode", 0)) : -1;
         if (wx >= 0) {
@@ -427,10 +445,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         rightColumn.removeAllViews();
         screenRoot.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         LinearLayout upper = wide ? leftColumn : screenRoot, lower = wide ? rightColumn : screenRoot;
-        upper.addView(topBar, new LinearLayout.LayoutParams(-1, dp(72)));
+        upper.addView(topBar, new LinearLayout.LayoutParams(-1, (int) (dp(72) * Access.text)));
         upper.addView(chipBar, new LinearLayout.LayoutParams(-1, -2));
         upper.addView(stage, new LinearLayout.LayoutParams(-1, 0, wide ? 1 : 68));
-        lower.addView(rateCard, new LinearLayout.LayoutParams(-1, dp(58)));
+        lower.addView(rateCard, new LinearLayout.LayoutParams(-1, (int) (dp(58) * Access.text)));
         lower.addView(chat, new LinearLayout.LayoutParams(-1, 0, wide ? 1 : 24));
         lower.addView(commandRow, new LinearLayout.LayoutParams(-1, -2));
         lower.addView(tabStrip, new LinearLayout.LayoutParams(-1, -2));
@@ -463,6 +481,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if (swallow) {
             if (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) swallow = false;
             return true;
+        }
+        if (overlay != null && e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            int[] at = new int[2];
+            overlay.getLocationOnScreen(at);
+            overlay.touch(e.getRawX() - at[0], e.getRawY() - at[1]);
         }
         return super.dispatchTouchEvent(e);
     }
@@ -991,7 +1014,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
 
     private void beep() {
-        if (!prefs.getBoolean("sfx", true)) return;
+        if (!prefs.getBoolean("sfx", true) || sound != null && !sound.allowed()) return;
         try {
             if (tone == null) tone = new ToneGenerator(AudioManager.STREAM_MUSIC, 45);
             tone.startTone(ToneGenerator.TONE_PROP_BEEP, 90);
@@ -1111,6 +1134,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private void run(String command) {
         append("Siz: " + command);
+        overlay.wave();
         if (english()) { runEnglish(command); return; }
         Brain.Reply r = Brain.handle(command);
         // Çevirmen modelinde söylenen her şey çevrilir; yalnızca model değiştirme ve durdurma komutları çalışır
@@ -1458,6 +1482,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
 
     @Override protected void onDestroy() {
+        if (sound != null) sound.release();
         locator.cancel();
         mic.cancel();
         wakeMic.cancel();

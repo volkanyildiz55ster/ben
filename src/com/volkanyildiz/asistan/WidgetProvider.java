@@ -41,8 +41,25 @@ public class WidgetProvider extends AppWidgetProvider {
         int[] ids = m.getAppWidgetIds(new ComponentName(c, WidgetProvider.class));
         if (ids.length == 0) return;
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
-        v.setTextViewText(R.id.weather, c.getSharedPreferences("ayarlar", Context.MODE_PRIVATE)
-                .getString("widget", "Hava için uygulamada Hava'yı açın"));
+        SharedPreferences p = c.getSharedPreferences("ayarlar", Context.MODE_PRIVATE);
+        // Seçili temanın zemini ve renkleri
+        int skin = Math.max(0, Math.min(3, p.getInt("skin", 0)));
+        int[] backgrounds = {R.drawable.widget_bg, R.drawable.widget_bg_cyber, R.drawable.widget_bg_minimal, R.drawable.widget_bg_retro};
+        int[] colors = {0xFF2CF5E0, 0xFFFFE14D, 0xFF6FB1FF, 0xFF29ADFF};
+        int chosen = FxSkin.accent(p.getInt("accent", 0));
+        int accent = chosen != 0 ? 0xFF000000 | chosen : colors[skin];
+        v.setInt(R.id.root, "setBackgroundResource", backgrounds[skin]);
+        v.setTextColor(R.id.clock, accent);
+        v.setTextColor(R.id.status, accent);
+        v.setTextViewText(R.id.status, "NEBULA X · " + (p.getString("key", "").isEmpty() ? "ANAHTAR YOK" : "HAZIR"));
+        String weather = p.getString("widget", "Hava için uygulamada Hava'yı açın");
+        if (System.currentTimeMillis() - p.getLong("wxTime", 0) < 3 * 3600000L) {
+            String[] icons = {"☀️", "☁️", "🌫", "🌧", "❄️", "⛈"};
+            int[] kinds = {Weather.CLEAR, Weather.CLOUD, Weather.FOG, Weather.RAIN, Weather.SNOW, Weather.STORM};
+            int kind = Weather.category(p.getInt("wxCode", 0));
+            for (int i = 0; i < kinds.length; i++) if (kinds[i] == kind) weather = icons[i] + " " + weather;
+        }
+        v.setTextViewText(R.id.weather, weather);
         v.setOnClickPendingIntent(R.id.root, PendingIntent.getActivity(c, 3,
                 new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE));
         v.setOnClickPendingIntent(R.id.mic, PendingIntent.getActivity(c, 4,

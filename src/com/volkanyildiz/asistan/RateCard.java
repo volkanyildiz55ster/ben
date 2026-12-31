@@ -28,7 +28,7 @@ final class RateCard extends View {
 
     RateCard(Context c) {
         super(c);
-        d = c.getResources().getDisplayMetrics().density;
+        d = c.getResources().getDisplayMetrics().density * Access.text;
         setVisibility(GONE);
         setOnClickListener(new OnClickListener() {
             public void onClick(View v) { close(); }

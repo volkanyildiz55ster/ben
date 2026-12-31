@@ -105,6 +105,7 @@ public class SettingsActivity extends Activity {
             }
         });
         check("Görsel efektler ve animasyonlar", "fx", true, null);
+        check("Yüksek kontrast", "contrast", false, null);
         section.addView(text("Efekt yoğunluğu", 13, theme.text));
         Spinner strength = new Spinner(this);
         strength.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, FxLevel.NAMES));
@@ -121,6 +122,10 @@ public class SettingsActivity extends Activity {
         check("Sesli yanıt", "voice", true, null);
         check("Sürekli sohbet (yanıttan sonra tekrar dinle)", "loop", false, null);
         check("Dinleme bip sesi", "sfx", true, null);
+        check("Açılış sesi", "sndBoot", true, null);
+        check("Buton sesleri", "sndKeys", true, null);
+        check("Hafif uzay ambiyansı", "sndAmbient", false, null);
+        section.addView(text("Telefon sessizde veya titreşimdeyken efekt sesleri çalmaz.", 12, theme.text));
         section.addView(text("Konuşma hızı, ton ve ses seçimi ana ekrandaki \"Ses\" bölümündedir.", 13, theme.text));
 
         section("Asistan");

@@ -56,6 +56,7 @@ final class CrystalView extends View {
     void setState(int s) {
         if (s == FxState.SPEAKING && FxState.state != s) rings.pulse();
         FxState.state = s;
+        FxSound.sync();
         invalidate();
     }
 
@@ -145,6 +146,13 @@ final class CrystalView extends View {
 
         float ry = t * .24f + dragX + FxState.tiltX * .45f, rx = .38f + .14f * FxDraw.sin(t * .31f) - dragY + FxState.tiltY * .3f;
         turn(ICO, ico, ry, rx, x, y, r * 1.08f * breathe);
+        // Konuşurken kafes, kelimelerle birlikte dalgalanır
+        if (FxState.state == FxState.SPEAKING && !Access.still)
+            for (int i = 0; i < ico.length; i++) {
+                float wave = 1 + loud * .16f * FxDraw.sin(t * 11 + i * 1.9f);
+                ico[i][0] = x + (ico[i][0] - x) * wave;
+                ico[i][1] = y + (ico[i][1] - y) * wave;
+            }
         turn(GEM, gem, -ry * 1.6f, rx * .5f, x, y, r * .92f * breathe);
         turn(OCT, oct, t * 1.3f + dragX, t * .7f, x, y, r * .25f * breathe);
 

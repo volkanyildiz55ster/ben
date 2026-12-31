@@ -35,7 +35,7 @@ abstract class HoloPanel extends View {
         setRotationY(turn);
         setContentDescription(title);
         setOnClickListener(new OnClickListener() {
-            public void onClick(View v) { toggle(); }
+            public void onClick(View v) { FxSound.key(); toggle(); }
         });
     }
 
@@ -127,10 +127,8 @@ abstract class HoloPanel extends View {
                 text(c, rows[i][1], 47, line + 11 + i * 10.5f, 6f, 0xFFF2FAFF, true);
             }
         } else {
-            // Camdan geçen tarama ışığı yazıların arkasında kalacak kadar soluktur
-            float scan = FxDraw.frac(FxState.t * .19f + shape * .27f) * h;
-            FxDraw.line(c, add, 4, scan, 96, scan, 1.2f, FxDraw.argb(35, color));
             body(c);
+            FxScanLine.draw(c, add, h, unit, getTop(), ((View) getParent()).getHeight(), color);
         }
         c.restore();
     }

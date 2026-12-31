@@ -52,6 +52,24 @@ final class HeaderView extends View {
         if (target != Integer.MIN_VALUE) temperature = target + "°";
     }
 
+    private int taps;
+    private long lastTap;
+    Runnable secret;
+
+    /** "NEBULA X" yazısına art arda 5 dokunuş. */
+    @Override public boolean onTouchEvent(android.view.MotionEvent e) {
+        if (e.getActionMasked() != android.view.MotionEvent.ACTION_DOWN) return true;
+        if (e.getX() > getWidth() * .6f || e.getY() > 42 * d * Access.text) return false;
+        long now = android.os.SystemClock.uptimeMillis();
+        taps = now - lastTap < 600 ? taps + 1 : 1;
+        lastTap = now;
+        if (taps >= 5 && secret != null) {
+            taps = 0;
+            secret.run();
+        }
+        return true;
+    }
+
     HeaderView(Context c) {
         super(c);
         d = c.getResources().getDisplayMetrics().density;
@@ -65,49 +83,50 @@ final class HeaderView extends View {
 
     @Override protected void onDraw(Canvas c) {
         float w = getWidth(), x = 16 * d, right = w - 48 * d;
+        float k = d * Access.text; // sistem yazı boyutu
         p.setTextAlign(Paint.Align.LEFT);
         p.setTypeface(FxDraw.SANS_BOLD);
         p.setLetterSpacing(.14f);
-        p.setTextSize(Math.min(27 * d, w * .07f));
+        p.setTextSize(Math.min(27 * k, w * .07f));
         p.setColor(0xFFFFFFFF);
         p.setShader(shade);
         if (FxSkin.skin == FxSkin.RETRO) {
             float pixel = Math.min(3.4f * d, w * .5f / 47);
-            FxRetro.text(c, p, "NEBULA X", x, 32 * d, pixel);
-        } else c.drawText("NEBULA X", x, 32 * d, p);
+            FxRetro.text(c, p, "NEBULA X", x, 32 * k, pixel);
+        } else c.drawText("NEBULA X", x, 32 * k, p);
         p.setShader(null);
         p.setTypeface(Typeface.MONOSPACE);
         p.setLetterSpacing(.06f);
-        p.setTextSize(Math.min(9.5f * d, w * .025f));
+        p.setTextSize(Math.min(9.5f * k, w * .025f));
         p.setColor(0xFF000000 | FxDraw.TEAL);
-        c.drawText("ARTIFICIAL INTELLIGENCE SYSTEM", x, 47 * d, p);
+        c.drawText("ARTIFICIAL INTELLIGENCE SYSTEM", x, 47 * k, p);
         p.setColor(FxSkin.dim);
-        c.drawText(FxState.founder, x, 61 * d, p);
+        c.drawText(FxState.founder, x, 61 * k, p);
         p.setLetterSpacing(0);
         p.setTextAlign(Paint.Align.RIGHT);
         p.setTypeface(FxDraw.MONO_BOLD);
-        p.setTextSize(Math.min(15 * d, w * .04f));
+        p.setTextSize(Math.min(15 * d, w * .04f) * Access.text);
         p.setColor(0xFF000000 | FxDraw.ICE);
-        c.drawText(FxState.clock, right, 24 * d, p);
-        p.setTextSize(Math.min(8.5f * d, w * .022f));
+        c.drawText(FxState.clock, right, 24 * k, p);
+        p.setTextSize(Math.min(8.5f * d, w * .022f) * Access.text);
         p.setColor(FxState.online ? 0xFF4DFFA6 : 0xFFFF5C7A);
         if (!link.equals(FxState.link)) {
             link = FxState.link;
             linkLabel = link + " ●";
         }
-        c.drawText(linkLabel, right, 39 * d, p);
+        c.drawText(linkLabel, right, 39 * k, p);
         p.setColor(0xFF000000 | FxState.color());
-        c.drawText(FxState.NAMES[FxState.state], right, 52 * d, p);
+        c.drawText(FxState.NAMES[FxState.state], right, 52 * k, p);
         if (FxState.wx >= 0) {
             p.setStyle(Paint.Style.FILL);
             p.setColor(0xFF000000 | FxDraw.ICE);
-            p.setTextSize(Math.min(10.5f * d, w * .028f));
+            p.setTextSize(Math.min(10.5f * d, w * .028f) * Access.text);
             if (FxState.tempValue != target) count();
             if (flash > 0) p.setColor(FxDraw.mix(FxDraw.ICE, rising ? 0x3DFF8A : 0xFF4D6D, flash) | 0xFF000000);
-            c.drawText(temperature, right, 66 * d, p);
-            WeatherChip.draw(c, p, FxState.wx, FxState.day, right - p.measureText(temperature) - 11 * d, 62 * d, 7 * d);
+            c.drawText(temperature, right, 66 * k, p);
+            WeatherChip.draw(c, p, FxState.wx, FxState.day, right - p.measureText(temperature) - 11 * d, 62 * k, 7 * d);
         }
-        float y = 71 * d;
+        float y = 71 * k;
         FxDraw.line(c, add, x, y, w - x, y, d, FxDraw.argb(90, FxDraw.BLUE));
         FxDraw.light(c, add, 0, x + FxDraw.frac(FxState.t * .16f) * (w - 2 * x), y, 22 * d, 3 * d, 230);
     }

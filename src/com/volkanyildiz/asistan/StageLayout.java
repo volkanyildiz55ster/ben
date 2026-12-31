@@ -43,12 +43,14 @@ final class StageLayout extends ViewGroup {
         for (HoloPanel p : panels) p.setVisibility(tall || sides ? VISIBLE : GONE);
         energy.setVisibility(tall || sides ? VISIBLE : GONE);
         if (tall) {
-            float pw = Math.min(w * .285f, h * .55f), u = pw / 100;
+            float pw = Math.min(w * .285f, h * .55f) * (1 + (Access.text - 1) * .5f), u = pw / 100;
             place(panels[0], w * .02f, h * .02f, pw, panels[0].units() * u);
             place(panels[1], w - w * .02f - pw, h * .01f, pw, panels[1].units() * u);
             place(panels[2], w * .015f, h - 84 * u, pw, panels[2].units() * u);
             place(panels[3], w - w * .015f - pw, h - 80 * u, pw, panels[3].units() * u);
-            place(energy, w * .315f, h - 32 * u, w * .37f, 28 * u);
+            // Büyük yazıda paneller genişlese de enerji çubuğu aralarında kalır
+            float ex = Math.max(w * .315f, w * .015f + pw), ew = w - 2 * ex;
+            place(energy, ex, h - ew * .25f, ew, ew * .22f);
         } else if (sides) {
             // Sütun yüksekliği 162 birim: iki panel ve aradaki boşluk
             float pw = Math.min(w * .24f, h / 1.66f), u = pw / 100;
