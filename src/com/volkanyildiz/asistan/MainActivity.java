@@ -69,6 +69,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private FxCommandRing commandRow;
     private GlowTabStrip tabStrip;
     private View homeTab;
+    private String skinKey;
+    private long weatherAsked;
     private BootView boot;
     private final FxClock clock = new FxClock();
     private final SimpleDateFormat timeFormat = new SimpleDateFormat("HH:mm", TR);
@@ -130,13 +132,16 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         FxState.state = FxState.IDLE;
         FxState.level = -1;
         FxLevel.set(prefs.getInt("fxLevel", 1));
+        skinKey = FxSkin.key(prefs);
+        FxSkin.apply(prefs);
+        final int accent = 0xFF000000 | FxDraw.TEAL;
         FrameLayout top = new FrameLayout(this);
         header = new HeaderView(this);
         top.addView(header, new FrameLayout.LayoutParams(-1, -1));
-        TextView gear = label("⚙", 24, 0xFF2CF5E0);
+        TextView gear = label("⚙", 24, accent);
         gear.setContentDescription("Ayarlar");
         gear.setPadding(dp(12), dp(6), dp(12), dp(10));
-        FxTouch.ripple(gear, null, 0x2CF5E0);
+        FxTouch.ripple(gear, null, FxDraw.TEAL);
         gear.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { FxTouch.tick(v); settings(); }
         });
@@ -150,7 +155,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         chipStrip.addView(chips);
         root.addView(chipStrip);
 
-        chat = new ChatView(this, Theme.NEBULA);
+        chat = new ChatView(this, FxSkin.theme());
         chat.animated = prefs.getBoolean("fx", true);
         stage = new StageLayout(this);
         hud = stage.crystal;
@@ -223,7 +228,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 TileView.RECORD, TileView.SCAN, 1, 2, 4, 5, TileView.WALL, 6, 7, 8};
         for (int i = 0; i < order.length; i++) {
             final int kind = order[i];
-            TileView tile = new TileView(this, kind, Theme.NEBULA);
+            TileView tile = new TileView(this, kind, FxSkin.theme());
             tile.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
                     FxTouch.tick(v);
@@ -327,7 +332,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
         WidgetProvider.draw(this);
         // Ayarlar ekranında tema değiştiyse veya sohbet silindiyse ekranı yenile
-        if (stale || Theme.get(prefs.getInt("theme", 0)) != theme) recreate();
+        if (stale || Theme.get(prefs.getInt("theme", 0)) != theme || !FxSkin.key(prefs).equals(skinKey)) recreate();
+        refreshWeather();
         boolean fx = prefs.getBoolean("fx", true);
         resumed = true;
         applyPersona();
@@ -370,14 +376,32 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         : n.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ? "MOBİL VERİ" : "ÇEVRİMİÇİ";
         } catch (RuntimeException e) { /* ağ bilgisi okunamazsa çevrimdışı gösterilir */ }
         FxState.link = link;
+        boolean known = System.currentTimeMillis() - prefs.getLong("wxTime", 0) < 3 * 3600000L && prefs.contains("wxCode");
+        int wx = known ? Weather.category(prefs.getInt("wxCode", 0)) : -1;
+        if (wx >= 0) FxState.temperature = prefs.getInt("wxTemp", 0) + "°";
+        FxState.wx = wx;
+        int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        FxState.day = hour >= 7 && hour < 19;
         FxState.online = !link.equals("ÇEVRİMDIŞI");
         stage.energy.level(FxState.battery, prefs.getBoolean("fx", true));
         // Efektler kapalıyken saat çalışmaz; bilgiler burada yenilenir
         if (!prefs.getBoolean("fx", true)) {
+            space.invalidate();
             header.invalidate();
             hud.invalidate();
             for (HoloPanel panel : stage.panels) panel.invalidate();
         }
+    }
+
+    /** Arka plan efekti için hava bilgisi eskiyse (30 dk) kayıtlı konumdan yeniler. */
+    private void refreshWeather() {
+        long now = System.currentTimeMillis();
+        if (!prefs.contains("lat") || now - prefs.getLong("wxTime", 0) < 30 * 60000L || now - weatherAsked < 60000) return;
+        weatherAsked = now;
+        final android.content.Context app = getApplicationContext();
+        new Thread(new Runnable() {
+            public void run() { WidgetProvider.refresh(app); }
+        }).start();
     }
 
     /** Açık panel varsa geri tuşu önce onu kapatır. */
@@ -1281,7 +1305,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         final Persona m = Persona.get(chosen);
         if (persona >= 0 && persona != chosen) history.clear(); // modeller birbirinin konuşmasını sürdürmez
         persona = chosen;
-        int color = m.color == 0 ? 0xFF2CF5E0 : m.color;
+        int color = m.color == 0 ? 0xFF000000 | FxDraw.TEAL : m.color;
         FxState.persona = m.name.toUpperCase(TR);
         FxState.accent = color & 0x00FFFFFF;
         FxState.founder = "Kurucu: Volkan Yıldız" + (chosen == 0 ? "" : "  •  " + m.name);

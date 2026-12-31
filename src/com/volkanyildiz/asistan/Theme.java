@@ -6,7 +6,7 @@ public final class Theme {
     public final int accent, glow, panel, text, background, card;
     public final boolean light;
 
-    private Theme(String name, int accent, int glow, int panel, int text, int background, int card, boolean light) {
+    Theme(String name, int accent, int glow, int panel, int text, int background, int card, boolean light) {
         this.name = name; this.accent = accent; this.glow = glow; this.panel = panel; this.text = text;
         this.background = background; this.card = card; this.light = light;
     }

@@ -18,8 +18,8 @@ final class LinkPanel extends HoloPanel {
             FxDraw.light(c, add, i % 2 == 0 ? 0 : 3, 16 + 68 * FxDraw.frac(FxState.phase * .35f + i / 3f), 54, 5, 5, 255);
         FxDraw.light(c, add, 0, 16, 54, 9, 9, 230);
         FxDraw.light(c, add, 3, 84, 54, 9, 9, on ? 230 : 60);
-        text(c, "CİHAZ", 7, 71, 6.5f, 0xFFA9C2E8, false);
-        text(c, "AĞ", 80, 71, 6.5f, 0xFFA9C2E8, false);
+        text(c, "CİHAZ", 7, 71, 6.5f, FxSkin.dim, false);
+        text(c, "AĞ", 80, 71, 6.5f, FxSkin.dim, false);
     }
 
     String[][] detail() {

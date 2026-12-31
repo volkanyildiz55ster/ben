@@ -17,14 +17,17 @@ final class FxState {
     static String persona = "YILDIZ", founder = "Kurucu: Volkan Yıldız";
     static int accent = 0x2CF5E0, battery = 100;
     static String clock = "00:00", link = "ÇEVRİMDIŞI";
-    static boolean online, hasKey;
+    static boolean online, hasKey, day = true;
+    /** Hava sınıfı (Weather.CLEAR...), bilinmiyorsa -1; yanında gösterilecek sıcaklık yazısı. */
+    static int wx = -1;
+    static String temperature = "";
     /** Son yapay zekâ yanıtının süresi (ms) ve toplam yanıt sayısı. */
     static long lastReplyMs;
     static int replies;
 
     static int color() {
-        return state == LISTENING ? 0x4DFFA6 : state == THINKING ? 0xFFC857 : state == SPEAKING ? 0xFF3FC8
-                : state == LOCATING ? 0x2F8CFF : 0x2CF5E0;
+        return state == LISTENING ? FxSkin.listen : state == THINKING ? 0xFFC857 : state == SPEAKING ? FxDraw.FUCHSIA
+                : state == LOCATING ? FxDraw.BLUE : FxDraw.TEAL;
     }
 
     static void advance(float dt) {

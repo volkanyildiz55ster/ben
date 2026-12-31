@@ -32,8 +32,8 @@ public class MicButton extends View {
     }
 
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
-        calm = new LinearGradient(0, 0, w, h, 0xFF2CF5E0, 0xFF6A4DFF, Shader.TileMode.CLAMP);
-        hot = new LinearGradient(0, 0, w, h, 0xFFFF3FC8, 0xFFFF8A4D, Shader.TileMode.CLAMP);
+        calm = new LinearGradient(0, 0, w, h, 0xFF000000 | FxDraw.TEAL, 0xFF000000 | FxDraw.VIOLET, Shader.TileMode.CLAMP);
+        hot = new LinearGradient(0, 0, w, h, 0xFF000000 | FxDraw.FUCHSIA, 0xFFFF8A4D, Shader.TileMode.CLAMP);
     }
 
     private void hexagon(float x, float y, float r) {
@@ -56,12 +56,12 @@ public class MicButton extends View {
             for (int i = 0; i < 3; i++) {
                 float k = (FxState.t * 1.1f + i / 3f) % 1;
                 p.setStrokeWidth(u * .05f);
-                p.setColor(((int) (220 * (1 - k)) << 24) | 0xFF3FC8);
+                p.setColor(((int) (220 * (1 - k)) << 24) | FxDraw.FUCHSIA);
                 c.drawCircle(x, y, u * (.6f + .38f * k + .02f * level), p);
             }
         else {
             p.setStrokeWidth(u * .035f);
-            p.setColor(0x772CF5E0);
+            p.setColor(0x77000000 | FxDraw.TEAL);
             hexagon(x, y, b * 1.22f);
             c.drawPath(path, p);
         }

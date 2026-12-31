@@ -92,20 +92,20 @@ final class BootView extends View {
     @Override protected void onDraw(Canvas c) {
         if (start == 0) start = System.nanoTime();
         float t = (System.nanoTime() - start) / 1e9f, w = getWidth();
-        c.drawColor(0xFF01020A);
+        c.drawColor(FxSkin.background[0]);
         float k = Math.min(1, t / 1.1f);
         k = 1 - (1 - k) * (1 - k) * (1 - k);
         for (int i = 0; i < count * 2; i++) now[i] = from[i] + (to[i] - from[i]) * k;
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setStrokeWidth(Math.max(3, w / 190f));
-        p.setColor(0xFF2CF5E0);
+        p.setColor(0xFF000000 | FxDraw.TEAL);
         c.drawPoints(now, 0, count * 2, p);
         // Panel çizgileri sırayla çizilir
         float draw = Math.max(0, Math.min(1, (t - 1f) / .9f));
         if (draw > 0) {
             p.setStrokeWidth(w * .004f);
-            p.setColor(0xFF8A4DFF);
+            p.setColor(0xFF000000 | FxDraw.VIOLET);
             measure.setPath(path, false);
             int n = 0;
             do {

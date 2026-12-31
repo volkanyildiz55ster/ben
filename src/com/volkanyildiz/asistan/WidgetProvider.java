@@ -28,7 +28,8 @@ public class WidgetProvider extends AppWidgetProvider {
 
     static void store(Context c, Weather w) {
         c.getSharedPreferences("ayarlar", Context.MODE_PRIVATE).edit()
-                .putString("widget", w.place + "  " + Math.round(w.temp) + "°  " + Weather.describe(w.code)).apply();
+                .putString("widget", w.place + "  " + Math.round(w.temp) + "°  " + Weather.describe(w.code))
+                .putInt("wxCode", w.code).putInt("wxTemp", (int) Math.round(w.temp)).putLong("wxTime", System.currentTimeMillis()).apply();
         draw(c);
     }
 

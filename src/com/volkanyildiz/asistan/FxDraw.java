@@ -4,13 +4,23 @@ import android.graphics.*;
 
 /** Efektlerin ortak çizim yardımcıları: renkler ve bir kez hazırlanan ışık lekeleri. */
 final class FxDraw {
-    static final int TEAL = 0x2CF5E0, BLUE = 0x2F8CFF, VIOLET = 0x8A4DFF, FUCHSIA = 0xFF3FC8, ICE = 0xE6FCFF;
-    private static final int[] HOLO = {TEAL, BLUE, VIOLET, FUCHSIA};
+    static int TEAL = 0x2CF5E0, BLUE = 0x2F8CFF, VIOLET = 0x8A4DFF, FUCHSIA = 0xFF3FC8, ICE = 0xE6FCFF;
+    private static final int[] HOLO = {0x2CF5E0, 0x2F8CFF, 0x8A4DFF, 0xFF3FC8};
     private static final Bitmap[] GLOW = new Bitmap[5];
     private static final RectF box = new RectF();
 
     static final Typeface MONO = Typeface.MONOSPACE, MONO_BOLD = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD),
             SANS_BOLD = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD);
+
+    /** Tema renklerini kurar; hazır ışık lekeleri yeni renklerle yeniden üretilir. */
+    static void palette(int a, int b, int c, int d, int ice) {
+        HOLO[0] = TEAL = a;
+        HOLO[1] = BLUE = b;
+        HOLO[2] = VIOLET = c;
+        HOLO[3] = FUCHSIA = d;
+        ICE = ice;
+        java.util.Arrays.fill(GLOW, null);
+    }
 
     static float sin(float v) { return (float) Math.sin(v); }
     static float cos(float v) { return (float) Math.cos(v); }

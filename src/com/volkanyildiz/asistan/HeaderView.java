@@ -31,14 +31,17 @@ final class HeaderView extends View {
         p.setTextSize(Math.min(27 * d, w * .07f));
         p.setColor(0xFFFFFFFF);
         p.setShader(shade);
-        c.drawText("NEBULA X", x, 32 * d, p);
+        if (FxSkin.skin == FxSkin.RETRO) {
+            float pixel = Math.min(3.4f * d, w * .5f / 47);
+            FxRetro.text(c, p, "NEBULA X", x, 32 * d, pixel);
+        } else c.drawText("NEBULA X", x, 32 * d, p);
         p.setShader(null);
         p.setTypeface(Typeface.MONOSPACE);
         p.setLetterSpacing(.06f);
         p.setTextSize(Math.min(9.5f * d, w * .025f));
         p.setColor(0xFF000000 | FxDraw.TEAL);
         c.drawText("ARTIFICIAL INTELLIGENCE SYSTEM", x, 47 * d, p);
-        p.setColor(0xFFA9C2E8);
+        p.setColor(FxSkin.dim);
         c.drawText(FxState.founder, x, 61 * d, p);
         p.setLetterSpacing(0);
         p.setTextAlign(Paint.Align.RIGHT);
@@ -55,7 +58,14 @@ final class HeaderView extends View {
         c.drawText(linkLabel, right, 39 * d, p);
         p.setColor(0xFF000000 | FxState.color());
         c.drawText(FxState.NAMES[FxState.state], right, 52 * d, p);
-        float y = 68 * d;
+        if (FxState.wx >= 0) {
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFF000000 | FxDraw.ICE);
+            p.setTextSize(Math.min(10.5f * d, w * .028f));
+            c.drawText(FxState.temperature, right, 66 * d, p);
+            WeatherChip.draw(c, p, FxState.wx, FxState.day, right - p.measureText(FxState.temperature) - 11 * d, 62 * d, 7 * d);
+        }
+        float y = 71 * d;
         FxDraw.line(c, add, x, y, w - x, y, d, FxDraw.argb(90, FxDraw.BLUE));
         FxDraw.light(c, add, 0, x + FxDraw.frac(FxState.t * .16f) * (w - 2 * x), y, 22 * d, 3 * d, 230);
     }

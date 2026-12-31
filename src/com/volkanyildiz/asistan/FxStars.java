@@ -14,11 +14,11 @@ final class FxStars {
                 base[l][i * 2] = FxDraw.frac((i + 1) * .7548777f + l * .37f);
                 base[l][i * 2 + 1] = FxDraw.frac((i + 1) * .5698403f + l * .61f);
             }
-        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setStrokeCap(FxSkin.skin == FxSkin.RETRO ? Paint.Cap.SQUARE : Paint.Cap.ROUND);
     }
 
     void draw(Canvas c, float w, float h, float t, float tiltX, float tiltY, float density) {
-        int count = FxLevel.stars();
+        int count = FxSkin.skin == FxSkin.SPACE || FxSkin.skin == FxSkin.RETRO ? FxLevel.stars() : FxLevel.stars() / 3;
         for (int l = 0; l < 3; l++) {
             float speed = .004f * (l + 1) * (l + 1), shift = 9 * density * (l + 1);
             for (int i = 0; i < count; i++) {

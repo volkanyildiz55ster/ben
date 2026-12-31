@@ -52,7 +52,7 @@ public class TileView extends View {
         c.drawPath(shape, p);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(2);
-        p.setColor(0x662CF5E0);
+        p.setColor(0x66000000 | FxDraw.TEAL);
         c.drawPath(shape, p);
         p.setStrokeWidth(u * .035f);
         p.setColor(tint | 0xFF000000);

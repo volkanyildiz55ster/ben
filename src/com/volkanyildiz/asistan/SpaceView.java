@@ -9,24 +9,34 @@ final class SpaceView extends View {
     private final FxNebula nebula = new FxNebula();
     private final FxStars stars = new FxStars();
     private final FxShootingStars shooting = new FxShootingStars();
-    private final Paint paint = new Paint();
+    private final FxRainCity city = new FxRainCity();
+    private final FxWeather weather = new FxWeather();
+    private final FxWallpaper wallpaper;
+    private final Paint paint = new Paint(), overlay = new Paint();
     private final float density;
 
     SpaceView(Context c) {
         super(c);
         density = c.getResources().getDisplayMetrics().density;
+        wallpaper = new FxWallpaper(c);
     }
 
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
-        paint.setShader(new LinearGradient(0, 0, 0, h, new int[]{0xFF010208, 0xFF050B22, 0xFF090A20, 0xFF01020A},
+        paint.setShader(new LinearGradient(0, 0, 0, h, FxSkin.background,
                 new float[]{0, .34f, .66f, 1}, Shader.TileMode.CLAMP));
+        if (FxSkin.skin == FxSkin.CYBER) city.size(w, h);
     }
 
     @Override protected void onDraw(Canvas c) {
         float w = getWidth(), h = getHeight(), t = FxState.t;
-        c.drawRect(0, 0, w, h, paint);
-        nebula.draw(c, w, h, t);
+        boolean picture = wallpaper.draw(c, w, h);
+        if (!picture) c.drawRect(0, 0, w, h, paint);
+        int skin = FxSkin.skin;
+        if (!picture && (skin == FxSkin.SPACE || skin == FxSkin.CYBER)) nebula.draw(c, w, h, t);
         stars.draw(c, w, h, t, FxState.tiltX, FxState.tiltY, density);
-        if (FxLevel.level > 0) shooting.draw(c, w, h, t);
+        if (FxLevel.level > 0 && skin != FxSkin.MINIMAL) shooting.draw(c, w, h, t);
+        if (skin == FxSkin.CYBER && !picture) city.draw(c, w, h, t, density);
+        weather.draw(c, w, h, t, density);
+        if (skin == FxSkin.RETRO) FxRetro.scanlines(c, overlay, w, h, density);
     }
 }

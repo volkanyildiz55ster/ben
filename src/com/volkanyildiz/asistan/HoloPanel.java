@@ -94,7 +94,7 @@ abstract class HoloPanel extends View {
         c.scale(unit, unit);
         outline(h);
         p.setStyle(Paint.Style.FILL);
-        p.setColor(expanded ? 0xF2071030 : 0xA607122E);
+        p.setColor(expanded ? 0xF2000000 | (FxSkin.panel & 0x00FFFFFF) : FxSkin.panel);
         c.drawPath(path, p);
         add.setStyle(Paint.Style.STROKE);
         if (FxLevel.softGlow()) {
@@ -105,7 +105,11 @@ abstract class HoloPanel extends View {
         add.setStrokeWidth(.8f);
         add.setColor(FxDraw.argb(210, color));
         c.drawPath(path, add);
-        text(c, title, 7, shape == 2 ? 19 : 14, 8.4f, 0xFF000000 | color, true);
+        if (FxSkin.skin == FxSkin.RETRO) {
+            p.setColor(0xFF000000 | color);
+            float pixel = Math.min(1.1f, 88f / (title.length() * 6));
+            FxRetro.text(c, p, title, 7, shape == 2 ? 19 : 14, pixel);
+        } else text(c, title, 7, shape == 2 ? 19 : 14, 8.4f, 0xFF000000 | color, true);
         float line = shape == 2 ? 23 : 18;
         FxDraw.line(c, add, 7, line, 40, line, 1.2f, FxDraw.argb(220, color));
         FxDraw.line(c, add, 43, line, 93, line, .5f, FxDraw.argb(90, color));
@@ -116,7 +120,7 @@ abstract class HoloPanel extends View {
                 rowsAt = FxState.t;
             }
             for (int i = 0; i < rows.length && i < 5; i++) {
-                text(c, rows[i][0], 7, line + 11 + i * 10.5f, 5.6f, 0xFFA9C2E8, false);
+                text(c, rows[i][0], 7, line + 11 + i * 10.5f, 5.6f, FxSkin.dim, false);
                 text(c, rows[i][1], 47, line + 11 + i * 10.5f, 6f, 0xFFF2FAFF, true);
             }
         } else {

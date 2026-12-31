@@ -9,10 +9,10 @@ final class FxNebula {
     private final Bitmap[] clouds = new Bitmap[4];
     /** x, y, yarıçap (genişliğe oranla), saydamlık. */
     private static final float[][] AT = {{.1f, .2f, .8f, 80}, {.95f, .38f, .75f, 85}, {.25f, .62f, .7f, 46}, {.85f, .78f, .7f, 55}};
-    private static final int[] COLORS = {FxDraw.VIOLET, FxDraw.BLUE, FxDraw.TEAL, FxDraw.FUCHSIA};
+    private final int[] colors = {FxDraw.VIOLET, FxDraw.BLUE, FxDraw.TEAL, FxDraw.FUCHSIA};
 
     FxNebula() {
-        for (int i = 0; i < 4; i++) clouds[i] = FxDraw.sprite(COLORS[i], 128);
+        for (int i = 0; i < 4; i++) clouds[i] = FxDraw.sprite(colors[i], 128);
     }
 
     void draw(Canvas c, float w, float h, float t) {

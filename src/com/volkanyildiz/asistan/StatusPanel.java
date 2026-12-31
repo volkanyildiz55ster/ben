@@ -10,7 +10,7 @@ final class StatusPanel extends HoloPanel {
     float units() { return 70; }
 
     private void row(Canvas c, float y, String label, String value, int argb) {
-        text(c, label, 7, y, 7, 0xFFA9C2E8, false);
+        text(c, label, 7, y, 7, FxSkin.dim, false);
         text(c, value, 39, y, 7.5f, argb, true);
     }
 

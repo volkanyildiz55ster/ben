@@ -87,6 +87,23 @@ public class SettingsActivity extends Activity {
         });
         section.addView(text("Tema", 13, theme.text));
         section.addView(themes);
+        section.addView(text("Ana ekran teması", 13, theme.text));
+        choice(FxSkin.NAMES, "skin", 0);
+        section.addView(text("Vurgu rengi", 13, theme.text));
+        choice(FxSkin.ACCENT_NAMES, "accent", 0);
+        button(section, "Arka plan resmi seç", new View.OnClickListener() {
+            public void onClick(View v) {
+                Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+                try { startActivityForResult(pick, PICTURE); } catch (Exception e) { toast("Resim seçici açılamadı"); }
+            }
+        });
+        button(section, "Arka plan resmini kaldır", new View.OnClickListener() {
+            public void onClick(View v) {
+                FxWallpaper.file(SettingsActivity.this).delete();
+                prefs.edit().remove("bgStamp").apply();
+                toast("Resim kaldırıldı");
+            }
+        });
         check("Görsel efektler ve animasyonlar", "fx", true, null);
         section.addView(text("Efekt yoğunluğu", 13, theme.text));
         Spinner strength = new Spinner(this);
@@ -234,6 +251,41 @@ public class SettingsActivity extends Activity {
     @Override protected void onPause() {
         save();
         super.onPause();
+    }
+
+    private static final int PICTURE = 71;
+
+    private void choice(String[] names, final String key, int fallback) {
+        Spinner s = new Spinner(this);
+        s.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, names));
+        s.setSelection(prefs.getInt(key, fallback));
+        s.setContentDescription(key.equals("skin") ? "Ana ekran teması" : "Vurgu rengi");
+        s.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            public void onItemSelected(AdapterView<?> a, View v, int position, long id) {
+                prefs.edit().putInt(key, position).apply();
+            }
+            public void onNothingSelected(AdapterView<?> a) { }
+        });
+        section.addView(s);
+    }
+
+    @Override protected void onActivityResult(int request, int result, final Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != PICTURE || result != RESULT_OK || data == null || data.getData() == null) return;
+        toast("Resim hazırlanıyor…");
+        final android.content.Context app = getApplicationContext();
+        new Thread(new Runnable() {
+            public void run() {
+                String message = "Arka plan resmi ayarlandı";
+                try {
+                    FxWallpaper.save(app, data.getData());
+                    prefs.edit().putLong("bgStamp", System.currentTimeMillis()).apply();
+                } catch (Exception e) { message = "Resim kullanılamadı"; }
+                catch (OutOfMemoryError e) { message = "Resim çok büyük"; }
+                final String m = message;
+                runOnUiThread(new Runnable() { public void run() { toast(m); } });
+            }
+        }).start();
     }
 
     private void section(String title) {

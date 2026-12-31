@@ -65,7 +65,7 @@ final class EnergyBar extends View {
         path.lineTo(1, h / 2);
         path.close();
         p.setStyle(Paint.Style.FILL);
-        p.setColor(0xB307122E);
+        p.setColor(FxSkin.panel);
         c.drawPath(path, p);
         add.setStyle(Paint.Style.STROKE);
         add.setStrokeWidth(h * .035f);
@@ -79,7 +79,10 @@ final class EnergyBar extends View {
             written = Math.round(shown);
             label = "CORE ENERGY  %" + written;
         }
-        c.drawText(label, w / 2, h * .43f, p);
+        if (FxSkin.skin == FxSkin.RETRO) {
+            float pixel = Math.min(h * .04f, w * .8f / (label.length() * 6));
+            FxRetro.text(c, p, label, (w - FxRetro.width(label, pixel)) / 2, h * .45f, pixel);
+        } else c.drawText(label, w / 2, h * .43f, p);
         float start = cut * 1.2f, step = (w - cut * 2.4f) / 16;
         add.setStyle(Paint.Style.FILL);
         add.setShader(shade);

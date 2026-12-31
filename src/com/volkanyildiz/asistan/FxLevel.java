@@ -12,5 +12,5 @@ final class FxLevel {
     static int shards() { return level == 0 ? 0 : level == 1 ? 6 : 9; }
     static int dust() { return level == 0 ? 8 : level == 1 ? 18 : 30; }
     /** Kenar çevresine geniş yarı saydam ışık (bulanıklık yerine). */
-    static boolean softGlow() { return level > 0; }
+    static boolean softGlow() { return level > 0 && FxSkin.glows(); }
 }

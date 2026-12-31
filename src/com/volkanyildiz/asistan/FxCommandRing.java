@@ -17,14 +17,15 @@ final class FxCommandRing extends LinearLayout {
         super(c);
         d = c.getResources().getDisplayMetrics().density;
         setWillNotDraw(false);
-        fill.setColor(0xD9081231);
+        fill.setColor(FxSkin.bar);
         ring.setStyle(Paint.Style.STROKE);
     }
 
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
         super.onSizeChanged(w, h, oldW, oldH);
-        sweep = new SweepGradient(w / 2f, h / 2f, new int[]{0xFF2CF5E0, 0xFF2F8CFF, 0x332F8CFF, 0xFF8A4DFF, 0xFFFF3FC8,
-                0x33FF3FC8, 0xFF2CF5E0}, null);
+        int t = FxDraw.TEAL, b = FxDraw.BLUE, v = FxDraw.VIOLET, f = FxDraw.FUCHSIA;
+        sweep = new SweepGradient(w / 2f, h / 2f, new int[]{0xFF000000 | t, 0xFF000000 | b, 0x33000000 | b, 0xFF000000 | v,
+                0xFF000000 | f, 0x33000000 | f, 0xFF000000 | t}, null);
         ring.setShader(sweep);
     }
 

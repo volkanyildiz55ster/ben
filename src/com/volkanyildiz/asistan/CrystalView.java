@@ -92,7 +92,7 @@ final class CrystalView extends View {
     }
 
     /** Dinlerken bütün renkler yeşile kayar. */
-    private int color(float k) { return FxDraw.mix(FxDraw.holo(k), 0x4DFFA6, tint); }
+    private int color(float k) { return FxDraw.mix(FxDraw.holo(k), FxSkin.listen, tint); }
 
     @Override protected void onDraw(Canvas c) {
         float w = getWidth(), h = getHeight(), t = FxState.t, loud = FxState.loud, energy = FxState.energy;
