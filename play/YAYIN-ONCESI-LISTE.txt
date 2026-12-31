@@ -1,0 +1,12 @@
+Play Console'a yüklemeden önce:
+1. Uygulamayı gerçek telefonda baştan sona deneyin (hedef Android sürümü 36).
+2. gizlilik-politikasi.html içindeki e-posta ve tarihi doldurup herkese açık bir adreste yayınlayın.
+3. Veri güvenliği formunu doldurun: konum, ses, fotoğraf, kişiler, takvim.
+4. İzin beyanlarını (konum, mikrofon, kamera, rehber, takvim) doğru yanıtlayın.
+5. Yapay zekâ içerik politikası: uygulama içi "yanıtı bildir" seçeneği istenebilir; güncel kuralı kontrol edin.
+6. Uygulama simgesi ve arka plan resimleri Android robotunu kullanıyor. Google'ın marka kurallarını kontrol edin;
+   emin değilseniz simgeyi yıldız simgesiyle (simge-512.png) değiştirin.
+7. Hava servisi (Open-Meteo) ücretsiz planda yalnızca ticari olmayan kullanım içindir.
+8. Telefondan en az iki ekran görüntüsü alın (mağaza için gerekli).
+9. Yeni kişisel geliştirici hesaplarındaki kapalı test şartını kontrol edin.
+10. yildiz.keystore ve şifresini yedekleyin.

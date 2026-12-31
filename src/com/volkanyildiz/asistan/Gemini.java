@@ -1,0 +1,100 @@
+package com.volkanyildiz.asistan;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.List;
+
+/** Google Gemini API istemcisi (generateContent). Anahtar yalnızca başlıkta gönderilir. */
+public final class Gemini {
+    public static final String BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
+    public static final String DEFAULT_MODEL = "gemini-flash-latest";
+    private static final String SYSTEM = "Sen Yıldız Asistan adlı bir sesli asistansın. Kurucun Volkan Yıldız. "
+            + "Kullanıcının dilinde, kısa ve net yanıt ver. Yanıtın sesli okunacağı için Markdown kullanma.";
+
+    public static final class ApiException extends Exception {
+        ApiException(String m) { super(m); }
+    }
+
+    /** turns: {"user"|"model", metin}. image: son mesaja eklenecek base64 JPEG veya null. */
+    static JSONObject body(List<String[]> turns, String image) throws Exception {
+        JSONArray contents = new JSONArray();
+        for (int i = 0; i < turns.size(); i++) {
+            JSONArray parts = new JSONArray().put(new JSONObject().put("text", turns.get(i)[1]));
+            if (image != null && i == turns.size() - 1)
+                parts.put(new JSONObject().put("inline_data",
+                        new JSONObject().put("mime_type", "image/jpeg").put("data", image)));
+            contents.put(new JSONObject().put("role", turns.get(i)[0]).put("parts", parts));
+        }
+        return new JSONObject().put("contents", contents).put("system_instruction",
+                new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", SYSTEM))));
+    }
+
+    static String parse(String json) throws Exception {
+        JSONArray candidates = new JSONObject(json).optJSONArray("candidates");
+        StringBuilder out = new StringBuilder();
+        if (candidates != null && candidates.length() > 0) {
+            JSONObject content = candidates.getJSONObject(0).optJSONObject("content");
+            JSONArray parts = content == null ? null : content.optJSONArray("parts");
+            for (int i = 0; parts != null && i < parts.length(); i++) {
+                JSONObject p = parts.getJSONObject(i);
+                if (!p.optBoolean("thought")) out.append(p.optString("text"));
+            }
+        }
+        String s = out.toString().replace("**", "").trim();
+        if (s.isEmpty()) throw new ApiException("Bu isteğe yanıt alınamadı.");
+        return s;
+    }
+
+    static String error(int code) {
+        if (code == 400 || code == 401 || code == 403) return "API anahtarı geçersiz veya yetkisiz (" + code + ").";
+        if (code == 404) return "Model bulunamadı. Ayarlar'dan model adını kontrol edin.";
+        if (code == 429) return "Kullanım sınırı doldu. Biraz sonra tekrar deneyin.";
+        return "Yapay zekâ servisi hata verdi (" + code + ").";
+    }
+
+    /** Ağ hatasını anlaşılır hale getirir; teknik nedeni de yazar (anahtar gizlenir). */
+    public static String explain(Exception e, String key) {
+        String detail = String.valueOf(e.getMessage());
+        if (!key.isEmpty()) detail = detail.replace(key, "***");
+        String text;
+        if (detail.contains("EPERM") || e instanceof SecurityException)
+            text = "Telefon uygulamanın internetini engelliyor. Uygulama bilgisi > Veri kullanımı bölümünden Wi-Fi ve mobil veriye izin verin.";
+        else if (e instanceof java.net.UnknownHostException)
+            text = "Sunucu adresi bulunamadı (DNS). İnterneti, VPN'i, Özel DNS'i veya reklam engelleyiciyi kontrol edin.";
+        else if (e instanceof java.net.SocketTimeoutException)
+            text = "Sunucu yanıt vermedi (zaman aşımı). Tekrar deneyin veya başka bir ağ kullanın.";
+        else if (e instanceof javax.net.ssl.SSLException)
+            text = "Güvenli bağlantı kurulamadı. Telefonun tarih ve saatini, VPN'i kontrol edin.";
+        else text = "Bağlantı kurulamadı.";
+        return text + "\n[Teknik: " + e.getClass().getSimpleName() + ": " + detail + "]";
+    }
+
+    public static String ask(String base, String key, String model, List<String[]> turns, String image) throws Exception {
+        if (!model.matches("[A-Za-z0-9._-]+")) throw new ApiException(error(404));
+        if (!key.matches("[!-~]+")) throw new ApiException(error(401));
+        HttpURLConnection c = (HttpURLConnection) new URL(base + model + ":generateContent").openConnection();
+        c.setInstanceFollowRedirects(false);
+        c.setRequestMethod("POST");
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(60000);
+        c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+        c.setRequestProperty("x-goog-api-key", key);
+        c.setDoOutput(true);
+        OutputStream os = c.getOutputStream();
+        try { os.write(body(turns, image).toString().getBytes("UTF-8")); } finally { os.close(); }
+        int code = c.getResponseCode();
+        if (code != 200) throw new ApiException(error(code));
+        InputStream in = c.getInputStream();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try {
+            byte[] buf = new byte[4096];
+            for (int n; (n = in.read(buf)) > 0;) out.write(buf, 0, n);
+        } finally { in.close(); }
+        return parse(out.toString("UTF-8"));
+    }
+}

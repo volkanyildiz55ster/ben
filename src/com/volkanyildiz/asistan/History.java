@@ -1,0 +1,66 @@
+package com.volkanyildiz.asistan;
+
+import java.io.*;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+/** Sohbet geçmişi: her satır "tarih\tmetin". En fazla 1000 kayıt. */
+public final class History {
+    static final int LIMIT = 1000;
+
+    public static synchronized void add(File file, String line) {
+        try {
+            String time = new SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.US).format(new Date());
+            Writer w = new OutputStreamWriter(new FileOutputStream(file, true), "UTF-8");
+            try { w.write(time + "\t" + line.replace("\\", "\\\\").replace("\n", "\\n") + "\n"); }
+            finally { w.close(); }
+            if (file.length() > 300000) trim(file);
+        } catch (IOException e) { /* geçmiş yazılamazsa sohbet devam eder */ }
+    }
+
+    private static void trim(File file) throws IOException {
+        List<String> all = raw(file);
+        Writer w = new OutputStreamWriter(new FileOutputStream(file), "UTF-8");
+        try { for (int i = Math.max(0, all.size() - LIMIT / 2); i < all.size(); i++) w.write(all.get(i) + "\n"); }
+        finally { w.close(); }
+    }
+
+    private static List<String> raw(File file) throws IOException {
+        List<String> out = new ArrayList<String>();
+        if (!file.exists()) return out;
+        BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(file), "UTF-8"));
+        try { for (String s; (s = r.readLine()) != null;) out.add(s); }
+        finally { r.close(); }
+        return out;
+    }
+
+    /** En yeni kayıt başta; query boşsa tümü. */
+    public static synchronized List<String> search(File file, String query) {
+        List<String> out = new ArrayList<String>();
+        Locale tr = new Locale("tr", "TR");
+        String q = query.toLowerCase(tr);
+        try {
+            List<String> all = raw(file);
+            for (int i = all.size() - 1; i >= 0 && out.size() < LIMIT; i--) {
+                String s = unescape(all.get(i));
+                if (s.toLowerCase(tr).contains(q)) out.add(s);
+            }
+        } catch (IOException e) { /* boş liste */ }
+        return out;
+    }
+
+    private static String unescape(String s) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '\\' && i + 1 < s.length()) {
+                char n = s.charAt(++i);
+                b.append(n == 'n' ? '\n' : n);
+            } else b.append(c == '\t' ? '\n' : c);
+        }
+        return b.toString();
+    }
+}

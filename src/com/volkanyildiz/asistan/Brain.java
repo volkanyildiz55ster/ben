@@ -1,0 +1,179 @@
+package com.volkanyildiz.asistan;
+
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/** Komut çözümleme: Android'e bağımlı değildir, ayrı test edilir. */
+public final class Brain {
+    public enum Type { SAY, TIME, DATE, YOUTUBE, MAPS, SEARCH, ALARM, TIMER, TORCH_ON, TORCH_OFF, DIAL, CAMERA, BATTERY,
+        NOTE_ADD, NOTE_LIST, NOTE_CLEAR, SIM, UPDATE, APP, AI, LOCATION, WEATHER, THEME, VOLUME, RATE, STOP, REPEAT,
+        MEDIA, BRIEF, REMIND, AGENDA, ADD_EVENT, CALL_CONTACT, MESSAGE, HISTORY }
+
+    public static final class Reply {
+        public final Type type;
+        public final String text;
+        public final int hour, minute;
+        Reply(Type type, String text, int hour, int minute) {
+            this.type = type; this.text = text; this.hour = hour; this.minute = minute;
+        }
+    }
+
+    private static final Pattern CLOCK = Pattern.compile("(\\d{1,2})(?:[:. ](\\d{2}))?");
+    private static final Pattern CALC = Pattern.compile(
+            "^(-?\\d+(?:[.,]\\d+)?)\\s*(\\+|artı|-|eksi|\\*|x|çarpı|/|bölü)\\s*(-?\\d+(?:[.,]\\d+)?)(\\s*(kaç( eder)?|eder))?$");
+    private static final Pattern DURATION = Pattern.compile("(\\d{1,4})\\s*(saniye|dakika|saat)");
+    private static final Set<String> WEATHER_WORDS = new HashSet<String>(Arrays.asList(("hava havalar durumu durumunu nasıl kaç derece "
+            + "bugün yarın haftalık saatlik günlük hafta göster söyle aç de da mi mı mu mü yağmur yağacak yağar için sıcaklık nem rüzgar "
+            + "uv gün doğumu batımı olacak şimdi şu an bu tahmini raporu peki acaba nedir").split(" ")));
+
+    private static Reply say(String s) { return new Reply(Type.SAY, s, 0, 0); }
+    private static Reply act(Type t, String s) { return new Reply(t, s, 0, 0); }
+    private static Reply num(Type t, int n) { return new Reply(t, "", n, 0); }
+
+    private static boolean has(String c, String regex) {
+        return Pattern.compile("(^|\\s)(" + regex + ")").matcher(c).find();
+    }
+
+    private static String calculate(Matcher m) {
+        double a = Double.parseDouble(m.group(1).replace(',', '.'));
+        double b = Double.parseDouble(m.group(3).replace(',', '.'));
+        String op = m.group(2);
+        double r;
+        if (op.equals("+") || op.equals("artı")) r = a + b;
+        else if (op.equals("-") || op.equals("eksi")) r = a - b;
+        else if (op.equals("/") || op.equals("bölü")) {
+            if (b == 0) return "Sıfıra bölünemez.";
+            r = a / b;
+        } else r = a * b;
+        return "Sonuç " + new java.math.BigDecimal(r).setScale(4, java.math.RoundingMode.HALF_UP)
+                .stripTrailingZeros().toPlainString().replace('.', ',');
+    }
+
+    private static Reply weather(String c) {
+        int tab = has(c, "saatlik|yağmur") ? 1 : has(c, "yarın|haftalık|günlük|hafta") ? 2
+                : has(c, "nem|rüzgar|uv|gün (doğumu|batımı)") ? 3 : 0;
+        StringBuilder city = new StringBuilder();
+        for (String word : c.split("\\s+")) {
+            String w = word.replaceAll("['’].*$", "");
+            if (w.isEmpty() || WEATHER_WORDS.contains(w)) continue;
+            city.append(city.length() == 0 ? "" : " ").append(w);
+        }
+        return new Reply(Type.WEATHER, city.toString(), tab, 0);
+    }
+
+    public static Reply handle(String input) {
+        String c = input == null ? "" : input.toLowerCase(new Locale("tr", "TR"))
+                .replaceAll("[?!,]", " ").replaceAll("\\.(\\s|$)", " ").trim();
+        if (c.isEmpty()) return say("Sizi duyamadım.");
+        if (has(c, "kurucu|seni kim|yapımcı")) return say("Kurucum Volkan Yıldız.");
+        if (c.startsWith("not al ")) return act(Type.NOTE_ADD, c.substring(7).trim());
+        if (has(c, "notlarım|notları (göster|oku)")) return act(Type.NOTE_LIST, "");
+        if (has(c, "notları(mı)? sil")) return act(Type.NOTE_CLEAR, "");
+        Matcher call = Pattern.compile("^(.+?)['’]y?[ıiuü] ara$").matcher(c);
+        if (call.find() && !has(c, "internette|google")) return act(Type.CALL_CONTACT, call.group(1));
+        if (c.startsWith("rehberde ") && c.endsWith(" ara")) return act(Type.CALL_CONTACT, c.substring(9, c.length() - 4).trim());
+        Matcher msg = Pattern.compile("^(.+?)['’]y?[ae] (mesaj|sms) (yaz|gönder|at)(?:\\s+(.*))?$").matcher(c);
+        if (msg.find()) return new Reply(Type.MESSAGE, msg.group(1) + "\n" + (msg.group(4) == null ? "" : msg.group(4)), 0, 0);
+        if (has(c, "takvime .*ekle|takvime ekle|etkinlik (ekle|oluştur)")) {
+            int hour = -1, minute = 0;
+            Matcher m = Pattern.compile("(\\d{1,2})[:.](\\d{2})|saat (\\d{1,2})").matcher(c);
+            if (m.find()) {
+                hour = Integer.parseInt(m.group(1) != null ? m.group(1) : m.group(3));
+                minute = m.group(2) == null ? 0 : Integer.parseInt(m.group(2));
+                if (hour > 23 || minute > 59) { hour = -1; minute = 0; }
+                else c = c.substring(0, m.start()) + " " + c.substring(m.end());
+            }
+            boolean tomorrow = has(c, "yarın");
+            String title = c.replaceAll("['’][a-zçğıöşü]+|(^|\\s)(takvime|ekle|etkinlik|oluştur|yarın|bugün|saat)(?=\\s|$)", " ")
+                    .replaceAll("\\s+", " ").trim();
+            return new Reply(Type.ADD_EVENT, (tomorrow ? "1" : "0") + title, hour, minute);
+        }
+        if (c.matches(".*((bugün|yarın) ne var|takvimim|ajandam|takvim(i)? (göster|aç)|(bugünkü|yarınki) (programım|etkinlikler)).*|takvim|ajanda")) return num(Type.AGENDA, has(c, "yarın") ? 1 : 0);
+        if (c.matches("(sohbet )?geçmiş(i|ini|imi)?( aç| göster)?|sohbet geçmişi.*")) return act(Type.HISTORY, "");
+        if (has(c, "hatırlat")) {
+            Matcher m = CLOCK.matcher(c);
+            if (m.find()) {
+                int h = Integer.parseInt(m.group(1));
+                int min = m.group(2) == null ? 0 : Integer.parseInt(m.group(2));
+                String what = (c.substring(0, m.start()) + " " + c.substring(m.end()))
+                        .replaceAll("['’][a-zçğıöşü]+|(^|\\s)(saat|hatırlat|hatırlatıcı|bana|kur)(?=\\s|$)", " ")
+                        .replaceAll("\\s+", " ").trim();
+                if (h < 24 && min < 60) return new Reply(Type.REMIND, what.isEmpty() ? "Hatırlatma" : what, h, min);
+            }
+            return say("Saati rakamla söyleyin. Örnek: saat 18:00 ilaç hatırlat");
+        }
+        if (c.matches("(sus|sessiz ol|dur|konuşma)")) return act(Type.STOP, "");
+        if (has(c, "neredeyim|neredeyiz|konumum(u)?(?=\\s|$)|konum(umu)? (belirle|bul|göster|paylaş|gönder|at)|konum$|bulunduğum (yer|konum)"))
+            return num(Type.LOCATION, has(c, "paylaş|gönder|at$") ? 1 : 0);
+        if (has(c, "(en )?yakın(ım)?daki|en yakın")) return act(Type.MAPS, c);
+        if (!c.endsWith(" ara") && has(c, "hava (durumu|nasıl|kaç)|havalar nasıl|(yarın|haftalık|saatlik) hava|hava$|yağmur yağ|kaç derece$|hava .*kaç derece"))
+            return weather(c);
+        if (has(c, "tema")) {
+            String[] names = {"neon|yeşil|koyu", "mavi", "mor", "altın|sarı", "açık|beyaz"};
+            for (int i = 0; i < names.length; i++) if (has(c, names[i])) return num(Type.THEME, i);
+            return num(Type.THEME, -1);
+        }
+        if (has(c, "ses(i)? (aç|yükselt|artır)")) return num(Type.VOLUME, 1);
+        if (has(c, "ses(i)? (kıs|azalt|düşür)")) return num(Type.VOLUME, -1);
+        if (has(c, "daha hızlı konuş")) return num(Type.RATE, 1);
+        if (has(c, "daha yavaş konuş")) return num(Type.RATE, -1);
+        if (has(c, "tekrar (et|söyle)")) return act(Type.REPEAT, "");
+        if (has(c, "müziği (durdur|duraklat)")) return num(Type.MEDIA, 0);
+        if (has(c, "müziği (başlat|oynat|devam)")) return num(Type.MEDIA, 1);
+        if (has(c, "sonraki (şarkı|parça)")) return num(Type.MEDIA, 2);
+        if (has(c, "önceki (şarkı|parça)")) return num(Type.MEDIA, 3);
+        if (has(c, "günaydın|günlük özet")) return act(Type.BRIEF, "");
+        if (has(c, "nasıl(?!sın)|nedir|neden|niçin|anlat|açıkla")) return act(Type.AI, input.trim());
+        Matcher calc = CALC.matcher(c);
+        if (calc.find()) return say(calculate(calc));
+        if (has(c, "zamanlayıcı|geri sayım|sayaç")) {
+            Matcher d = DURATION.matcher(c);
+            if (d.find()) {
+                int n = Integer.parseInt(d.group(1));
+                int sec = d.group(2).equals("saat") ? n * 3600 : d.group(2).equals("dakika") ? n * 60 : n;
+                if (sec > 0 && sec <= 86400) return new Reply(Type.TIMER, "Zamanlayıcı başlatılıyor.", sec, 0);
+            }
+            return say("Süreyi söyleyin. Örnek: 5 dakika zamanlayıcı");
+        }
+        if (has(c, "(el )?fener(i|ini)?(?=\\s|$)")) return act(has(c, "kapat|söndür") ? Type.TORCH_OFF : Type.TORCH_ON, "");
+        Matcher phone = Pattern.compile("^([+\\d][\\d ]{5,})\\s*(numarasını )?ara$").matcher(c);
+        if (phone.find()) return act(Type.DIAL, phone.group(1).replace(" ", ""));
+        if (has(c, "kamera(yı)? aç|fotoğraf çek")) return act(Type.CAMERA, "");
+        if (has(c, "pil(im)?(?=\\s|$)|şarj")) return act(Type.BATTERY, "");
+        if (has(c, "güncelle")) return act(Type.UPDATE, "");
+        if (has(c, "havai fişek")) return new Reply(Type.SIM, "Havai fişek gösterisi.", 0, 0);
+        if (has(c, "güneş sistemi|gezegen simülasyonu")) return new Reply(Type.SIM, "Güneş sistemi.", 1, 0);
+        if (has(c, "top simülasyonu|yerçekimi")) return new Reply(Type.SIM, "Yerçekimi simülasyonu.", 2, 0);
+        if (has(c, "kar yağ|kar simülasyonu")) return new Reply(Type.SIM, "Kar yağıyor.", 3, 0);
+        if (has(c, "simülasyon")) return new Reply(Type.SIM, "Simülasyonlar açılıyor.", 0, 0);
+        if (has(c, "zar at")) return say("Zar: " + (1 + new java.util.Random().nextInt(6)));
+        if (has(c, "yazı tura")) return say(new java.util.Random().nextBoolean() ? "Yazı" : "Tura");
+        if (has(c, "yardım|neler yapabilirsin")) return say("Hava durumu, konum, günlük özet, saat, tarih, alarm, hatırlatma, zamanlayıcı, "
+                + "hesap, not, fener, kamera, pil, numara arama, ses ve müzik kontrolü, tema, YouTube, harita, arama, zar, yazı tura, "
+                + "simülasyonlar ve yapay zekâ sohbeti.");
+        if (has(c, "alarm")) {
+            Matcher m = CLOCK.matcher(c);
+            if (m.find()) {
+                int h = Integer.parseInt(m.group(1));
+                int min = m.group(2) == null ? 0 : Integer.parseInt(m.group(2));
+                if (h < 24 && min < 60) return new Reply(Type.ALARM, "Alarm kuruluyor.", h, min);
+            }
+            return say("Saati rakamla söyleyin. Örnek: alarm kur 7 30");
+        }
+        if (has(c, "youtube")) return act(Type.YOUTUBE,
+                c.replaceAll("youtube('?[a-zçğıöşü]*)?|(^|\\s)(aç|ara)(?=\\s|$)", " ").trim());
+        if (has(c, "harita|yol tarifi")) return act(Type.MAPS,
+                c.replaceAll("harita(da|lar|yı)?|yol tarifi|(^|\\s)(aç|göster)(?=\\s|$)", " ").trim());
+        if (c.matches("(.*\\s)?ara")) return act(Type.SEARCH, c.substring(0, c.length() - 3).trim());
+        if (has(c, "saat kaç|saat$")) return act(Type.TIME, "");
+        if (has(c, "tarih|bugün günlerden|hangi gün")) return act(Type.DATE, "");
+        if (has(c, "merhaba|selam")) return say("Merhaba! Size nasıl yardımcı olabilirim?");
+        if (has(c, "nasılsın")) return say("İyiyim, teşekkür ederim.");
+        if (c.endsWith(" aç")) return act(Type.APP, c.substring(0, c.length() - 3).trim());
+        return act(Type.AI, input.trim());
+    }
+}

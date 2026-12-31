@@ -1,0 +1,282 @@
+package com.volkanyildiz.asistan;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Bundle;
+import android.text.InputType;
+import android.view.View;
+import android.widget.*;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Ayarlar ekranı. Her değişiklik ekrandan çıkarken kaydedilir. */
+public class SettingsActivity extends Activity {
+    private SharedPreferences prefs;
+    private Theme theme;
+    private LinearLayout page, section;
+    private EditText key, model, url;
+    private TextView result;
+
+    @Override protected void onCreate(Bundle state) {
+        prefs = getSharedPreferences("ayarlar", MODE_PRIVATE);
+        theme = Theme.get(prefs.getInt("theme", 0));
+        setTheme(theme.light ? android.R.style.Theme_Material_Light_NoActionBar : android.R.style.Theme_Material_NoActionBar);
+        super.onCreate(state);
+        page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(14), dp(14), dp(14), dp(30));
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(theme.background);
+        scroll.setFitsSystemWindows(true);
+        scroll.addView(page);
+
+        button(page, "← Geri", new View.OnClickListener() {
+            public void onClick(View v) { finish(); }
+        });
+        page.addView(text("Ayarlar", 28, theme.accent));
+
+        section("Yapay zekâ (Google AI Studio)");
+        section.addView(text("1. Aşağıdaki düğmeyle AI Studio'yu açın.\n2. API anahtarı oluşturup kopyalayın.\n"
+                + "3. Buraya dönüp \"Yapıştır\" ve \"Anahtarı test et\"e dokunun.", 14, theme.text));
+        button(section, "AI Studio'da anahtar al", new View.OnClickListener() {
+            public void onClick(View v) {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey"))); }
+                catch (Exception e) { toast("Tarayıcı bulunamadı."); }
+            }
+        });
+        key = field("Gemini API anahtarı", prefs.getString("key", ""));
+        hide(true);
+        check("Anahtarı göster", null, false, new CompoundButton.OnCheckedChangeListener() {
+            public void onCheckedChanged(CompoundButton b, boolean on) { hide(!on); }
+        });
+        button(section, "Yapıştır", new View.OnClickListener() {
+            public void onClick(View v) {
+                ClipData clip = ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip();
+                if (clip == null || clip.getItemCount() == 0) { toast("Pano boş."); return; }
+                key.setText(clip.getItemAt(0).coerceToText(SettingsActivity.this).toString().trim());
+            }
+        });
+        section.addView(text("Model adı", 13, theme.text));
+        model = field("Model adı", prefs.getString("model", Gemini.DEFAULT_MODEL));
+        button(section, "Anahtarı test et", new View.OnClickListener() {
+            public void onClick(View v) { test((Button) v); }
+        });
+        result = text("", 14, theme.accent);
+        section.addView(result);
+
+        section("Görünüm");
+        List<String> names = new ArrayList<String>();
+        for (Theme t : Theme.ALL) names.add(t.name);
+        Spinner themes = new Spinner(this);
+        themes.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, names));
+        themes.setSelection(prefs.getInt("theme", 0));
+        themes.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            public void onItemSelected(AdapterView<?> a, View v, int position, long id) {
+                if (position == prefs.getInt("theme", 0)) return;
+                prefs.edit().putInt("theme", position).apply();
+                recreate();
+            }
+            public void onNothingSelected(AdapterView<?> a) { }
+        });
+        section.addView(text("Tema", 13, theme.text));
+        section.addView(themes);
+        check("Görsel efektler ve animasyonlar", "fx", true, null);
+
+        section("Ses");
+        check("Sesli yanıt", "voice", true, null);
+        check("Sürekli sohbet (yanıttan sonra tekrar dinle)", "loop", false, null);
+        check("Dinleme bip sesi", "sfx", true, null);
+        section.addView(text("Konuşma hızı, ton ve ses seçimi ana ekrandaki \"Ses\" bölümündedir.", 13, theme.text));
+
+        section("Asistan");
+        check("\"Hey Yıldız\" ile uyandır (yalnızca uygulama açıkken)", "wake", false, null);
+        check("İngilizce sesli mod (English voice mode)", "english", false, null);
+        section.addView(text("Uyandırma modu mikrofonu sürekli dinletir; pil tüketimi artar ve bazı telefonlar her seferinde bip sesi çıkarır. Sesiniz telefonun ses tanıma servisine gider.", 12, theme.text));
+
+        section("Sabah bildirimi");
+        final Button time = new Button(this);
+        time.setText(clock());
+        check("Her gün günlük özet gönder", null, false, null);
+        CheckBox daily = (CheckBox) section.getChildAt(section.getChildCount() - 1);
+        daily.setChecked(prefs.getBoolean("notify", false));
+        daily.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            public void onCheckedChanged(CompoundButton b, boolean on) {
+                prefs.edit().putBoolean("notify", on).apply();
+                if (on && android.os.Build.VERSION.SDK_INT >= 33
+                        && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 8);
+                Morning.schedule(SettingsActivity.this);
+            }
+        });
+        time.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                new android.app.TimePickerDialog(SettingsActivity.this, new android.app.TimePickerDialog.OnTimeSetListener() {
+                    public void onTimeSet(TimePicker p, int hour, int minute) {
+                        prefs.edit().putInt("notifyHour", hour).putInt("notifyMinute", minute).apply();
+                        time.setText(clock());
+                        Morning.schedule(SettingsActivity.this);
+                    }
+                }, prefs.getInt("notifyHour", 8), prefs.getInt("notifyMinute", 0), true).show();
+            }
+        });
+        section.addView(time);
+
+        section("Güncelleme");
+        url = field("https://…/version.json", Updater.address(prefs));
+        button(section, "Güncellemeyi kontrol et", new View.OnClickListener() {
+            public void onClick(View v) { save(); Updater.check(SettingsActivity.this, Updater.address(prefs), true); }
+        });
+
+        section("Veriler");
+        button(section, "Sohbet geçmişi", new View.OnClickListener() {
+            public void onClick(View v) { startActivity(new Intent(SettingsActivity.this, HistoryActivity.class)); }
+        });
+        button(section, "Sohbeti temizle", new View.OnClickListener() {
+            public void onClick(View v) { MainActivity.clearChat(); toast("Sohbet temizlendi."); }
+        });
+        button(section, "Notları sil", new View.OnClickListener() {
+            public void onClick(View v) {
+                confirm("Tüm notlar silinsin mi?", new Runnable() {
+                    public void run() { prefs.edit().remove("notes").apply(); toast("Notlar silindi."); }
+                });
+            }
+        });
+        button(section, "API anahtarını sil", new View.OnClickListener() {
+            public void onClick(View v) {
+                confirm("Kayıtlı API anahtarı silinsin mi?", new Runnable() {
+                    public void run() {
+                        key.setText("");
+                        result.setText("");
+                        prefs.edit().remove("key").apply();
+                    }
+                });
+            }
+        });
+
+        section("Hakkında");
+        section.addView(text("Yıldız Asistan · Sürüm " + Updater.versionName(this) + "\nKurucu: Volkan Yıldız\n"
+                + "Android robotu Google'ın çalışmasından uyarlanmıştır (CC BY 3.0).\nHava verisi: Open-Meteo.com (CC BY 4.0).", 14, theme.text));
+        setContentView(scroll);
+        Insets.apply(this, theme.background);
+    }
+
+    private String clock() {
+        return String.format(java.util.Locale.US, "Bildirim saati: %02d:%02d", prefs.getInt("notifyHour", 8), prefs.getInt("notifyMinute", 0));
+    }
+
+    private void test(final Button button) {
+        save();
+        final String k = prefs.getString("key", ""), m = prefs.getString("model", Gemini.DEFAULT_MODEL);
+        if (k.isEmpty()) { result.setText("Önce API anahtarını girin."); return; }
+        button.setEnabled(false);
+        result.setText("Deneniyor…");
+        final List<String[]> turns = new ArrayList<String[]>();
+        turns.add(new String[]{"user", "Yalnızca 'Merhaba' de."});
+        new Thread(new Runnable() {
+            public void run() {
+                String message;
+                try {
+                    Gemini.ask(Gemini.BASE, k, m, turns, null);
+                    message = "✓ Bağlantı başarılı. Anahtar çalışıyor.";
+                } catch (Gemini.ApiException e) { message = "✗ " + e.getMessage(); }
+                catch (Exception e) { message = "✗ " + Gemini.explain(e, k); }
+                final String done = message;
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        result.setText(done);
+                        button.setEnabled(true);
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private void save() {
+        String m = model.getText().toString().trim();
+        prefs.edit().putString("key", key.getText().toString().trim())
+                .putString("model", m.isEmpty() ? Gemini.DEFAULT_MODEL : m)
+                .putString("url", url.getText().toString().trim()).apply();
+    }
+
+    @Override protected void onPause() {
+        save();
+        super.onPause();
+    }
+
+    private void section(String title) {
+        section = new LinearLayout(this);
+        section.setOrientation(LinearLayout.VERTICAL);
+        section.setPadding(dp(14), dp(10), dp(14), dp(14));
+        GradientDrawable card = new GradientDrawable();
+        card.setColor(theme.card);
+        card.setCornerRadius(dp(18));
+        section.setBackground(card);
+        section.addView(text(title, 18, theme.accent));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(12);
+        page.addView(section, lp);
+    }
+
+    private TextView text(String s, int size, int color) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(size);
+        t.setTextColor(color);
+        t.setPadding(0, dp(4), 0, dp(4));
+        return t;
+    }
+
+    private void button(LinearLayout parent, String label, View.OnClickListener l) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setOnClickListener(l);
+        parent.addView(b);
+    }
+
+    private EditText field(String hint, String value) {
+        EditText e = new EditText(this);
+        e.setHint(hint);
+        e.setSingleLine(true);
+        e.setText(value);
+        e.setTextColor(theme.text);
+        section.addView(e);
+        return e;
+    }
+
+    private void hide(boolean hidden) {
+        key.setInputType(InputType.TYPE_CLASS_TEXT
+                | (hidden ? InputType.TYPE_TEXT_VARIATION_PASSWORD : InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD));
+    }
+
+    private void check(String label, final String name, boolean fallback, CompoundButton.OnCheckedChangeListener l) {
+        CheckBox c = new CheckBox(this);
+        c.setText(label);
+        c.setTextColor(theme.text);
+        if (name != null) {
+            c.setChecked(prefs.getBoolean(name, fallback));
+            l = new CompoundButton.OnCheckedChangeListener() {
+                public void onCheckedChanged(CompoundButton b, boolean on) { prefs.edit().putBoolean(name, on).apply(); }
+            };
+        }
+        c.setOnCheckedChangeListener(l);
+        section.addView(c);
+    }
+
+    private void confirm(String message, final Runnable yes) {
+        new AlertDialog.Builder(this).setMessage(message).setPositiveButton("Sil", new DialogInterface.OnClickListener() {
+            public void onClick(DialogInterface d, int w) { yes.run(); }
+        }).setNegativeButton("Vazgeç", null).show();
+    }
+
+    private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
+
+    private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
+}
