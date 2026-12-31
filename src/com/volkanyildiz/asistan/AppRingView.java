@@ -39,6 +39,20 @@ final class AppRingView extends ViewGroup {
         setClipChildren(false);
     }
 
+    private ArkTheme theme = ArkTheme.ALL[2];
+
+    /** Simge çerçeveleri tema rengini alır. */
+    void theme(ArkTheme t) {
+        theme = t;
+        for (int i = 0; i < getChildCount(); i++) frame(getChildAt(i));
+    }
+
+    private void frame(View v) {
+        float d = getResources().getDisplayMetrics().density;
+        v.setBackground(theme.frame(d, true));
+        v.setPadding(Math.round(3 * d), Math.round(3 * d), Math.round(3 * d), Math.round(3 * d));
+    }
+
     void set(List<AppRepo.App> list) {
         cancel();
         apps.clear();
@@ -52,6 +66,7 @@ final class AppRingView extends ViewGroup {
             v.setOnClickListener(new OnClickListener() { // ekran okuyucu için
                 public void onClick(View x) { listener.open(app); }
             });
+            frame(v);
             addView(v);
         }
         requestLayout();

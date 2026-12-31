@@ -20,13 +20,25 @@ final class ArkCoreView extends View {
     private float cx, cy, r, level;
     private long last;
     private boolean running;
-    private int color = 0xFF2CF5E0;
+    private int color = 0xFF2CF5E0, light = 0xFF2CF5E0;
 
     ArkCoreView(Context c) {
         super(c);
         setClickable(true);
         setContentDescription("Konuş");
         for (int i = 0; i < RINGS; i++) rings[i] = new Path();
+    }
+
+    void theme(ArkTheme t) {
+        color = t.ring;
+        light = t.core;
+        shade();
+        invalidate();
+    }
+
+    private void shade() {
+        glow.setShader(new RadialGradient(cx, cy, Math.max(1, r * .5f), new int[]{0xFFFFFFFF, light, light & 0x00FFFFFF},
+                new float[]{0, .35f, 1}, Shader.TileMode.CLAMP));
     }
 
     void run(boolean on) {
@@ -61,8 +73,7 @@ final class ArkCoreView extends View {
             float step = 360f / PARTS[i];
             for (int n = 0; n < PARTS[i]; n++) rings[i].addArc(box, n * step, step * (i == 0 ? .35f : .72f));
         }
-        glow.setShader(new RadialGradient(cx, cy, Math.max(1, r * .5f), new int[]{0xFFFFFFFF, color, color & 0x00FFFFFF},
-                new float[]{0, .35f, 1}, Shader.TileMode.CLAMP));
+        shade();
     }
 
     @Override protected void onDraw(Canvas c) {

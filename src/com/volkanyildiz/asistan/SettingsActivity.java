@@ -186,6 +186,8 @@ public class SettingsActivity extends Activity {
         });
 
         section("Ana ekran");
+        section.addView(text("Ark ekranı teması", 13, theme.text));
+        choice(ArkTheme.names(), "arkTema", 2);
         button(section, "Varsayılan ana ekran yap", new View.OnClickListener() {
             public void onClick(View v) { LauncherSetup.set(SettingsActivity.this, true); }
         });
@@ -302,7 +304,7 @@ public class SettingsActivity extends Activity {
         Spinner s = new Spinner(this);
         s.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, names));
         s.setSelection(prefs.getInt(key, fallback));
-        s.setContentDescription(key.equals("skin") ? "Ana ekran teması" : "Vurgu rengi");
+        s.setContentDescription(key.equals("skin") ? "Ana ekran teması" : key.equals("arkTema") ? "Ark ekranı teması" : "Vurgu rengi");
         s.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             public void onItemSelected(AdapterView<?> a, View v, int position, long id) {
                 prefs.edit().putInt(key, position).apply();

@@ -29,7 +29,17 @@ public class LauncherActivity extends Activity {
     private AppRingView ring;
     private AllAppsView all;
     private EditText input;
-    private TextView wakeBar;
+    private TextView wakeBar, founder, title, dots;
+    private DayStripView days;
+    private InfoPanelView info;
+    private ArkBackground background;
+    private SwipeLayout page;
+    private LinearLayout column, buttons, row;
+    private FrameLayout stage;
+    private int themeShown = -1;
+    private long weatherAsked;
+    private int ticks;
+    private final android.os.Handler handler = new android.os.Handler();
     private final Mic mic = new Mic();
     private final List<AppRepo.App> apps = new ArrayList<AppRepo.App>();
     private boolean resumed;
@@ -37,7 +47,7 @@ public class LauncherActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = getSharedPreferences("ayarlar", MODE_PRIVATE);
-        SwipeLayout page = new SwipeLayout(this);
+        page = new SwipeLayout(this);
         page.setPadding(dp(8), dp(8), dp(8), dp(8));
         page.listener = new SwipeLayout.Listener() {
             public void swiped(boolean left) {
@@ -55,10 +65,17 @@ public class LauncherActivity extends Activity {
                 wakeBar.setVisibility(View.GONE);
             }
         });
-        page.addView(wakeBar);
-        page.addView(text("Kurucu: Volkan Yıldız", 12, 0xFF8FA6D0));
-        page.addView(text("NEBULA X", 20, 0xFF2CF5E0));
-        FrameLayout stage = new FrameLayout(this);
+        founder = text("Kurucu: Volkan Yıldız", 12, 0xFF8FA6D0);
+        title = text("NEBULA X", 18, 0xFF2CF5E0);
+        title.setLetterSpacing(.3f);
+        days = new DayStripView(this);
+        info = new InfoPanelView(this);
+        info.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                if (info.onWeather()) startActivity(new Intent(LauncherActivity.this, WeatherActivity.class));
+            }
+        });
+        stage = new FrameLayout(this);
         stage.setClipChildren(false);
         core = new ArkCoreView(this);
         core.setOnClickListener(new View.OnClickListener() {
@@ -72,8 +89,7 @@ public class LauncherActivity extends Activity {
             public void changed(List<AppRepo.App> order) { store(order); }
         };
         stage.addView(ring);
-        page.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1));
-        LinearLayout buttons = new LinearLayout(this);
+        buttons = new LinearLayout(this);
         buttons.addView(button("Halkayı seç", new View.OnClickListener() {
             public void onClick(View v) { choose(); }
         }), new LinearLayout.LayoutParams(0, -2, 1));
@@ -83,8 +99,7 @@ public class LauncherActivity extends Activity {
         buttons.addView(button("Asistan", new View.OnClickListener() {
             public void onClick(View v) { assistant(); }
         }), new LinearLayout.LayoutParams(0, -2, 1));
-        page.addView(buttons);
-        LinearLayout row = new LinearLayout(this);
+        row = new LinearLayout(this);
         input = new EditText(this);
         input.setHint("Komutunuzu girin…");
         input.setSingleLine(true);
@@ -108,11 +123,15 @@ public class LauncherActivity extends Activity {
             public void onClick(View v) { listen(); }
         });
         row.addView(button, new LinearLayout.LayoutParams(dp(64), dp(56)));
-        page.addView(row);
-        page.addView(text("●  ○  ○", 12, 0xFF8FA6D0));
-        page.addView(text("sağa: uygulamalar · sola: asistan", 11, 0xFF62739A));
+        dots = text("●  ○  ○", 12, 0xFF8FA6D0);
+        dots.setContentDescription("Sağa kaydırınca uygulamalar, sola kaydırınca asistan");
+        column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        arrange();
 
         FrameLayout root = new FrameLayout(this);
+        background = new ArkBackground(this);
+        root.addView(background);
         root.addView(page);
         all = new AllAppsView(this);
         all.setVisibility(View.GONE);
@@ -126,6 +145,90 @@ public class LauncherActivity extends Activity {
         Insets.apply(this, 0xFF01020A);
         Morning.schedule(this);
         if (state == null) Updater.check(this, Updater.address(prefs), false);
+    }
+
+    /** Dikeyde tek sütun; yatayda solda bilgiler ve komut, sağda çekirdek ve halka. */
+    private void arrange() {
+        boolean wide = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        for (View v : new View[]{wakeBar, founder, days, info, title, stage, buttons, row, dots, column})
+            if (v.getParent() != null) ((android.view.ViewGroup) v.getParent()).removeView(v);
+        title.setVisibility(wide ? View.GONE : View.VISIBLE);
+        dots.setVisibility(wide ? View.GONE : View.VISIBLE);
+        page.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        LinearLayout top = wide ? column : page;
+        top.addView(wakeBar);
+        top.addView(founder);
+        top.addView(days);
+        LinearLayout.LayoutParams panel = new LinearLayout.LayoutParams(-1, -2);
+        panel.gravity = Gravity.CENTER_HORIZONTAL;
+        panel.topMargin = dp(4);
+        top.addView(info, panel);
+        top.addView(title);
+        if (wide) column.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1));
+        else page.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1));
+        top.addView(buttons);
+        top.addView(row);
+        top.addView(dots);
+        if (wide) {
+            page.addView(column, new LinearLayout.LayoutParams(0, -1, 1));
+            page.addView(stage, new LinearLayout.LayoutParams(0, -1, 1));
+        }
+    }
+
+    @Override public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        Access.read(this, prefs);
+        arrange();
+    }
+
+    private void applyTheme() {
+        int i = ArkTheme.index(prefs.getInt("arkTema", 2));
+        if (i == themeShown) return;
+        themeShown = i;
+        ArkTheme t = ArkTheme.ALL[i];
+        background.theme(i);
+        days.theme(t);
+        info.theme(t);
+        core.theme(t);
+        ring.theme(t);
+        founder.setTextColor(t.dim);
+        title.setTextColor(t.ring);
+        dots.setTextColor(t.dim);
+        input.setTextColor(t.text);
+        input.setHintTextColor(t.dim);
+        float d = getResources().getDisplayMetrics().density;
+        input.setBackground(t.frame(d, false));
+        input.setPadding(dp(14), dp(10), dp(14), dp(10));
+        for (int n = 0; n < buttons.getChildCount(); n++) {
+            Button b = (Button) buttons.getChildAt(n);
+            b.setTextColor(t.text);
+            b.setBackground(t.frame(d, false));
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) b.getLayoutParams();
+            lp.setMargins(dp(3), dp(3), dp(3), dp(3));
+            b.setLayoutParams(lp);
+        }
+    }
+
+    private final Runnable tick = new Runnable() {
+        public void run() {
+            if (!resumed) return;
+            if (ticks++ % 15 == 0) {
+                days.refresh();
+                info.read(prefs);
+                weather();
+            } else info.tick();
+            handler.postDelayed(this, 1000 - System.currentTimeMillis() % 1000);
+        }
+    };
+
+    private void weather() {
+        long now = System.currentTimeMillis();
+        if (!prefs.contains("lat") || now - prefs.getLong("wxTime", 0) < 30 * 60000L || now - weatherAsked < 60000) return;
+        weatherAsked = now;
+        final android.content.Context app = getApplicationContext();
+        new Thread(new Runnable() {
+            public void run() { WidgetProvider.refresh(app); }
+        }).start();
     }
 
     private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
@@ -151,6 +254,10 @@ public class LauncherActivity extends Activity {
         resumed = true;
         Access.read(this, prefs);
         core.run(!Access.still);
+        applyTheme();
+        ticks = 0;
+        handler.removeCallbacks(tick);
+        handler.post(tick);
         Reminders.scheduleAll(this);
         WakeService.listener(new WakeService.Listener() {
             public void heard(String command) {
@@ -174,6 +281,7 @@ public class LauncherActivity extends Activity {
 
     @Override protected void onPause() {
         resumed = false;
+        handler.removeCallbacks(tick);
         core.run(false);
         ring.cancel();
         stopMic();
