@@ -945,7 +945,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private void briefing() {
         // Takvim izni yalnızca özet istendiğinde sorulur
-        if (Summary.calendar(this) && !Summary.canReadCalendar(this)) {
+        if (!Google.connected(this) && Summary.calendar(this) && !Summary.canReadCalendar(this)) {
             requestPermissions(new String[]{Manifest.permission.READ_CALENDAR}, BRIEF_CALENDAR);
             return;
         }
@@ -959,15 +959,14 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         s.append("Pil yüzde ").append(bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)).append(". ");
         String notes = Notes.enabled(this) ? Notes.text(this, Notes.NOTES) : "";
         if (!notes.isEmpty()) s.append("Notlarınız:\n").append(notes);
-        s.append(Summary.extras(this));
         final String start = s.toString();
-        if (!prefs.contains("lat")) { answer(start + "Hava durumunu eklemek için Hava bölümünü bir kez açın."); return; }
         busy = true;
         hud.setState(FxState.THINKING);
         new Thread(new Runnable() {
             public void run() {
-                String text = "Hava durumu alınamadı.";
-                try {
+                final String extras = Summary.extras(MainActivity.this); // Google açıksa ağ kullanır
+                String text = prefs.contains("lat") ? "Hava durumu alınamadı." : "Hava durumunu eklemek için Hava bölümünü bir kez açın.";
+                if (prefs.contains("lat")) try {
                     text = Weather.fetch(Double.parseDouble(prefs.getString("lat", "0")),
                             Double.parseDouble(prefs.getString("lon", "0")), prefs.getString("place", "")).summary(0);
                 } catch (Exception e) { /* yukarıdaki ileti kullanılır */ }
@@ -977,7 +976,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         if (isDestroyed()) return;
                         busy = false;
                         hud.setState(FxState.IDLE);
-                        answer(start + "\n" + w);
+                        answer(start + extras + "\n" + w);
                     }
                 });
             }
@@ -1271,6 +1270,16 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             else ask(command, null);
             return;
         }
+        final PcLink.Command pc = PcLink.match(command);
+        if (pc != null) {
+            new Thread(new Runnable() {
+                public void run() {
+                    final String said = PcLink.send(prefs.getString("pcAdres", ""), 8756, prefs.getString("pcKod", ""), pc);
+                    runOnUiThread(new Runnable() { public void run() { answer(said); } });
+                }
+            }).start();
+            return;
+        }
         if (prefs.getBoolean("ev", true)) {
             HomeApi.Command device = HomeApi.match(command, HomeApi.devices(prefs.getString("evCihazlar", "")));
             if (device != null) {
@@ -1382,15 +1391,30 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             case BRIEF: briefing(); break;
             case TRANSLATE: translator(r.text); break;
             case MAIL:
+                if (Google.connected(this)) { google(-1); break; }
                 answer(MailListener.enabled(this) ? MailListener.summary(this) : "E-posta özeti kapalı. Ayarlar'dan açabilirsiniz.");
                 break;
             case HISTORY: startActivity(new Intent(this, HistoryActivity.class)); break;
-            case AGENDA: case CALL_CONTACT: case MESSAGE: withPermission(command, r); break;
+            case AGENDA:
+                if (Google.connected(this)) google(r.hour);
+                else withPermission(command, r);
+                break;
+            case CALL_CONTACT: case MESSAGE: withPermission(command, r); break;
             case ADD_EVENT: addEvent(r); break;
             case REMIND: remind(r.text); break;
             case REMIND_LIST: reminderList(); break;
             default: answer(r.text);
         }
+    }
+
+    /** day < 0: e-posta; değilse o günün takvimi. */
+    private void google(final int day) {
+        new Thread(new Runnable() {
+            public void run() {
+                final String said = day < 0 ? Google.mail(MainActivity.this) : Google.agenda(MainActivity.this, day);
+                runOnUiThread(new Runnable() { public void run() { answer(said); } });
+            }
+        }).start();
     }
 
     private void notes(Brain.Reply r) {
@@ -1592,7 +1616,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 public void partial(String text) { }
                 public void failed(String reason) { }
                 public void done(String text) {
-                    String command = Wake.command(text);
+                    String command = Wake.command(text, prefs.getBoolean("tekYildiz", false));
                     if (command == null || !resumed || busy) return;
                     if (command.isEmpty()) listen();
                     else { beep(); byVoice = true; run(command); }

@@ -158,7 +158,7 @@ public class WakeService extends Service {
                 public void done(String text) {
                     handler.removeCallbacks(watchdog);
                     handler.postDelayed(next, 500);
-                    String command = Wake.command(text);
+                    String command = Wake.command(text, getSharedPreferences("ayarlar", MODE_PRIVATE).getBoolean("tekYildiz", false));
                     if (command != null) wake(command);
                 }
                 public void failed(String reason) {

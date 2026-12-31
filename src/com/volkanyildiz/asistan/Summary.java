@@ -17,6 +17,10 @@ final class Summary {
     /** Açık ve izinli bölümler; hiçbiri yoksa "". */
     static String extras(Context c) {
         StringBuilder b = new StringBuilder();
+        if (Google.connected(c)) { // ağ kullanır; yalnızca arka plandan çağrılır
+            if (calendar(c)) b.append('\n').append(Google.agenda(c, 0));
+            return b.append('\n').append(Google.mail(c)).toString();
+        }
         if (calendar(c) && canReadCalendar(c)) {
             try { b.append('\n').append(Phone.agenda(c, 0)); }
             catch (RuntimeException e) { b.append("\nTakvim okunamadı."); }

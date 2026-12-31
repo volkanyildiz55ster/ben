@@ -54,9 +54,14 @@ public class ShoppingActivity extends Activity {
         clear.setText("Alınanları sil");
         clear.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                List<String[]> items = Info.items(list());
-                for (int i = items.size() - 1; i >= 0; i--) if (items.get(i)[0].equals("1")) items.remove(i);
-                store(Info.join(items));
+                new android.app.AlertDialog.Builder(ShoppingActivity.this).setMessage("Alınan ürünler silinsin mi?")
+                        .setPositiveButton("Sil", new android.content.DialogInterface.OnClickListener() {
+                            public void onClick(android.content.DialogInterface d, int w) {
+                                List<String[]> items = Info.items(list());
+                                for (int i = items.size() - 1; i >= 0; i--) if (items.get(i)[0].equals("1")) items.remove(i);
+                                store(Info.join(items));
+                            }
+                        }).setNegativeButton("Vazgeç", null).show();
             }
         });
         root.addView(clear);

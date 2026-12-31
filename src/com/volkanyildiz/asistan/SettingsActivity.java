@@ -99,9 +99,13 @@ public class SettingsActivity extends Activity {
         });
         button(section, "Arka plan resmini kaldır", new View.OnClickListener() {
             public void onClick(View v) {
-                FxWallpaper.file(SettingsActivity.this).delete();
-                prefs.edit().remove("bgStamp").apply();
-                toast("Resim kaldırıldı");
+                confirm("Arka plan resmi silinsin mi?", new Runnable() {
+                    public void run() {
+                        FxWallpaper.file(SettingsActivity.this).delete();
+                        prefs.edit().remove("bgStamp").apply();
+                        toast("Resim kaldırıldı");
+                    }
+                });
             }
         });
         check("Görsel efektler ve animasyonlar", "fx", true, null);
@@ -134,8 +138,10 @@ public class SettingsActivity extends Activity {
         });
         check("\"Hey Yıldız\" ile uyandır (yalnızca uygulama açıkken)", "wake", false, null);
         nebula();
+        check("Yalnızca \"Yıldız\" demek de uyandırsın (yanlışlıkla daha sık tetiklenebilir)", "tekYildiz", false, null);
         check("\"Hey Nebula\" yalnızca şarjdayken dinlesin", "uyanSarj", true, null);
         section.addView(text("Arka planda dinleme pili tüketir (henüz ölçülmedi). Ses, telefonun ses tanıma servisine gider ve internete gönderilebilir. Uygulama kapalıyken söz duyulursa bildirime dokunmanız gerekir.", 12, theme.text));
+        googleAndPc();
         check("İngilizce sesli mod (English voice mode)", "english", false, null);
         section.addView(text("Uyandırma modu mikrofonu sürekli dinletir; pil tüketimi artar ve bazı telefonlar her seferinde bip sesi çıkarır. Sesiniz telefonun ses tanıma servisine gider.", 12, theme.text));
 
@@ -243,7 +249,11 @@ public class SettingsActivity extends Activity {
             public void onClick(View v) { startActivity(new Intent(SettingsActivity.this, HistoryActivity.class)); }
         });
         button(section, "Sohbeti temizle", new View.OnClickListener() {
-            public void onClick(View v) { MainActivity.clearChat(); toast("Sohbet temizlendi."); }
+            public void onClick(View v) {
+                confirm("Ekrandaki sohbet temizlensin mi?", new Runnable() {
+                    public void run() { MainActivity.clearChat(); toast("Sohbet temizlendi."); }
+                });
+            }
         });
         button(section, "Notları sil", new View.OnClickListener() {
             public void onClick(View v) {
@@ -333,6 +343,7 @@ public class SettingsActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, final Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == 31) { pickedAccount(result, data); return; }
         if (request != PICTURE || result != RESULT_OK || data == null || data.getData() == null) return;
         toast("Resim hazırlanıyor…");
         final android.content.Context app = getApplicationContext();
@@ -421,6 +432,58 @@ public class SettingsActivity extends Activity {
 
     /** E-posta özeti kapalı başlar; açılırken bildirim erişiminin ne gösterdiği anlatılır. */
     private CheckBox nebulaBox;
+
+    private void googleAndPc() {
+        section.addView(text(Google.connected(this) ? "Google hesabı bağlı: " + Google.account(this) : "Gmail ve Takvim (salt okuma)", 14, theme.text));
+        button(section, "Google hesabını bağla", new View.OnClickListener() {
+            public void onClick(View v) {
+                try {
+                    startActivityForResult(android.accounts.AccountManager.newChooseAccountIntent((android.accounts.Account) null,
+                            (java.util.ArrayList<android.accounts.Account>) null, new String[]{"com.google"}, null, null, null, null), 31);
+                } catch (Exception e) { toast("Bu cihazda Google hesabı seçilemiyor."); }
+            }
+        });
+        button(section, "Google bağlantısını kes", new View.OnClickListener() {
+            public void onClick(View v) {
+                prefs.edit().remove("google").apply();
+                toast("Kesildi. İzni tamamen kaldırmak için: myaccount.google.com/permissions");
+            }
+        });
+        section.addView(text("Bilgisayar eşleştirme (isteğe bağlı): bilgisayarda yildiz_bilgisayar.py programını açın, gösterdiği adresi ve kodu yazın. Ağ şifrelenmez; yalnızca kendi ev ağınızda kullanın.", 12, theme.text));
+        pcField("Bilgisayar adresi (192.168.…)", "pcAdres");
+        pcField("Eşleştirme kodu", "pcKod");
+    }
+
+    private void pcField(String hint, final String name) {
+        android.widget.EditText e = new android.widget.EditText(this);
+        e.setHint(hint);
+        e.setSingleLine(true);
+        e.setTextColor(theme.text);
+        e.setText(prefs.getString(name, ""));
+        e.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            public void afterTextChanged(android.text.Editable s) { prefs.edit().putString(name, s.toString().trim()).apply(); }
+        });
+        section.addView(e);
+    }
+
+    private void pickedAccount(int result, Intent data) {
+        if (result != RESULT_OK || data == null) return;
+        final String name = data.getStringExtra(android.accounts.AccountManager.KEY_ACCOUNT_NAME);
+        if (name == null) return;
+        android.accounts.AccountManager.get(this).getAuthToken(new android.accounts.Account(name, "com.google"), Google.SCOPES,
+                (Bundle) null, this, new android.accounts.AccountManagerCallback<Bundle>() {
+                    public void run(android.accounts.AccountManagerFuture<Bundle> future) {
+                        try {
+                            if (future.getResult().getString(android.accounts.AccountManager.KEY_AUTHTOKEN) == null) throw new SecurityException();
+                            prefs.edit().putString("google", name).apply();
+                            toast("Google hesabı bağlandı.");
+                            recreate();
+                        } catch (Exception e) { toast("İzin alınamadı. Google Cloud kurulumu tamamlanmış olmalı."); }
+                    }
+                }, null);
+    }
 
     private void nebula() {
         nebulaBox = new CheckBox(this);

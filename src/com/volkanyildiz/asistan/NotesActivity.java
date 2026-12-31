@@ -131,7 +131,17 @@ public class NotesActivity extends Activity {
         }
     }
 
-    private void delete(String table, Notes.Item item) {
+    private void delete(final String table, final Notes.Item item) {
+        new android.app.AlertDialog.Builder(this).setMessage("\"" + item.text + "\" silinsin mi?")
+                .setPositiveButton("Sil", new android.content.DialogInterface.OnClickListener() {
+                    public void onClick(android.content.DialogInterface d, int w) { remove(table, item); }
+                }).setNegativeButton("Vazgeç", null)
+                .setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
+                    public void onDismiss(android.content.DialogInterface d) { draw(); }
+                }).show();
+    }
+
+    private void remove(String table, Notes.Item item) {
         Notes.delete(this, table, item.id);
         removedFrom = table;
         removed = item;

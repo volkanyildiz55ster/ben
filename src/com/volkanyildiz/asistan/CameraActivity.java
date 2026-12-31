@@ -84,6 +84,13 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
         button(review, "Metni çıkar", new View.OnClickListener() {
             public void onClick(View v) { ocr = true; send(false); }
         });
+        android.widget.TextView note = new android.widget.TextView(this);
+        note.setText("Sor, çevir ve metni çıkar: fotoğraf Google Gemini'ye gönderilir. Kaydet: yalnızca telefonda kalır.");
+        note.setTextColor(0xFFFFFFFF);
+        note.setBackgroundColor(0xAA000000);
+        note.setTextSize(13);
+        note.setPadding(24, 12, 24, 12);
+        review.addView(note, 0, new LinearLayout.LayoutParams(-1, -2));
         root.addView(review, bottom());
         setContentView(root);
 
