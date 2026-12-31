@@ -185,6 +185,13 @@ public class SettingsActivity extends Activity {
         section("Veriler");
         check("Sohbet geçmişini sakla", "gecmis", true, null);
         check("Notlar ve yapılacaklar", "notlar", true, null);
+        check("İki dilli çeviri modu", "ceviri", true, null);
+        button(section, "Çeviri ekranını aç", new View.OnClickListener() {
+            public void onClick(View v) {
+                if (prefs.getBoolean("ceviri", true)) startActivity(new Intent(SettingsActivity.this, TranslateActivity.class));
+                else toast("Çeviri modu kapalı.");
+            }
+        });
         check("Takvimi günlük özete ekle", "ozetTakvim", true, null);
         mail();
         check("Hatırlatıcılar", "hatirlat", true, null);

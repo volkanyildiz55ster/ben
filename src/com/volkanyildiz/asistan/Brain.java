@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 public final class Brain {
     public enum Type { SAY, TIME, DATE, YOUTUBE, MAPS, SEARCH, ALARM, TIMER, TORCH_ON, TORCH_OFF, DIAL, CAMERA, BATTERY,
         NOTE_ADD, NOTE_LIST, NOTE_CLEAR, NOTE_OPEN, TODO_ADD, TODO_LIST, SIM, UPDATE, APP, AI, LOCATION, WEATHER, THEME, VOLUME, RATE, STOP, REPEAT,
-        MEDIA, BRIEF, REMIND, REMIND_LIST, MAIL, AGENDA, ADD_EVENT, CALL_CONTACT, MESSAGE, HISTORY,
+        MEDIA, BRIEF, REMIND, REMIND_LIST, MAIL, TRANSLATE, AGENDA, ADD_EVENT, CALL_CONTACT, MESSAGE, HISTORY,
         MONEY, PRAYER, NEWS, SHOP_ADD, SHOP_LIST, SHOP_CLEAR, TALK, RECORD, SCAN, WALLPAPER, PERSONA, SMALLTALK }
 
     public static final class Reply {
@@ -92,6 +92,11 @@ public final class Brain {
             return act(Type.REMIND, input.trim());
         if (c.matches("(okunmamış )?(maillerim|mailler|e-? ?postalarım|e-? ?postalar)(ı|i)?( neler)?( oku| özetle| göster)?|mail(leri|lerimi)? özetle"))
             return act(Type.MAIL, "");
+        Matcher translate = Pattern.compile("^(?:(\\S+) )?çeviri modu(?:nu aç)?(?:[:\\s]+(\\S+?))?(?: aç)?$").matcher(c);
+        if (translate.find()) {
+            String language = translate.group(2) != null && !translate.group(2).equals("aç") ? translate.group(2) : translate.group(1);
+            return act(Type.TRANSLATE, language == null ? "" : language);
+        }
         if (has(c, "kurucu|seni kim|yapımcı")) return say("Kurucum Volkan Yıldız.");
         Matcher item = Pattern.compile("^(?:alışveriş )?listesine (.+?) ekle$|^(?:alışveriş )?listeye (.+?) ekle$|^(.+?)(?:['’]?y?[ıiuü])? (?:alışveriş )?(?:listeye|listesine) ekle$").matcher(c);
         if (item.find()) return act(Type.SHOP_ADD, item.group(1) != null ? item.group(1) : item.group(2) != null ? item.group(2) : item.group(3));

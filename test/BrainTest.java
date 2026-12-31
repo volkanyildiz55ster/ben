@@ -26,6 +26,13 @@ public class BrainTest {
         eq("7 bölü 0", Brain.Type.SAY, "Sıfıra bölünemez.");
         eq("not al süt al", Brain.Type.NOTE_ADD, "süt al");
         eq("notlarım", Brain.Type.NOTE_LIST, null);
+        eq("Çeviri modu: İngilizce", Brain.Type.TRANSLATE, "ingilizce");
+        eq("almanca çeviri modu", Brain.Type.TRANSLATE, "almanca");
+        eq("çeviri modunu aç", Brain.Type.TRANSLATE, "");
+        eq("çeviri modu", Brain.Type.TRANSLATE, "");
+        eq("çevirmen modu", Brain.Type.PERSONA, null);
+        if (com.volkanyildiz.asistan.Translation.index("ingilizce") != 0 || com.volkanyildiz.asistan.Translation.index("İtalyanca") != 4
+                || com.volkanyildiz.asistan.Translation.index("klingonca") != -1) throw new AssertionError("dil");
         eq("maillerim", Brain.Type.MAIL, null);
         eq("e-postalarımı oku", Brain.Type.MAIL, null);
         eq("okunmamış mailler", Brain.Type.MAIL, null);

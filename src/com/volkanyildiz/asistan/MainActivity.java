@@ -1191,7 +1191,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         Brain.Reply r = Brain.handle(command);
         // Çevirmen modelinde söylenen her şey çevrilir; yalnızca model değiştirme ve durdurma komutları çalışır
         if (persona == Persona.TRANSLATOR && r.type != Brain.Type.PERSONA && r.type != Brain.Type.STOP
-                && r.type != Brain.Type.REPEAT && r.type != Brain.Type.TALK) {
+                && r.type != Brain.Type.REPEAT && r.type != Brain.Type.TALK && r.type != Brain.Type.TRANSLATE) {
             if (prefs.getString("key", "").isEmpty()) answer("Çeviri için Ayarlar'dan API anahtarınızı girin.");
             else ask(command, null);
             return;
@@ -1293,6 +1293,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             case SCAN: scan(); break;
             case WALLPAPER: wallpaper(); break;
             case BRIEF: briefing(); break;
+            case TRANSLATE: translator(r.text); break;
             case MAIL:
                 answer(MailListener.enabled(this) ? MailListener.summary(this) : "E-posta özeti kapalı. Ayarlar'dan açabilirsiniz.");
                 break;
@@ -1328,6 +1329,17 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                             }
                         }).setNegativeButton("Vazgeç", null).show();
         }
+    }
+
+    private void translator(String language) {
+        if (!prefs.getBoolean("ceviri", true)) { answer("Çeviri modu ayarlardan kapalı."); return; }
+        if (mic.listening()) stopMic();
+        wakeMic.cancel();
+        if (tts != null) tts.stop();
+        byVoice = false;
+        if (!language.isEmpty() && Translation.index(language) < 0)
+            Toast.makeText(this, "Bu dil listede yok; ekrandan seçebilirsiniz.", Toast.LENGTH_LONG).show();
+        startActivity(new Intent(this, TranslateActivity.class).putExtra("dil", language));
     }
 
     private void reminderList() {
