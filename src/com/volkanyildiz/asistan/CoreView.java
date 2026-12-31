@@ -21,6 +21,9 @@ final class CoreView extends GLSurfaceView implements GLSurfaceView.Renderer {
     private volatile boolean moving = true;
     private int program, position, uRes, uTime, uLevel, uSpeed, uColor, width, height;
     private float smooth, time;
+    private volatile float tiltX, tiltY, dragX, dragY;
+    private volatile boolean held;
+    private int uLook;
     private long last;
     private final FloatBuffer quad;
 
@@ -50,6 +53,20 @@ final class CoreView extends GLSurfaceView implements GLSurfaceView.Renderer {
             setRenderMode(animate ? RENDERMODE_CONTINUOUSLY : RENDERMODE_WHEN_DIRTY);
         }
         if (!animate) requestRender();
+    }
+
+    void tilt(float x, float y) {
+        tiltX = x;
+        tiltY = y;
+        if (!moving) requestRender();
+    }
+
+    /** Parmakla sürükleme: açı farkı (radyan). Bırakınca yavaşça eski yerine döner. */
+    void drag(float dx, float dy, boolean down) {
+        held = down;
+        dragX += dx;
+        dragY = Math.max(-1f, Math.min(1f, dragY + dy));
+        if (!moving) requestRender();
     }
 
     private static int compile(int type, String source) {
@@ -88,6 +105,7 @@ final class CoreView extends GLSurfaceView implements GLSurfaceView.Renderer {
             uLevel = GLES20.glGetUniformLocation(program, "uLevel");
             uSpeed = GLES20.glGetUniformLocation(program, "uSpeed");
             uColor = GLES20.glGetUniformLocation(program, "uColor");
+            uLook = GLES20.glGetUniformLocation(program, "uLook");
             failed = false;
         } catch (Exception e) {
             Log.w("CoreView", e);
@@ -108,6 +126,11 @@ final class CoreView extends GLSurfaceView implements GLSurfaceView.Renderer {
         last = now;
         if (moving) time = (time + dt * (1 + (speed - 1) * .5f)) % 600;
         smooth += (loud - smooth) * Math.min(1, dt * 10);
+        if (!held) {
+            float back = (float) Math.exp(-dt * .8);
+            dragX *= back;
+            dragY *= back;
+        }
         int color = rgb;
         GLES20.glUseProgram(program);
         GLES20.glUniform2f(uRes, width, height);
@@ -116,6 +139,7 @@ final class CoreView extends GLSurfaceView implements GLSurfaceView.Renderer {
         // Hızlanma saate eklenir; çarpan sabit kalır ki halkalar sıçramasın
         GLES20.glUniform1f(uSpeed, 1);
         GLES20.glUniform3f(uColor, ((color >> 16) & 255) / 255f, ((color >> 8) & 255) / 255f, (color & 255) / 255f);
+        GLES20.glUniform2f(uLook, -dragX - tiltX * .45f, -dragY + tiltY * .35f);
         GLES20.glEnableVertexAttribArray(position);
         GLES20.glVertexAttribPointer(position, 2, GLES20.GL_FLOAT, false, 0, quad);
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);

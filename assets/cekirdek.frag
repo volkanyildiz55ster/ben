@@ -10,6 +10,7 @@ uniform float uTime;
 uniform float uLevel;
 uniform float uSpeed;
 uniform vec3 uColor;
+uniform vec2 uLook;
 
 float hash(vec3 p) {
     p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
@@ -71,11 +72,30 @@ void main() {
     vec3 ro = vec3(0.0, 0.0, 4.2);
     vec3 rd = normalize(vec3(uv * 1.3, 0.0) - ro);
     float d2 = length(uv);
+    /* kamera çekirdeğin etrafında döner: eğim ve sürükleme */
+    mat2 pitch = rot(uLook.y), yaw = rot(uLook.x);
+    ro.yz *= pitch; rd.yz *= pitch;
+    ro.xz *= yaw; rd.xz *= yaw;
 
     vec3 col = vec3(0.016, 0.019, 0.030) * (1.4 - 0.25 * d2);
     col += uColor * (0.20 * exp(-d2 * 2.1) + 0.035 * exp(-d2 * 0.7)) * (1.0 + 0.8 * uLevel);
     /* yatay mercek parlaması */
     col += mix(uColor, vec3(1.0), 0.3) * 0.10 * exp(-abs(uv.y) * 34.0) * exp(-abs(uv.x) * 1.6);
+
+    /* holografik zemin: perspektif ızgara ve yayılan halkalar */
+    if (rd.y < -0.02) {
+        float tf = (-1.55 - ro.y) / rd.y;
+        if (tf > 0.0) {
+            vec3 f = ro + rd * tf;
+            float dist = length(f.xz);
+            vec2 cell = abs(fract(f.xz * 2.2) - 0.5);
+            float grid = smoothstep(0.44, 0.5, max(cell.x, cell.y));
+            float ph = fract(dist * 0.75 - uTime * 0.45 * uSpeed);
+            float wave = pow(ph, 10.0) * (1.0 - smoothstep(0.9, 1.0, ph)) * 2.0;
+            float circle = 1.0 - smoothstep(0.012, 0.05, abs(dist - 1.45));
+            col += uColor * (grid * 0.16 + wave * 0.45 * (1.0 + uLevel) + circle * 0.7 + 0.10 * exp(-dist)) * exp(-dist * 0.55);
+        }
+    }
 
     float b = dot(ro, rd), disc = b * b - dot(ro, ro) + 1.35 * 1.35;
     float tHit = 100.0;
@@ -129,6 +149,20 @@ void main() {
         float out2 = max(closest - coreRadius(), 0.0);
         float flare = noise(vec3(atan(uv.y, uv.x) * 5.0, uTime * 1.4 * uSpeed, 0.0));
         if (out2 > 0.0) col += uColor * (exp(-out2 * 11.0) * 0.9 + exp(-out2 * 4.0) * 0.22 * flare) * (1.0 + uLevel);
+    }
+    /* çekirdeğin çevresinde 3B dolanan ışık tanecikleri, kuyruklarıyla */
+    for (int i = 0; i < 9; i++) {
+        float fi = float(i);
+        for (int k = 0; k < 3; k++) {
+            float a = uTime * uSpeed * (0.55 + 0.09 * fi) + fi * 2.4 - float(k) * 0.07;
+            vec3 q = vec3(cos(a), sin(a * 0.7 + fi) * 0.45, sin(a)) * (1.32 + 0.05 * fi);
+            q.xy *= rot(fi * 0.7);
+            float along = dot(q - ro, rd);
+            if (along < tHit) {
+                vec3 away = ro + rd * along - q;
+                col += mix(uColor, vec3(1.0), 0.45) * exp(-dot(away, away) * 1500.0) * (1.0 - 0.33 * float(k));
+            }
+        }
     }
     /* havada asılı toz */
     for (int i = 0; i < 2; i++) {

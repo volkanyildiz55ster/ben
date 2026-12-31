@@ -71,6 +71,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private boolean share;
     private static boolean stale;
     private CoreView core3d;
+    private Tilt parallax;
+    private float touchX, touchY, moved;
     private static final int PHONE = 9;
     private final Mic wakeMic = new Mic();
     private final Handler handler = new Handler();
@@ -132,6 +134,21 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         });
         robot.setOnTouchListener(new View.OnTouchListener() {
             public boolean onTouch(View v, MotionEvent e) {
+                // Sürükleyince çekirdek döner; dokunma (sürüklemeden) mikrofonu açar
+                int action = e.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) { touchX = e.getX(); touchY = e.getY(); moved = 0; }
+                else if (core3d != null) {
+                    float dx = e.getX() - touchX, dy = e.getY() - touchY;
+                    touchX = e.getX();
+                    touchY = e.getY();
+                    if (action == MotionEvent.ACTION_MOVE) {
+                        moved += Math.abs(dx) + Math.abs(dy);
+                        core3d.drag(dx / v.getWidth() * 3, dy / v.getWidth() * 3, true);
+                    } else {
+                        core3d.drag(0, 0, false);
+                        if (moved > dp(12)) { v.setPressed(false); return true; }
+                    }
+                }
                 if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
                     int[] a = new int[2], b = new int[2];
                     v.getLocationInWindow(a);
@@ -181,7 +198,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             final int kind = order[i];
             TileView tile = new TileView(this, kind, theme);
             tile.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) { tile(kind); }
+                public void onClick(View v) {
+                    if (prefs.getBoolean("fx", true)) v.animate().rotationXBy(360).setStartDelay(0).setDuration(450);
+                    tile(kind);
+                }
             });
             tile.setOnTouchListener(new View.OnTouchListener() {
                 public boolean onTouch(View v, MotionEvent e) {
@@ -204,6 +224,42 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         strip.setHorizontalScrollBarEnabled(false);
         strip.addView(tiles);
         root.addView(strip);
+        // Simge şeridi kavisli görünür: kenardakiler içe döner
+        final HorizontalScrollView curved = strip;
+        final LinearLayout icons = tiles;
+        final Runnable curve = new Runnable() {
+            public void run() {
+                if (curved.getWidth() == 0) return;
+                float middle = curved.getScrollX() + curved.getWidth() / 2f;
+                for (int i = 0; i < icons.getChildCount(); i++) {
+                    View t = icons.getChildAt(i);
+                    float off = Math.max(-1, Math.min(1, (t.getLeft() + t.getWidth() / 2f - middle) / (curved.getWidth() / 2f)));
+                    t.setRotationY(-42 * off);
+                }
+            }
+        };
+        strip.setOnScrollChangeListener(new View.OnScrollChangeListener() {
+            public void onScrollChange(View v, int x, int y, int oldX, int oldY) { curve.run(); }
+        });
+        strip.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            public void onLayoutChange(View v, int a, int b, int c, int d, int e, int f, int g, int h) { curve.run(); }
+        });
+        // Başlık ve sohbet açılışta 3 boyutlu olarak yerine döner; telefon eğilince de hafifçe döner
+        if (state == null && prefs.getBoolean("fx", true)) {
+            header.setRotationX(-90);
+            header.animate().rotationX(0).setStartDelay(150).setDuration(700);
+            chat.setRotationX(55);
+            chat.setAlpha(0);
+            chat.animate().rotationX(0).alpha(1).setStartDelay(350).setDuration(700);
+        }
+        final View heading = header;
+        parallax = new Tilt(this, new Tilt.Listener() {
+            public void tilt(float x, float y) {
+                core3d.tilt(x, y);
+                heading.setRotationY(x * 14);
+                chat.setRotationY(x * 6);
+            }
+        });
 
         FrameLayout frame = new FrameLayout(this);
         frame.setBackgroundColor(0xFF020A14);
@@ -260,6 +316,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         hud.hologram = prefs.getBoolean("hologram", true);
         core3d.setVisibility(hud.hologram ? View.VISIBLE : View.GONE);
         chat.animated = fx;
+        if (fx) parallax.start(); else parallax.stop();
         hud.invalidate();
     }
 
@@ -268,6 +325,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if (mic.listening()) stopMic();
         handler.removeCallbacks(wakeTick);
         wakeMic.cancel();
+        parallax.stop();
         core3d.onPause();
         super.onPause();
     }
