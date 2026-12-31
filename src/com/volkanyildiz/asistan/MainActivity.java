@@ -698,6 +698,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private static final int NOTIFY = 61;
 
     @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        if (request == BRIEF_CALENDAR) {
+            brief(); // izin verilmese de özetin kalanı okunur
+            return;
+        }
         if (request == NOTIFY) {
             if (results.length > 0 && results[0] != PackageManager.PERMISSION_GRANTED)
                 answer("Bildirim izni verilmedi; hatırlatma zamanı geldiğinde bildirim göremezsiniz.");
@@ -883,13 +887,25 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         stale = true;
     }
 
+    private static final int BRIEF_CALENDAR = 62;
+
     private void briefing() {
+        // Takvim izni yalnızca özet istendiğinde sorulur
+        if (Summary.calendar(this) && !Summary.canReadCalendar(this)) {
+            requestPermissions(new String[]{Manifest.permission.READ_CALENDAR}, BRIEF_CALENDAR);
+            return;
+        }
+        brief();
+    }
+
+    private void brief() {
         StringBuilder s = new StringBuilder("Günaydın! Bugün " + new SimpleDateFormat("d MMMM EEEE", TR).format(new Date())
                 + ", saat " + new SimpleDateFormat("HH:mm", TR).format(new Date()) + ". ");
         BatteryManager bm = (BatteryManager) getSystemService(BATTERY_SERVICE);
         s.append("Pil yüzde ").append(bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)).append(". ");
         String notes = Notes.enabled(this) ? Notes.text(this, Notes.NOTES) : "";
         if (!notes.isEmpty()) s.append("Notlarınız:\n").append(notes);
+        s.append(Summary.extras(this));
         final String start = s.toString();
         if (!prefs.contains("lat")) { answer(start + "Hava durumunu eklemek için Hava bölümünü bir kez açın."); return; }
         busy = true;
@@ -1277,6 +1293,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             case SCAN: scan(); break;
             case WALLPAPER: wallpaper(); break;
             case BRIEF: briefing(); break;
+            case MAIL:
+                answer(MailListener.enabled(this) ? MailListener.summary(this) : "E-posta özeti kapalı. Ayarlar'dan açabilirsiniz.");
+                break;
             case HISTORY: startActivity(new Intent(this, HistoryActivity.class)); break;
             case AGENDA: case CALL_CONTACT: case MESSAGE: withPermission(command, r); break;
             case ADD_EVENT: addEvent(r); break;

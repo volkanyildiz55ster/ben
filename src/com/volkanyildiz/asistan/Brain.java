@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 public final class Brain {
     public enum Type { SAY, TIME, DATE, YOUTUBE, MAPS, SEARCH, ALARM, TIMER, TORCH_ON, TORCH_OFF, DIAL, CAMERA, BATTERY,
         NOTE_ADD, NOTE_LIST, NOTE_CLEAR, NOTE_OPEN, TODO_ADD, TODO_LIST, SIM, UPDATE, APP, AI, LOCATION, WEATHER, THEME, VOLUME, RATE, STOP, REPEAT,
-        MEDIA, BRIEF, REMIND, REMIND_LIST, AGENDA, ADD_EVENT, CALL_CONTACT, MESSAGE, HISTORY,
+        MEDIA, BRIEF, REMIND, REMIND_LIST, MAIL, AGENDA, ADD_EVENT, CALL_CONTACT, MESSAGE, HISTORY,
         MONEY, PRAYER, NEWS, SHOP_ADD, SHOP_LIST, SHOP_CLEAR, TALK, RECORD, SCAN, WALLPAPER, PERSONA, SMALLTALK }
 
     public static final class Reply {
@@ -90,6 +90,8 @@ public final class Brain {
         if (has(c, "hatırlat") || has(c, "uyar(?=\\s|$)") && c.matches(".*(\\d|sonra|yarın|her ).*")
                 || c.matches("her (gün|sabah|akşam|gece|hafta içi|hafta sonu|pazartesi|salı|çarşamba|perşembe|cuma|cumartesi|pazar) .*(\\d['’]?(da|de|ta|te)|saat \\d).*"))
             return act(Type.REMIND, input.trim());
+        if (c.matches("(okunmamış )?(maillerim|mailler|e-? ?postalarım|e-? ?postalar)(ı|i)?( neler)?( oku| özetle| göster)?|mail(leri|lerimi)? özetle"))
+            return act(Type.MAIL, "");
         if (has(c, "kurucu|seni kim|yapımcı")) return say("Kurucum Volkan Yıldız.");
         Matcher item = Pattern.compile("^(?:alışveriş )?listesine (.+?) ekle$|^(?:alışveriş )?listeye (.+?) ekle$|^(.+?)(?:['’]?y?[ıiuü])? (?:alışveriş )?(?:listeye|listesine) ekle$").matcher(c);
         if (item.find()) return act(Type.SHOP_ADD, item.group(1) != null ? item.group(1) : item.group(2) != null ? item.group(2) : item.group(3));

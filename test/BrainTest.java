@@ -26,6 +26,9 @@ public class BrainTest {
         eq("7 bölü 0", Brain.Type.SAY, "Sıfıra bölünemez.");
         eq("not al süt al", Brain.Type.NOTE_ADD, "süt al");
         eq("notlarım", Brain.Type.NOTE_LIST, null);
+        eq("maillerim", Brain.Type.MAIL, null);
+        eq("e-postalarımı oku", Brain.Type.MAIL, null);
+        eq("okunmamış mailler", Brain.Type.MAIL, null);
         eq("Her pazartesi 8'de spor", Brain.Type.REMIND, "Her pazartesi 8'de spor");
         eq("Yarın 9'da beni uyar", Brain.Type.REMIND, "Yarın 9'da beni uyar");
         eq("20 dakika sonra fırını hatırlat", Brain.Type.REMIND, "20 dakika sonra fırını hatırlat");

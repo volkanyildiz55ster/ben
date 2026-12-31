@@ -185,6 +185,8 @@ public class SettingsActivity extends Activity {
         section("Veriler");
         check("Sohbet geçmişini sakla", "gecmis", true, null);
         check("Notlar ve yapılacaklar", "notlar", true, null);
+        check("Takvimi günlük özete ekle", "ozetTakvim", true, null);
+        mail();
         check("Hatırlatıcılar", "hatirlat", true, null);
         check("Hatırlatmayı sesli oku", "hatirlatSes", true, null);
         button(section, "Hatırlatıcıları listele", new View.OnClickListener() {
@@ -371,6 +373,33 @@ public class SettingsActivity extends Activity {
         }
         c.setOnCheckedChangeListener(l);
         section.addView(c);
+    }
+
+    /** E-posta özeti kapalı başlar; açılırken bildirim erişiminin ne gösterdiği anlatılır. */
+    private void mail() {
+        final CheckBox box = new CheckBox(this);
+        box.setText("Gmail özeti (bildirimlerden gönderen ve konu)");
+        box.setTextColor(theme.text);
+        box.setChecked(MailListener.enabled(this));
+        box.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            public void onCheckedChanged(CompoundButton b, boolean on) {
+                prefs.edit().putBoolean("eposta", on).apply();
+                if (!on || MailListener.allowed(SettingsActivity.this)) return;
+                new AlertDialog.Builder(SettingsActivity.this).setTitle("Bildirim erişimi")
+                        .setMessage("Bu izin teknik olarak telefondaki tüm bildirimleri gösterir. Yıldız Asistan yalnızca Gmail bildirimlerinin "
+                                + "gönderen ve konusunu, siz özet istediğinizde okur; saklamaz ve göndermez. Açılan listede Yıldız Asistan'ı açın.\n\n"
+                                + "Android \"kısıtlanmış ayar\" derse: Ayarlar > Uygulamalar > Yıldız Asistan > sağ üstteki menü > Kısıtlanmış ayarlara izin ver.")
+                        .setPositiveButton("Ayarı aç", new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface d, int w) {
+                                try { startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")); }
+                                catch (Exception e) { toast("Ayar açılamadı."); }
+                            }
+                        }).setNegativeButton("Vazgeç", new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface d, int w) { box.setChecked(false); }
+                        }).show();
+            }
+        });
+        section.addView(box);
     }
 
     private void confirm(String message, final Runnable yes) {

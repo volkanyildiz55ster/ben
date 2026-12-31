@@ -40,8 +40,10 @@ public class Morning extends BroadcastReceiver {
             public void run() {
                 try {
                     String weather = WidgetProvider.refresh(context);
+                    // Telefon yeni uyandıysa bildirim dinleyicisinin bağlanması için kısa süre tanınır
+                    if (MailListener.enabled(context)) try { Thread.sleep(1500); } catch (InterruptedException e) { /* beklemeden devam */ }
                     String notes = Notes.enabled(context) ? Notes.text(context, Notes.NOTES) : "";
-                    show(context, "morning", "Günlük özet", 1, "Günaydın!", (weather.isEmpty() ? "Güne hazır mısınız?" : weather) + (notes.isEmpty() ? "" : "\nNotlar:\n" + notes));
+                    show(context, "morning", "Günlük özet", 1, "Günaydın!", (weather.isEmpty() ? "Güne hazır mısınız?" : weather) + (notes.isEmpty() ? "" : "\nNotlar:\n" + notes) + Summary.extras(context));
                 } finally { pending.finish(); }
             }
         }).start();
