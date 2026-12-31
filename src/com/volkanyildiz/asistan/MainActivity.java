@@ -544,15 +544,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
 
     private void themes() {
-        String[] names = new String[Theme.ALL.length];
-        for (int i = 0; i < names.length; i++) names[i] = Theme.ALL[i].name;
-        new AlertDialog.Builder(this).setTitle("Tema").setSingleChoiceItems(names, prefs.getInt("theme", 0),
-                new DialogInterface.OnClickListener() {
-                    public void onClick(DialogInterface d, int w) {
-                        d.dismiss();
-                        setThemeIndex(w);
-                    }
-                }).show();
+        startActivity(new Intent(this, ThemeActivity.class));
     }
 
     private void setThemeIndex(int i) {
