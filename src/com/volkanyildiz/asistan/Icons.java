@@ -17,7 +17,7 @@ final class Icons {
 
     private static final int[] TINT = {0xFF3DA9FF, 0xFFFF5A52, 0xFF35D07F, 0xFF8E6BFF, 0xFFFF9F2E,
             0xFF23C7D9, 0xFFFF5FA8, 0xFFFFC53D, 0xFF8FA3BF, 0xFF5C7CFA,
-            0xFFF2B632, 0xFF2FBF8F, 0xFFE8556D, 0xFF7BC043, 0xFF4FB6FF, 0xFFFF6B4A, 0xFFB08CFF, 0xFF22B8CF};
+            0xFFF2B632, 0xFF2FBF8F, 0xFFE8556D, 0xFF7BC043, 0xFF4FB6FF, 0xFFFF6B4A, 0xFFB08CFF, 0xFF22B8CF, 0xFF7C5CFF};
 
     static int tint(int kind) { return TINT[kind]; }
 
@@ -49,6 +49,7 @@ final class Icons {
             case TileView.RECORD: recorder(x, cy, r, t); break;
             case TileView.SCAN: document(x, cy, r, t); break;
             case TileView.WALL: phone(x, cy, r, t); break;
+            case TileView.MODELS: people(x, cy, r, t); break;
             default: gear(x, y, r, t);
         }
     }
@@ -413,6 +414,20 @@ final class Icons {
         c.drawOval(box, p);
         p.setStyle(Paint.Style.FILL);
         ball(x, y, r * .18f, 0xFFFFFFFF, 0xFF4FE3FF, 0xFF0A6E88);
+    }
+
+    private void people(float x, float y, float r, float t) {
+        int[][] shade = {{0xFFFFD0A0, 0xFFFF9F2E, 0xFF9A5200}, {0xFFB8FFD0, 0xFF35D07F, 0xFF0E6A38}, {0xFFE8D0FF, 0xFFA66BFF, 0xFF44208A}};
+        // Üç modelin başı dönerek öne gelir; öndeki en son çizilir
+        for (int layer = 0; layer < 2; layer++)
+            for (int i = 0; i < 3; i++) {
+                double a = t * 1.1 + i * Math.PI * 2 / 3;
+                float depth = (float) Math.sin(a);
+                if ((depth >= 0) != (layer == 1)) continue;
+                float size = r * (.42f + .12f * depth), px = x + (float) Math.cos(a) * r * .65f, py = y + depth * r * .2f;
+                card(px - size, py + size * .5f, px + size, py + size * 1.7f, size * .7f, shade[i][1], shade[i][2]);
+                ball(px, py - size * .2f, size * .7f, shade[i][0], shade[i][1], shade[i][2]);
+            }
     }
 
     private void ball(float x, float y, float r, int light, int mid, int dark) {

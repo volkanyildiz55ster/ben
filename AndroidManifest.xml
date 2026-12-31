@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.volkanyildiz.asistan" android:versionCode="23" android:versionName="23.0">
+    package="com.volkanyildiz.asistan" android:versionCode="24" android:versionName="24.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -40,6 +40,7 @@
         <activity android:name=".SettingsActivity" android:exported="false" />
         <activity android:name=".ThemeActivity" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar" />
         <activity android:name=".HistoryActivity" android:exported="false" />
+        <activity android:name=".PersonaActivity" android:exported="false" />
         <activity android:name=".ShoppingActivity" android:exported="false" />
         <activity android:name=".RecordActivity" android:exported="false" android:screenOrientation="portrait" />
         <service android:name=".LiveWallpaper" android:exported="true" android:label="Yıldız Çekirdek"

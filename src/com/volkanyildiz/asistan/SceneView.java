@@ -23,6 +23,8 @@ public class SceneView extends View {
     private final HudArt art = new HudArt();
     /** Bilim kurgu gösterge katmanı. */
     public boolean scifi = true;
+    /** Seçili asistan modelinin adı; varsayılan modelde boş. */
+    String persona = "";
     /** Arkadaki 3B çekirdek; yoksa veya çalışmazsa 2B çizilir. */
     CoreView core3d;
     /** Mikrofon ses seviyesi 0..1; -1 ise yapay dalga. */
@@ -236,7 +238,8 @@ public class SceneView extends View {
         place = place.split(",")[0].trim().toUpperCase(new Locale("tr", "TR"));
         if (place.length() > 14) place = place.substring(0, 13) + "…";
         art.draw(c, w, h, t, rgb, Math.min(1, loud), new String[]{clock.format(new Date()),
-                "%" + bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY), names[state], place.isEmpty() ? "—" : place});
+                "%" + bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY),
+                state == IDLE && !persona.isEmpty() ? persona : names[state], place.isEmpty() ? "—" : place});
         if (animated) postInvalidateDelayed(32);
     }
 

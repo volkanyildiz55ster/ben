@@ -50,6 +50,14 @@ public class InfoTest {
         cmd("belge tara", "SCAN", null);
         cmd("canlı duvar kağıdı", "WALLPAPER", null);
         cmd("şarkıyı geç", "MEDIA", null);
+        cmd("öğretmen modu", "PERSONA", null);
+        cmd("modeller", "PERSONA", null);
+        cmd("çevirmen moduna geç", "PERSONA", null);
+        eq(Brain.handle("şef modu").hour, Persona.CHEF);
+        eq(Persona.ingredients("Malzemeler:\n- 2 yumurta\n• tuz\n3. süt\n\n200 g un"), "[2 yumurta, tuz, süt, 200 g un]");
+        eq(Persona.role(Persona.TRANSLATOR, "Almanca").contains("Almanca"), true);
+        for (Persona p : Persona.ALL) for (String[] a : p.actions)
+            eq(a[1].matches("(ask|fill|cmd):.+|lang:.+\\|[a-z]{2}|shop"), true);
         System.out.println("bilgi testleri geçti");
     }
 }

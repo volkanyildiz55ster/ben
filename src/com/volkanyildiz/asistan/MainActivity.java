@@ -78,6 +78,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private boolean talking, copyNext;
     private View talkBar;
     private View[] talkHidden;
+    private int persona = -1;
+    private boolean plainNext, listNext;
+    private LinearLayout chips;
+    private TextView founder;
     private final Mic wakeMic = new Mic();
     private final Handler handler = new Handler();
     private boolean listenRequested;
@@ -127,7 +131,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         });
         header.addView(gear, new FrameLayout.LayoutParams(-2, -2, Gravity.RIGHT));
         root.addView(header);
-        root.addView(label("Kurucu: Volkan Yıldız", 15, Color.LTGRAY));
+        founder = label("Kurucu: Volkan Yıldız", 15, Color.LTGRAY);
+        root.addView(founder);
 
         chat = new ChatView(this, theme);
         chat.animated = prefs.getBoolean("fx", true);
@@ -185,6 +190,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 return true;
             }
         });
+        chips = new LinearLayout(this);
+        chips.setPadding(dp(8), dp(4), dp(8), 0);
+        HorizontalScrollView chipStrip = new HorizontalScrollView(this);
+        chipStrip.setHorizontalScrollBarEnabled(false);
+        chipStrip.addView(chips);
+        root.addView(chipStrip);
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(10), dp(6), dp(8), dp(6));
@@ -197,7 +208,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         root.addView(row);
 
         LinearLayout tiles = new LinearLayout(this);
-        int[] order = {TileView.CAMERA, TileView.TALK, 0, TileView.MONEY, TileView.PRAYER, TileView.NEWS, TileView.SHOP,
+        int[] order = {TileView.CAMERA, TileView.MODELS, TileView.TALK, 0, TileView.MONEY, TileView.PRAYER, TileView.NEWS, TileView.SHOP,
                 TileView.RECORD, TileView.SCAN, 1, 2, 4, 5, TileView.WALL, 6, 7, 8};
         for (int i = 0; i < order.length; i++) {
             final int kind = order[i];
@@ -235,7 +246,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         finish.setVisibility(View.GONE);
         root.addView(finish);
         talkBar = finish;
-        talkHidden = new View[]{row, strip};
+        talkHidden = new View[]{row, strip, chipStrip};
         // Simge şeridi kavisli görünür: kenardakiler içe döner
         final HorizontalScrollView curved = strip;
         final LinearLayout icons = tiles;
@@ -327,6 +338,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if (stale || Theme.get(prefs.getInt("theme", 0)) != theme) recreate();
         boolean fx = prefs.getBoolean("fx", true);
         resumed = true;
+        applyPersona();
         hud.animated = fx;
         hud.hologram = prefs.getBoolean("hologram", true);
         hud.scifi = prefs.getBoolean("scifi", true);
@@ -386,8 +398,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
 
     private void ask(final String question, final Uri image, final String mime) {
-        final boolean copy = copyNext;
+        final boolean toList = listNext, plain = plainNext || listNext || mime.startsWith("audio");
+        final boolean copy = copyNext || persona == Persona.WRITER && !plain;
+        final boolean translated = persona == Persona.TRANSLATOR && !plain;
+        final String role = plain ? "" : Persona.role(persona, prefs.getString("langName", "İngilizce"));
         copyNext = false;
+        plainNext = false;
+        listNext = false;
         final String key = prefs.getString("key", "");
         final String model = prefs.getString("model", Gemini.DEFAULT_MODEL);
         final ArrayList<String[]> turns = new ArrayList<String[]>(history);
@@ -398,6 +415,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             public void run() {
                 String text = null, error = null;
                 try {
+                    Gemini.role = role;
                     text = Gemini.ask(Gemini.BASE, key, model, turns,
                             image == null ? null : mime.startsWith("audio") ? bytes(image) : encode(image), mime);
                 } catch (Gemini.ApiException e) { error = e.getMessage(); }
@@ -410,10 +428,19 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         busy = false;
                         hud.setState(SceneView.IDLE);
                         if (reply == null) { answer(problem); return; }
+                        if (toList) {
+                            String shopping = prefs.getString("shopping", "");
+                            List<String> found = Persona.ingredients(reply);
+                            for (String s : found) shopping = Info.add(shopping, s);
+                            prefs.edit().putString("shopping", shopping).apply();
+                            answer(found.size() + " malzeme alışveriş listesine eklendi.");
+                            return;
+                        }
                         history.add(new String[]{"user", question});
                         history.add(new String[]{"model", reply});
                         while (history.size() > 12) history.remove(0);
-                        if (english()) say(reply); else answer(reply);
+                        if (translated) speakIn(reply, prefs.getString("langCode", "en"));
+                        else if (english()) say(reply); else answer(reply);
                         if (copy) {
                             ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
                                     .setPrimaryClip(android.content.ClipData.newPlainText("metin", reply));
@@ -545,6 +572,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             case TileView.NEWS: if (!busy) { byVoice = false; run("haberler"); } break;
             case TileView.SHOP: startActivity(new Intent(this, ShoppingActivity.class)); break;
             case TileView.TALK: talk(true); break;
+            case TileView.MODELS: models(); break;
             case TileView.RECORD: record(); break;
             case TileView.SCAN: scan(); break;
             case TileView.WALL: wallpaper(); break;
@@ -920,6 +948,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             if (busy) return;
             String q = input.getText().toString().trim();
             copyNext = data.getBooleanExtra("ocr", false);
+            plainNext = copyNext || data.getBooleanExtra("translate", false);
             if (copyNext) q = "Bu fotoğraftaki tüm yazıyı olduğu gibi çıkar. Yalnızca metni yaz, açıklama ekleme. Yazı yoksa 'Yazı bulunamadı' de.";
             if (data.getBooleanExtra("translate", false))
                 q = "Bu fotoğraftaki tüm yazıları Türkçeye çevir. Yazı yoksa bunu söyle.";
@@ -938,6 +967,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         append("Siz: " + command);
         if (english()) { runEnglish(command); return; }
         Brain.Reply r = Brain.handle(command);
+        // Çevirmen modelinde söylenen her şey çevrilir; yalnızca model değiştirme ve durdurma komutları çalışır
+        if (persona == Persona.TRANSLATOR && r.type != Brain.Type.PERSONA && r.type != Brain.Type.STOP
+                && r.type != Brain.Type.REPEAT && r.type != Brain.Type.TALK) {
+            if (prefs.getString("key", "").isEmpty()) answer("Çeviri için Ayarlar'dan API anahtarınızı girin.");
+            else ask(command, null);
+            return;
+        }
         switch (r.type) {
             case TIME: answer("Saat " + new SimpleDateFormat("HH:mm", TR).format(new Date())); break;
             case DATE: answer("Bugün " + new SimpleDateFormat("d MMMM yyyy, EEEE", TR).format(new Date())); break;
@@ -1034,6 +1070,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         }).setNegativeButton("Vazgeç", null).show();
                 break;
             case TALK: talk(true); break;
+            case PERSONA:
+                if (r.hour < 0) { models(); break; }
+                prefs.edit().putInt("persona", r.hour).apply();
+                applyPersona();
+                answer(Persona.get(r.hour).name + " modeli hazır.");
+                break;
             case RECORD: record(); break;
             case SCAN: scan(); break;
             case WALLPAPER: wallpaper(); break;
@@ -1149,9 +1191,87 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private void reply(String s, boolean inEnglish) {
         if (ttsReady) tts.setLanguage(inEnglish ? Locale.US : TR);
         if (ttsReady && !inEnglish) Voices.apply(tts, prefs);
+        if (ttsReady) voiceOfPersona();
         lastAnswer = s;
         append("Asistan: " + s);
         if (ttsReady && (talking || prefs.getBoolean("voice", true))) tts.speak(s, TextToSpeech.QUEUE_FLUSH, null, "reply");
+    }
+
+    private void voiceOfPersona() {
+        Persona m = Persona.get(persona);
+        tts.setPitch(prefs.getFloat("pitch", 1f) * m.pitch);
+        tts.setSpeechRate(prefs.getFloat("rate", 1f) * m.rate);
+    }
+
+    /** Çeviriyi hedef dilin sesiyle okur. */
+    private void speakIn(String s, String code) {
+        lastAnswer = s;
+        append("Asistan: " + s);
+        if (!ttsReady || !(talking || prefs.getBoolean("voice", true))) return;
+        if (tts.setLanguage(new Locale(code)) < 0) { append("Bu dilin sesi telefonda yüklü değil."); return; }
+        voiceOfPersona();
+        tts.speak(s, TextToSpeech.QUEUE_FLUSH, null, "reply");
+    }
+
+    private void models() { startActivity(new Intent(this, PersonaActivity.class)); }
+
+    /** Seçili modelin rengini, adını ve hızlı düğmelerini uygular. */
+    private void applyPersona() {
+        int chosen = prefs.getInt("persona", 0);
+        final Persona m = Persona.get(chosen);
+        if (persona >= 0 && persona != chosen) history.clear(); // modeller birbirinin konuşmasını sürdürmez
+        persona = chosen;
+        int color = m.color == 0 ? theme.glow : m.color;
+        hud.accent = color & 0x00FFFFFF;
+        hud.persona = chosen == 0 ? "" : m.name.toUpperCase(TR);
+        founder.setText("Kurucu: Volkan Yıldız" + (chosen == 0 ? "" : "  •  " + m.icon + " " + m.name));
+        chips.removeAllViews();
+        for (int i = 0; i < m.actions.length; i++) {
+            final String action = m.actions[i][1];
+            boolean selected = action.startsWith("lang:") && action.endsWith("|" + prefs.getString("langCode", "en"));
+            TextView chip = label(m.actions[i][0], 13, selected ? 0xFF06121C : theme.text);
+            chip.setPadding(dp(14), dp(8), dp(14), dp(8));
+            GradientDrawable shape = new GradientDrawable();
+            shape.setCornerRadius(dp(20));
+            shape.setColor(selected ? color : (color & 0x00FFFFFF) | 0x33000000);
+            shape.setStroke(dp(1), color);
+            chip.setBackground(shape);
+            chip.setClickable(true);
+            chip.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) { act(action); }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.setMargins(dp(3), 0, dp(3), 0);
+            chips.addView(chip, lp);
+        }
+        hud.invalidate();
+    }
+
+    private void act(String action) {
+        if (busy) return;
+        byVoice = false;
+        String value = action.substring(action.indexOf(':') + 1);
+        if (action.startsWith("cmd:")) run(value);
+        else if (action.startsWith("fill:")) {
+            input.setText(value);
+            input.setSelection(input.length());
+            input.requestFocus();
+            ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(input, 0);
+        } else if (action.startsWith("lang:")) {
+            String[] lang = value.split("\\|");
+            prefs.edit().putString("langName", lang[0]).putString("langCode", lang[1]).apply();
+            applyPersona();
+            append("Çeviri dili: " + lang[0]);
+        } else if (prefs.getString("key", "").isEmpty()) answer("Bu özellik için Ayarlar'dan API anahtarınızı girin.");
+        else if (action.equals("shop")) {
+            if (history.isEmpty()) { answer("Önce bir tarif isteyin."); return; }
+            append("Siz: Malzemeleri listeye ekle");
+            listNext = true;
+            ask("Az önceki tarifin malzemelerini, her satırda bir malzeme olacak şekilde yaz. Başka hiçbir şey yazma.", null);
+        } else {
+            append("Siz: " + value);
+            ask(value, null);
+        }
     }
 
     private void append(String s) {

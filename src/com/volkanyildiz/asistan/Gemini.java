@@ -16,6 +16,9 @@ public final class Gemini {
     private static final String SYSTEM = "Sen Yıldız Asistan adlı bir sesli asistansın. Kurucun Volkan Yıldız. "
             + "Kullanıcının dilinde, kısa ve net yanıt ver. Yanıtın sesli okunacağı için Markdown kullanma.";
 
+    /** Seçili asistan modelinin ek görevi. */
+    static volatile String role = "";
+
     public static final String FALLBACK_MODEL = "gemini-flash-lite-latest";
 
     public static final class ApiException extends Exception {
@@ -41,7 +44,7 @@ public final class Gemini {
             contents.put(new JSONObject().put("role", turns.get(i)[0]).put("parts", parts));
         }
         return new JSONObject().put("contents", contents).put("system_instruction",
-                new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", SYSTEM))));
+                new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", role.isEmpty() ? SYSTEM : SYSTEM + " " + role))));
     }
 
     static String parse(String json) throws Exception {
