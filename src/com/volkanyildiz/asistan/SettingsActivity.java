@@ -185,6 +185,17 @@ public class SettingsActivity extends Activity {
             public void onClick(View v) { save(); Updater.check(SettingsActivity.this, Updater.address(prefs), true); }
         });
 
+        section("Ana ekran");
+        button(section, "Varsayılan ana ekran yap", new View.OnClickListener() {
+            public void onClick(View v) { LauncherSetup.set(SettingsActivity.this, true); }
+        });
+        button(section, "Ana ekran desteğini kapat", new View.OnClickListener() {
+            public void onClick(View v) {
+                LauncherSetup.set(SettingsActivity.this, false);
+                toast("Nebula X artık ana ekran olarak önerilmez.");
+            }
+        });
+
         section("Veriler");
         check("Sohbet geçmişini sakla", "gecmis", true, null);
         check("Notlar ve yapılacaklar", "notlar", true, null);

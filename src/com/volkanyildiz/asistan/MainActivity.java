@@ -412,6 +412,19 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             }, 600);
         }
         updateWakeBar();
+        // ark ekranından gelen istek
+        final String asked = Bridge.command;
+        final boolean spoken = Bridge.voice;
+        final int asTile = Bridge.tile;
+        Bridge.command = null;
+        Bridge.tile = -1;
+        if (asked != null || asTile >= 0) handler.postDelayed(new Runnable() {
+            public void run() {
+                if (!resumed || busy) return;
+                if (asked != null) { byVoice = spoken; MainActivity.this.run(asked); }
+                else tile(asTile);
+            }
+        }, 500);
         if (listenRequested) {
             listenRequested = false;
             handler.postDelayed(new Runnable() { public void run() { if (resumed && !busy && !mic.listening()) listen(); } }, 600);
