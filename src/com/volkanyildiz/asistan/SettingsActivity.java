@@ -185,6 +185,11 @@ public class SettingsActivity extends Activity {
         section("Veriler");
         check("Sohbet geçmişini sakla", "gecmis", true, null);
         check("Notlar ve yapılacaklar", "notlar", true, null);
+        check("Hatırlatıcılar", "hatirlat", true, null);
+        check("Hatırlatmayı sesli oku", "hatirlatSes", true, null);
+        button(section, "Hatırlatıcıları listele", new View.OnClickListener() {
+            public void onClick(View v) { startActivity(new Intent(SettingsActivity.this, RemindersActivity.class)); }
+        });
         button(section, "Notlar ekranını aç", new View.OnClickListener() {
             public void onClick(View v) { startActivity(new Intent(SettingsActivity.this, NotesActivity.class)); }
         });
@@ -260,6 +265,7 @@ public class SettingsActivity extends Activity {
 
     @Override protected void onPause() {
         save();
+        Reminders.scheduleAll(this); // açma/kapama hemen uygulanır
         super.onPause();
     }
 

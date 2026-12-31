@@ -22,7 +22,7 @@ final class Db extends SQLiteOpenHelper {
     }
 
     private Db(Context c) {
-        super(c, "nebula.db", null, 2);
+        super(c, "nebula.db", null, 3);
         context = c;
         legacy = new File(c.getFilesDir(), "history.txt");
     }
@@ -30,11 +30,18 @@ final class Db extends SQLiteOpenHelper {
     @Override public void onCreate(SQLiteDatabase db) {
         // zaman: milisaniye; kucuk: Türkçe küçük harfli kopya (SQLite İ/ı harflerini eşleştiremez)
         notes(db);
+        reminders(db);
         db.execSQL("CREATE TABLE gecmis(_id INTEGER PRIMARY KEY AUTOINCREMENT, zaman INTEGER NOT NULL, metin TEXT NOT NULL, kucuk TEXT NOT NULL)");
     }
 
     @Override public void onUpgrade(SQLiteDatabase db, int from, int to) {
         if (from < 2) notes(db);
+        if (from < 3) reminders(db);
+    }
+
+    private static void reminders(SQLiteDatabase db) {
+        // gunler: haftalık tekrar maskesi, 0 ise bir kez
+        db.execSQL("CREATE TABLE hatirlaticilar(_id INTEGER PRIMARY KEY AUTOINCREMENT, metin TEXT NOT NULL, zaman INTEGER NOT NULL, gunler INTEGER NOT NULL)");
     }
 
     private static void notes(SQLiteDatabase db) {

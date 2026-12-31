@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 public final class Brain {
     public enum Type { SAY, TIME, DATE, YOUTUBE, MAPS, SEARCH, ALARM, TIMER, TORCH_ON, TORCH_OFF, DIAL, CAMERA, BATTERY,
         NOTE_ADD, NOTE_LIST, NOTE_CLEAR, NOTE_OPEN, TODO_ADD, TODO_LIST, SIM, UPDATE, APP, AI, LOCATION, WEATHER, THEME, VOLUME, RATE, STOP, REPEAT,
-        MEDIA, BRIEF, REMIND, AGENDA, ADD_EVENT, CALL_CONTACT, MESSAGE, HISTORY,
+        MEDIA, BRIEF, REMIND, REMIND_LIST, AGENDA, ADD_EVENT, CALL_CONTACT, MESSAGE, HISTORY,
         MONEY, PRAYER, NEWS, SHOP_ADD, SHOP_LIST, SHOP_CLEAR, TALK, RECORD, SCAN, WALLPAPER, PERSONA, SMALLTALK }
 
     public static final class Reply {
@@ -84,6 +84,12 @@ public final class Brain {
                 return act(Type.TODO_LIST, "");
         }
         if (c.matches("notlar(ı aç| ekranı(nı aç)?)?|not defteri(ni aç)?|yapılacaklar ekranı(nı aç)?")) return act(Type.NOTE_OPEN, "");
+        if (c.matches("(hatırlatıcılar|hatırlatmalar)(ım|ımı|ı)?( neler)?( aç| göster| listele| oku| iptal( et)?| sil)?"))
+            return act(Type.REMIND_LIST, "");
+        // Zamanı ReminderParser çözer; burada yalnızca hatırlatma isteği olduğu anlaşılır
+        if (has(c, "hatırlat") || has(c, "uyar(?=\\s|$)") && c.matches(".*(\\d|sonra|yarın|her ).*")
+                || c.matches("her (gün|sabah|akşam|gece|hafta içi|hafta sonu|pazartesi|salı|çarşamba|perşembe|cuma|cumartesi|pazar) .*(\\d['’]?(da|de|ta|te)|saat \\d).*"))
+            return act(Type.REMIND, input.trim());
         if (has(c, "kurucu|seni kim|yapımcı")) return say("Kurucum Volkan Yıldız.");
         Matcher item = Pattern.compile("^(?:alışveriş )?listesine (.+?) ekle$|^(?:alışveriş )?listeye (.+?) ekle$|^(.+?)(?:['’]?y?[ıiuü])? (?:alışveriş )?(?:listeye|listesine) ekle$").matcher(c);
         if (item.find()) return act(Type.SHOP_ADD, item.group(1) != null ? item.group(1) : item.group(2) != null ? item.group(2) : item.group(3));
@@ -113,18 +119,6 @@ public final class Brain {
         }
         if (c.matches(".*((bugün|yarın) ne var|takvimim|ajandam|takvim(i)? (göster|aç)|(bugünkü|yarınki) (programım|etkinlikler)).*|takvim|ajanda")) return num(Type.AGENDA, has(c, "yarın") ? 1 : 0);
         if (c.matches("(sohbet )?geçmiş(i|ini|imi)?( aç| göster)?|sohbet geçmişi.*")) return act(Type.HISTORY, "");
-        if (has(c, "hatırlat")) {
-            Matcher m = CLOCK.matcher(c);
-            if (m.find()) {
-                int h = Integer.parseInt(m.group(1));
-                int min = m.group(2) == null ? 0 : Integer.parseInt(m.group(2));
-                String what = (c.substring(0, m.start()) + " " + c.substring(m.end()))
-                        .replaceAll("['’][a-zçğıöşü]+|(^|\\s)(saat|hatırlat|hatırlatıcı|bana|kur)(?=\\s|$)", " ")
-                        .replaceAll("\\s+", " ").trim();
-                if (h < 24 && min < 60) return new Reply(Type.REMIND, what.isEmpty() ? "Hatırlatma" : what, h, min);
-            }
-            return say("Saati rakamla söyleyin. Örnek: saat 18:00 ilaç hatırlat");
-        }
         if (c.matches("(sus|sessiz ol|dur|konuşma)")) return act(Type.STOP, "");
         if (has(c, "neredeyim|neredeyiz|konumum(u)?(?=\\s|$)|konum(umu)? (belirle|bul|göster|paylaş|gönder|at)|konum$|bulunduğum (yer|konum)"))
             return num(Type.LOCATION, has(c, "paylaş|gönder|at$") ? 1 : 0);

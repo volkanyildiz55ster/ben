@@ -105,6 +105,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private View[] talkHidden;
     private int persona = -1;
     private boolean plainNext, listNext;
+    /** Soru sorulan hatırlatma isteği; yanıt kısa süre içinde beklenir. */
+    private String pendingReminder;
+    private long askedReminder;
     private LinearLayout chips;
     private final Mic wakeMic = new Mic();
     private final Handler handler = new Handler();
@@ -368,6 +371,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     @Override protected void onResume() {
         super.onResume();
+        Reminders.scheduleAll(this);
         handler.removeCallbacks(wakeTick);
         handler.postDelayed(wakeTick, 1500);
         if (listenRequested) {
@@ -691,7 +695,15 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         catch (Exception e) { answer("Paylaşacak bir uygulama bulunamadı."); }
     }
 
+    private static final int NOTIFY = 61;
+
     @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        if (request == NOTIFY) {
+            if (results.length > 0 && results[0] != PackageManager.PERMISSION_GRANTED)
+                answer("Bildirim izni verilmedi; hatırlatma zamanı geldiğinde bildirim göremezsiniz.");
+            else exactPermission();
+            return;
+        }
         if (request == PHONE && results.length > 0) {
             String command = pendingCommand;
             pendingCommand = null;
@@ -1152,6 +1164,14 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         append("Siz: " + command);
         overlay.wave();
         if (english()) { runEnglish(command); return; }
+        if (pendingReminder != null) {
+            String first = pendingReminder;
+            pendingReminder = null;
+            if (System.currentTimeMillis() - askedReminder < 120000 && ReminderParser.isAnswer(command)) {
+                remind(first + " " + command);
+                return;
+            }
+        }
         Brain.Reply r = Brain.handle(command);
         // Çevirmen modelinde söylenen her şey çevrilir; yalnızca model değiştirme ve durdurma komutları çalışır
         if (persona == Persona.TRANSLATOR && r.type != Brain.Type.PERSONA && r.type != Brain.Type.STOP
@@ -1260,11 +1280,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             case HISTORY: startActivity(new Intent(this, HistoryActivity.class)); break;
             case AGENDA: case CALL_CONTACT: case MESSAGE: withPermission(command, r); break;
             case ADD_EVENT: addEvent(r); break;
-            case REMIND:
-                open(new Intent(AlarmClock.ACTION_SET_ALARM).putExtra(AlarmClock.EXTRA_HOUR, r.hour)
-                        .putExtra(AlarmClock.EXTRA_MINUTES, r.minute).putExtra(AlarmClock.EXTRA_MESSAGE, r.text),
-                        "Hatırlatma alarmı kuruluyor: " + r.text);
-                break;
+            case REMIND: remind(r.text); break;
+            case REMIND_LIST: reminderList(); break;
             default: answer(r.text);
         }
     }
@@ -1292,6 +1309,93 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                             }
                         }).setNegativeButton("Vazgeç", null).show();
         }
+    }
+
+    private void reminderList() {
+        if (!Reminders.enabled(this)) { answer("Hatırlatıcılar ayarlardan kapalı."); return; }
+        StringBuilder b = new StringBuilder();
+        for (Reminders.Item i : Reminders.all(this)) b.append("• ").append(i.text).append(": ").append(ReminderParser.describe(i.when, i.days)).append('\n');
+        answer(b.length() == 0 ? "Kurulu hatırlatıcınız yok." : "Hatırlatıcılarınız:\n" + b);
+        startActivity(new Intent(this, RemindersActivity.class));
+    }
+
+    private void remind(String command) {
+        if (!Reminders.enabled(this)) { answer("Hatırlatıcılar ayarlardan kapalı."); return; }
+        ReminderParser.Result r = ReminderParser.parse(command, System.currentTimeMillis());
+        if (r == null) { remindWithAi(command); return; }
+        if (r.question != null) { question(command, r.question); return; }
+        setReminder(r);
+    }
+
+    private void question(String command, String text) {
+        pendingReminder = command;
+        askedReminder = System.currentTimeMillis();
+        answer(text);
+    }
+
+    /** Cihazda çözülemeyen tarih için yalnızca bu cümle Gemini'ye gönderilir; sonuç onaylatılır. */
+    private void remindWithAi(final String command) {
+        final String key = prefs.getString("key", "");
+        final String model = prefs.getString("model", Gemini.DEFAULT_MODEL);
+        if (key.isEmpty()) { answer("Bu tarihi anlayamadım. Örnek: yarın saat 9'da hatırlat."); return; }
+        if (busy) return;
+        busy = true;
+        hud.setState(FxState.THINKING);
+        new Thread(new Runnable() {
+            public void run() {
+                ReminderParser.Result found = null;
+                String error = null;
+                try {
+                    Gemini.role = "";
+                    Gemini.chatty = false;
+                    Gemini.spoken = false;
+                    ArrayList<String[]> turns = new ArrayList<String[]>();
+                    turns.add(new String[]{"user", ReminderParser.prompt(command, System.currentTimeMillis())});
+                    found = ReminderParser.fromAi(Gemini.ask(Gemini.BASE, key, model, turns, null), System.currentTimeMillis());
+                } catch (Gemini.ApiException e) { error = e.getMessage(); }
+                catch (Exception e) { error = Gemini.explain(e, key); }
+                final ReminderParser.Result r = found;
+                final String problem = error;
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        if (isDestroyed()) return;
+                        busy = false;
+                        hud.setState(FxState.IDLE);
+                        if (r == null) answer(problem);
+                        else if (r.question != null) question(command, r.question);
+                        else {
+                            String what = r.text + ": " + ReminderParser.describe(r.when, r.days);
+                            answer(what + ". Kurayım mı?");
+                            new AlertDialog.Builder(MainActivity.this).setMessage(what)
+                                    .setPositiveButton("Kur", new DialogInterface.OnClickListener() {
+                                        public void onClick(DialogInterface d, int w) { setReminder(r); }
+                                    }).setNegativeButton("Vazgeç", null).show();
+                        }
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private void setReminder(ReminderParser.Result r) {
+        Reminders.add(this, r.text, r.when, r.days);
+        answer("Tamam. " + ReminderParser.describe(r.when, r.days) + " için hatırlatıcı kurdum: " + r.text);
+        // İzinler yalnızca ilk hatırlatıcı kurulurken istenir
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, NOTIFY);
+        else exactPermission();
+    }
+
+    private void exactPermission() {
+        if (Reminders.exact(this)) return;
+        new AlertDialog.Builder(this).setTitle("Tam saat izni")
+                .setMessage("Hatırlatmanın tam saatinde gelmesi için \"Alarmlar ve hatırlatıcılar\" iznini açın. İzin vermezseniz birkaç dakika gecikebilir.")
+                .setPositiveButton("Ayarı aç", new DialogInterface.OnClickListener() {
+                    public void onClick(DialogInterface d, int w) {
+                        try { startActivity(RemindersActivity.exactSettings(MainActivity.this)); }
+                        catch (Exception e) { answer("Ayar açılamadı."); }
+                    }
+                }).setNegativeButton("Şimdi değil", null).show();
     }
 
     private Intent web(String url) { return new Intent(Intent.ACTION_VIEW, Uri.parse(url)); }

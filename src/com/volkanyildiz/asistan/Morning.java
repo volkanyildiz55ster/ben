@@ -32,6 +32,7 @@ public class Morning extends BroadcastReceiver {
 
     @Override public void onReceive(final Context context, Intent intent) {
         schedule(context);
+        if (!SHOW.equals(intent.getAction())) Reminders.scheduleAll(context);
         if (!SHOW.equals(intent.getAction())) context.sendBroadcast(new Intent(context, Prayer.class).setAction(Prayer.REFRESH));
         if (!SHOW.equals(intent.getAction())) return;
         final PendingResult pending = goAsync();
@@ -47,13 +48,17 @@ public class Morning extends BroadcastReceiver {
     }
 
     static void show(Context c, String id, String name, int number, String title, String text) {
+        show(c, id, name, number, title, text, 3);
+    }
+
+    static void show(Context c, String id, String name, int number, String title, String text, int importance) {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         Notification.Builder b = new Notification.Builder(c);
         if (Build.VERSION.SDK_INT >= 26) {
             // NotificationChannel derleme kitaplığında yok, bu yüzden yansıma kullanılır
             try {
                 Class<?> type = Class.forName("android.app.NotificationChannel");
-                Object channel = type.getConstructor(String.class, CharSequence.class, int.class).newInstance(id, name, 3);
+                Object channel = type.getConstructor(String.class, CharSequence.class, int.class).newInstance(id, name, importance);
                 NotificationManager.class.getMethod("createNotificationChannel", type).invoke(nm, channel);
                 Notification.Builder.class.getMethod("setChannelId", String.class).invoke(b, id);
             } catch (Exception e) { return; }

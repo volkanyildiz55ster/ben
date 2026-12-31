@@ -26,6 +26,10 @@ public class BrainTest {
         eq("7 bölü 0", Brain.Type.SAY, "Sıfıra bölünemez.");
         eq("not al süt al", Brain.Type.NOTE_ADD, "süt al");
         eq("notlarım", Brain.Type.NOTE_LIST, null);
+        eq("Her pazartesi 8'de spor", Brain.Type.REMIND, "Her pazartesi 8'de spor");
+        eq("Yarın 9'da beni uyar", Brain.Type.REMIND, "Yarın 9'da beni uyar");
+        eq("20 dakika sonra fırını hatırlat", Brain.Type.REMIND, "20 dakika sonra fırını hatırlat");
+        eq("hatırlatıcılarım", Brain.Type.REMIND_LIST, null);
         eq("Not al: Süt, ekmek", Brain.Type.NOTE_ADD, "Süt, ekmek");
         eq("Listeye ekle: süt", Brain.Type.TODO_ADD, "süt");
         eq("listeye süt ekle", Brain.Type.TODO_ADD, "süt");
@@ -55,7 +59,7 @@ public class BrainTest {
         eq("temayı mavi yap", Brain.Type.THEME, null);
         eq("sesi aç", Brain.Type.VOLUME, null);
         eq("günaydın", Brain.Type.BRIEF, null);
-        eq("saat 18:00 ilaç hatırlat", Brain.Type.REMIND, "ilaç");
+        eq("saat 18:00 ilaç hatırlat", Brain.Type.REMIND, "saat 18:00 ilaç hatırlat");
         eq("sus", Brain.Type.STOP, null);
         eq("sonraki şarkı", Brain.Type.MEDIA, null);
         eq("güncelleme var mı", Brain.Type.UPDATE, null);
