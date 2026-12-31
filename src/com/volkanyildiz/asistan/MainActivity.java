@@ -193,7 +193,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         root.addView(row);
 
         LinearLayout tiles = new LinearLayout(this);
-        int[] order = {TileView.CAMERA, 0, 1, 2, 3, 4, 5, 6, 7, 8};
+        int[] order = {TileView.CAMERA, 0, 1, 2, 4, 5, 6, 7, 8};
         for (int i = 0; i < order.length; i++) {
             final int kind = order[i];
             TileView tile = new TileView(this, kind, theme);
