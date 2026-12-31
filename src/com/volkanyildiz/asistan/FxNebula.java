@@ -19,7 +19,8 @@ final class FxNebula {
         for (int i = 0; i < (FxLevel.level == 0 ? 2 : 4); i++) {
             float x = w * AT[i][0] + FxDraw.sin(t * .11f + i * 1.7f) * w * .09f;
             float y = h * AT[i][1] + FxDraw.cos(t * .08f + i * 2.3f) * h * .04f;
-            float r = w * AT[i][2] * (1 + .08f * FxDraw.sin(t * .17f + i));
+            // Yatay ekranda lekeler büyüyüp yazıları bastırmasın
+            float r = Math.min(w, h * .6f) * AT[i][2] * (1 + .08f * FxDraw.sin(t * .17f + i));
             paint.setAlpha((int) AT[i][3]);
             box.set(x - r, y - r, x + r, y + r);
             c.drawBitmap(clouds[i], null, box, paint);

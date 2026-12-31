@@ -21,6 +21,8 @@ final class GlowTabStrip extends HorizontalScrollView {
         tabs.setPadding((int) (6 * d), (int) (6 * d), (int) (6 * d), (int) (8 * d));
         tabs.setClipChildren(false);
         tabs.setClipToPadding(false);
+        tabs.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        setFillViewport(true); // geniş tablette sekmeler ortalanır
         addView(tabs);
     }
 

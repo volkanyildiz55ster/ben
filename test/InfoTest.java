@@ -15,6 +15,14 @@ public class InfoTest {
         eq(Info.rates(rates, "usd", 100).startsWith("100 dolar 4.000,00 TL"), true);
         eq(Info.rates(rates, "eur", 1).startsWith("1 euro 80,00 TL"), true);
         eq(Info.rates(rates, "gold", 1).startsWith("1 gram altın 5.144,12 TL"), true);
+        List<Info.Rate> card = Info.rateLines(Info.rates(rates, "all", 1));
+        eq(card.size(), 4);
+        eq(card.get(0).name + " " + card.get(0).total, "dolar 40.0");
+        eq(card.get(3).name + " " + card.get(3).total, "gram altın 5144.12");
+        Info.Rate many = Info.rateLines(Info.rates(rates, "usd", 1000)).get(0);
+        eq(many.total + " " + many.unit, "40000.0 40.0");
+        eq(Info.rateLines(Info.rates(rates, "eur", 2.5)).get(0).unit, 80.0);
+        eq(Info.rateLines("Bilgi alınamadı.").size(), 0);
         String[] times = Info.prayers("{\"data\":{\"timings\":{\"Fajr\":\"06:49\",\"Sunrise\":\"08:19\",\"Dhuhr\":\"13:07\",\"Asr\":\"15:29 (+03)\",\"Sunset\":\"17:46\",\"Maghrib\":\"17:46\",\"Isha\":\"19:11\"}}}");
         eq(times[3], "15:29");
         eq(Info.prayerText(times, Info.minutes("12:00"), "").endsWith("Öğle vaktine 1 saat 7 dakika var."), true);

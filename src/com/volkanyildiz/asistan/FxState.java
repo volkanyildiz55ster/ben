@@ -20,7 +20,7 @@ final class FxState {
     static boolean online, hasKey, day = true;
     /** Hava sınıfı (Weather.CLEAR...), bilinmiyorsa -1; yanında gösterilecek sıcaklık yazısı. */
     static int wx = -1;
-    static String temperature = "";
+    static int tempValue, tempBefore;
     /** Son yapay zekâ yanıtının süresi (ms) ve toplam yanıt sayısı. */
     static long lastReplyMs;
     static int replies;

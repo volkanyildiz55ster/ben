@@ -75,7 +75,7 @@ final class CrystalView extends View {
     }
 
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
-        beam = new LinearGradient(0, h * .43f, 0, h * .9f, FxDraw.BLUE, 0x66000000 | FxDraw.BLUE, Shader.TileMode.CLAMP);
+        beam = new LinearGradient(0, h * .42f, 0, h * .85f, FxDraw.BLUE, 0x66000000 | FxDraw.BLUE, Shader.TileMode.CLAMP);
     }
 
     private static void turn(float[][] in, float[][] out, float ry, float rx, float cx, float cy, float scale) {
@@ -105,7 +105,7 @@ final class CrystalView extends View {
             dragX *= back;
             dragY *= back;
         }
-        float cx = w / 2, cy = h * (h > w * .7f ? .43f : .46f), r = Math.min(w * .27f, h * (h > w * .7f ? .29f : .34f));
+        float cx = w / 2, cy = h * (h > w * .7f ? .43f : .41f), r = Math.min(w * .27f, h * (h > w * .7f ? .29f : .27f));
         float base = cy + r * 1.42f;
         cy += FxDraw.sin(t * 1.1f) * r * .045f;
         // Ses titreşimi

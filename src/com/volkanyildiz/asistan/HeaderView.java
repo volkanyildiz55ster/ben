@@ -1,5 +1,6 @@
 package com.volkanyildiz.asistan;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.*;
 import android.view.View;
@@ -11,6 +12,45 @@ final class HeaderView extends View {
     private final float d;
     private LinearGradient shade;
     private String link = "", linkLabel = "";
+
+    private int target = Integer.MIN_VALUE;
+    private String temperature = "";
+    private boolean rising;
+    private float flash;
+    private ValueAnimator counter;
+
+    /** Sıcaklık hızla sayılır; yükseldiyse yeşil, düştüyse kırmızı parlar. */
+    private void count() {
+        boolean first = target == Integer.MIN_VALUE;
+        final int from = first ? FxState.tempBefore : target;
+        target = FxState.tempValue;
+        rising = target > from;
+        if (counter != null) counter.cancel();
+        if (!getContext().getSharedPreferences("ayarlar", Context.MODE_PRIVATE).getBoolean("fx", true)) {
+            temperature = target + "°";
+            flash = 0;
+            return;
+        }
+        final int to = target;
+        counter = ValueAnimator.ofFloat(0, 2.5f);
+        counter.setDuration(2000);
+        counter.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            public void onAnimationUpdate(ValueAnimator a) {
+                float k = (Float) a.getAnimatedValue();
+                temperature = Math.round(from + (to - from) * Math.min(1, k)) + "°";
+                flash = from == to || k < 1 ? 0 : 1 - (k - 1) / 1.5f;
+                invalidate();
+            }
+        });
+        counter.start();
+    }
+
+    void stop() {
+        if (counter != null) counter.cancel();
+        counter = null;
+        flash = 0;
+        if (target != Integer.MIN_VALUE) temperature = target + "°";
+    }
 
     HeaderView(Context c) {
         super(c);
@@ -62,8 +102,10 @@ final class HeaderView extends View {
             p.setStyle(Paint.Style.FILL);
             p.setColor(0xFF000000 | FxDraw.ICE);
             p.setTextSize(Math.min(10.5f * d, w * .028f));
-            c.drawText(FxState.temperature, right, 66 * d, p);
-            WeatherChip.draw(c, p, FxState.wx, FxState.day, right - p.measureText(FxState.temperature) - 11 * d, 62 * d, 7 * d);
+            if (FxState.tempValue != target) count();
+            if (flash > 0) p.setColor(FxDraw.mix(FxDraw.ICE, rising ? 0x3DFF8A : 0xFF4D6D, flash) | 0xFF000000);
+            c.drawText(temperature, right, 66 * d, p);
+            WeatherChip.draw(c, p, FxState.wx, FxState.day, right - p.measureText(temperature) - 11 * d, 62 * d, 7 * d);
         }
         float y = 71 * d;
         FxDraw.line(c, add, x, y, w - x, y, d, FxDraw.argb(90, FxDraw.BLUE));

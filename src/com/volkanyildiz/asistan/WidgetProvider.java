@@ -27,6 +27,9 @@ public class WidgetProvider extends AppWidgetProvider {
     }
 
     static void store(Context c, Weather w) {
+        SharedPreferences old = c.getSharedPreferences("ayarlar", Context.MODE_PRIVATE);
+        int temp = (int) Math.round(w.temp), before = old.getInt("wxTemp", temp);
+        if (before != temp) old.edit().putInt("wxBefore", before).apply();
         c.getSharedPreferences("ayarlar", Context.MODE_PRIVATE).edit()
                 .putString("widget", w.place + "  " + Math.round(w.temp) + "°  " + Weather.describe(w.code))
                 .putInt("wxCode", w.code).putInt("wxTemp", (int) Math.round(w.temp)).putLong("wxTime", System.currentTimeMillis()).apply();

@@ -43,6 +43,27 @@ public final class Info {
         return s.toString();
     }
 
+    /** Döviz kartı için bir satır: adı, istenen miktarın lira karşılığı ve birim fiyatı. */
+    public static final class Rate {
+        public final String name;
+        public final double total, unit;
+        Rate(String name, double total, double unit) { this.name = name; this.total = total; this.unit = unit; }
+    }
+
+    /** rates() çıktısındaki "1.000 dolar 32,50 TL" satırlarını okur. */
+    public static java.util.List<Rate> rateLines(String text) {
+        java.util.List<Rate> out = new java.util.ArrayList<Rate>();
+        Matcher m = Pattern.compile("(?m)^([0-9.,]+) (dolar|euro|sterlin|gram altın) ([0-9.,]+) TL$").matcher(text);
+        while (m.find()) {
+            String n = m.group(1);
+            // Tam sayı miktar ayraçsız, kesirli miktar Türkçe biçimde yazılır
+            double amount = Double.parseDouble(n.replace(".", "").replace(',', '.'));
+            double total = Double.parseDouble(m.group(3).replace(".", "").replace(',', '.'));
+            if (amount > 0) out.add(new Rate(m.group(2), total, total / amount));
+        }
+        return out;
+    }
+
     /** Altı vakit, "05:12" biçiminde. */
     public static String[] prayers(String json) {
         String[] out = new String[6];

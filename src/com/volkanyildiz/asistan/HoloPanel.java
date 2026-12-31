@@ -13,6 +13,8 @@ import android.view.animation.DecelerateInterpolator;
 abstract class HoloPanel extends View {
     /** Aynı anda yalnızca bir panel büyür. */
     static HoloPanel open;
+    /** Büyüyen panelin arkasını koyulaştıran efekt. */
+    static FxScrim scrim;
     protected final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     protected final Paint add = FxDraw.additive();
     private final Path path = new Path();
@@ -62,12 +64,13 @@ abstract class HoloPanel extends View {
         rows = null;
         open = expanded ? this : null;
         ViewGroup parent = (ViewGroup) getParent();
-        float scale = expanded ? parent.getWidth() * .84f / getWidth() : 1;
+        float scale = expanded ? Math.min(parent.getWidth() * .84f / getWidth(), parent.getHeight() * .96f / getHeight()) : 1;
         float x = expanded ? parent.getWidth() / 2f - (getLeft() + getWidth() / 2f) : 0;
         float y = expanded ? parent.getHeight() / 2f - (getTop() + getHeight() / 2f) : 0;
         if (expanded) bringToFront();
         animate().scaleX(scale).scaleY(scale).translationX(x).translationY(y).rotationY(expanded ? 0 : turn)
                 .setStartDelay(0).setDuration(300).setInterpolator(new DecelerateInterpolator());
+        if (scrim != null) scrim.set(this, expanded, true);
         invalidate();
     }
 

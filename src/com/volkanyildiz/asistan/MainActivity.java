@@ -69,6 +69,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private FxCommandRing commandRow;
     private GlowTabStrip tabStrip;
     private View homeTab;
+    private RateCard rateCard;
+    private LinearLayout screenRoot, leftColumn, rightColumn;
+    private View topBar, chipBar;
     private String skinKey;
     private long weatherAsked;
     private BootView boot;
@@ -257,14 +260,28 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         root.addView(finish);
         talkBar = finish;
         talkHidden = new View[]{row, strip, chipStrip};
+        rateCard = new RateCard(this);
+        screenRoot = root;
+        topBar = top;
+        chipBar = chipStrip;
+        leftColumn = new LinearLayout(this);
+        leftColumn.setOrientation(LinearLayout.VERTICAL);
+        leftColumn.setClipChildren(false);
+        rightColumn = new LinearLayout(this);
+        rightColumn.setOrientation(LinearLayout.VERTICAL);
+        arrange(getResources().getConfiguration());
+        HoloPanel.scrim = null;
         if (state == null && prefs.getBoolean("fx", true)) {
             chat.setAlpha(0);
             chat.animate().alpha(1).setStartDelay(350).setDuration(700);
         }
         parallax = new Tilt(this, new Tilt.Listener() {
             public void tilt(float x, float y) {
-                FxState.tiltX = x;
-                FxState.tiltY = y;
+                int turn = getWindowManager().getDefaultDisplay().getRotation();
+                FxState.tiltX = turn == android.view.Surface.ROTATION_90 ? -y : turn == android.view.Surface.ROTATION_270 ? y
+                        : turn == android.view.Surface.ROTATION_180 ? -x : x;
+                FxState.tiltY = turn == android.view.Surface.ROTATION_90 ? x : turn == android.view.Surface.ROTATION_270 ? -x
+                        : turn == android.view.Surface.ROTATION_180 ? -y : y;
             }
         });
 
@@ -289,6 +306,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             frame.addView(boot);
         }
         setContentView(frame);
+        HoloPanel.scrim = new FxScrim(new View[]{space, topBar, chipBar, hud, stage.energy, chat, commandRow, tabStrip, talkBar, rateCard},
+                stage.panels, getResources().getDisplayMetrics().density);
         // Ana ekran her temada koyu: durum çubuğu simgeleri açık renk kalır
         getWindow().getDecorView().setSystemUiVisibility(0);
         getWindow().setStatusBarColor(0xFF01020A);
@@ -356,6 +375,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         clock.stop();
         handler.removeCallbacks(deviceTick);
         stage.energy.stop();
+        header.stop();
+        rateCard.stop();
+        HoloPanel.closeOpen();
+        HoloPanel.scrim.set(null, false, false);
         FxTypewriter.finish();
         if (boot != null) boot.close();
         super.onPause();
@@ -378,7 +401,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         FxState.link = link;
         boolean known = System.currentTimeMillis() - prefs.getLong("wxTime", 0) < 3 * 3600000L && prefs.contains("wxCode");
         int wx = known ? Weather.category(prefs.getInt("wxCode", 0)) : -1;
-        if (wx >= 0) FxState.temperature = prefs.getInt("wxTemp", 0) + "°";
+        if (wx >= 0) {
+            FxState.tempValue = prefs.getInt("wxTemp", 0);
+            FxState.tempBefore = prefs.getInt("wxBefore", FxState.tempValue);
+        }
         FxState.wx = wx;
         int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
         FxState.day = hour >= 7 && hour < 19;
@@ -392,6 +418,56 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             for (HoloPanel panel : stage.panels) panel.invalidate();
         }
     }
+
+    /** Dikeyde her şey alt alta; yatay ekranda solda başlık ve kristal, sağda sohbet, komut ve sekmeler. */
+    private void arrange(android.content.res.Configuration config) {
+        boolean wide = config.screenWidthDp > config.screenHeightDp;
+        screenRoot.removeAllViews();
+        leftColumn.removeAllViews();
+        rightColumn.removeAllViews();
+        screenRoot.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        LinearLayout upper = wide ? leftColumn : screenRoot, lower = wide ? rightColumn : screenRoot;
+        upper.addView(topBar, new LinearLayout.LayoutParams(-1, dp(72)));
+        upper.addView(chipBar, new LinearLayout.LayoutParams(-1, -2));
+        upper.addView(stage, new LinearLayout.LayoutParams(-1, 0, wide ? 1 : 68));
+        lower.addView(rateCard, new LinearLayout.LayoutParams(-1, dp(58)));
+        lower.addView(chat, new LinearLayout.LayoutParams(-1, 0, wide ? 1 : 24));
+        lower.addView(commandRow, new LinearLayout.LayoutParams(-1, -2));
+        lower.addView(tabStrip, new LinearLayout.LayoutParams(-1, -2));
+        lower.addView(talkBar, new LinearLayout.LayoutParams(-1, -2));
+        if (wide) {
+            screenRoot.addView(leftColumn, new LinearLayout.LayoutParams(0, -1, 55));
+            screenRoot.addView(rightColumn, new LinearLayout.LayoutParams(0, -1, 45));
+        }
+    }
+
+    @Override public void onConfigurationChanged(android.content.res.Configuration config) {
+        super.onConfigurationChanged(config);
+        if (screenRoot == null) return;
+        HoloPanel.closeOpen();
+        arrange(config);
+    }
+
+    /** Panel büyükken dışına dokunmak yalnızca paneli kapatır. */
+    @Override public boolean dispatchTouchEvent(MotionEvent e) {
+        HoloPanel panel = HoloPanel.open;
+        if (panel != null && e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            int[] at = new int[2];
+            panel.getLocationOnScreen(at);
+            float x = e.getRawX() - at[0], y = e.getRawY() - at[1];
+            if (x < 0 || y < 0 || x > panel.getWidth() * panel.getScaleX() || y > panel.getHeight() * panel.getScaleY()) {
+                HoloPanel.closeOpen();
+                swallow = true;
+            }
+        }
+        if (swallow) {
+            if (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) swallow = false;
+            return true;
+        }
+        return super.dispatchTouchEvent(e);
+    }
+
+    private boolean swallow;
 
     /** Arka plan efekti için hava bilgisi eskiyse (30 dk) kayıtlı konumdan yeniler. */
     private void refreshWeather() {
@@ -819,7 +895,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 String json;
                 try { json = Net.get(Info.RATES_URL); }
                 catch (java.io.IOException e) { json = Net.get(Info.RATES_BACKUP); }
-                return Info.rates(json, part[0], Math.max(0.01, Double.parseDouble(part[1])));
+                final String text = Info.rates(json, part[0], Math.max(0.01, Double.parseDouble(part[1])));
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        if (!isDestroyed()) rateCard.show(Info.rateLines(text), prefs, resumed && prefs.getBoolean("fx", true));
+                    }
+                });
+                return text;
             }
         });
     }
