@@ -70,6 +70,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private String lastAnswer = "";
     private boolean share;
     private static boolean stale;
+    private CoreView core3d;
     private static final int PHONE = 9;
     private final Mic wakeMic = new Mic();
     private final Handler handler = new Handler();
@@ -208,6 +209,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         frame.setBackgroundColor(0xFF020A14);
         hud = new SceneView(this);
         hud.accent = theme.glow & 0x00FFFFFF;
+        core3d = new CoreView(this);
+        hud.core3d = core3d;
+        frame.addView(core3d);
         frame.addView(hud);
         frame.addView(root);
         setContentView(frame);
@@ -240,6 +244,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     @Override protected void onResume() {
         super.onResume();
+        core3d.onResume();
         handler.removeCallbacks(wakeTick);
         handler.postDelayed(wakeTick, 1500);
         if (listenRequested) {
@@ -253,6 +258,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         resumed = true;
         hud.animated = fx;
         hud.hologram = prefs.getBoolean("hologram", true);
+        core3d.setVisibility(hud.hologram ? View.VISIBLE : View.GONE);
         chat.animated = fx;
         hud.invalidate();
     }
@@ -262,6 +268,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if (mic.listening()) stopMic();
         handler.removeCallbacks(wakeTick);
         wakeMic.cancel();
+        core3d.onPause();
         super.onPause();
     }
 

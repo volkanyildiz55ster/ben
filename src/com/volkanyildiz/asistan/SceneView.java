@@ -20,6 +20,8 @@ public class SceneView extends View {
     /** true: holografik çekirdek, false: robot görselleri. */
     public boolean hologram = true;
     private final HudCore core = new HudCore();
+    /** Arkadaki 3B çekirdek; yoksa veya çalışmazsa 2B çizilir. */
+    CoreView core3d;
     /** Mikrofon ses seviyesi 0..1; -1 ise yapay dalga. */
     public float level = -1;
     private float mix;
@@ -56,12 +58,12 @@ public class SceneView extends View {
         invalidate();
     }
 
-    private void effects(Canvas c, float w, float h, float s, float cx, float cy, int rgb) {
+    private void effects(Canvas c, float w, float h, float s, float cx, float cy, int rgb, boolean lines) {
         float age = (System.nanoTime() - born) / 1e9f;
 
         // Açılışta ve sonra ara ara yukarıdan aşağı tarama çizgisi
         float k = age < 2 ? age / 2 : ((age - 2) % 7) / 2.5f;
-        if (k < 1) {
+        if (lines && k < 1) {
             float y = k * h;
             paint.setShader(new LinearGradient(0, y - h * .08f, 0, y, rgb, 0x66000000 | rgb, Shader.TileMode.CLAMP));
             c.drawRect(0, y - h * .08f, w, y, paint);
@@ -70,7 +72,7 @@ public class SceneView extends View {
 
         // Kayan ışıklar
         paint.setStrokeWidth(2 * s);
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; lines && i < 4; i++) {
             float p = (age * (.17f + i * .04f) + i * .31f) % 1;
             float x = p * w * 1.6f - w * .3f, y = h * (.2f + i * .13f) - p * h * .08f;
             paint.setColor(((int) (170 * Math.sin(p * Math.PI)) << 24) | rgb);
@@ -126,10 +128,16 @@ public class SceneView extends View {
         float speed = state == IDLE ? 1 : 3;
 
         if (hologram) {
-            c.drawColor(0xFF07080E);
-            float loud = state == LISTENING && level >= 0 ? level : state == SPEAKING ? .9f : state == THINKING ? .4f : 0;
-            core.draw(c, w, h, t, speed, loud, rgb);
-            if (animated) effects(c, w, h, w / 756, w / 2, h * .38f, rgb);
+            float loud = state == LISTENING && level >= 0 ? level : state == SPEAKING
+                    ? .45f + .4f * (float) Math.abs(Math.sin(t * 8) * Math.cos(t * 3.1f)) : state == THINKING ? .4f : 0;
+            boolean real = core3d != null && !core3d.failed;
+            if (real) core3d.update(rgb, Math.min(1, loud), speed, animated);
+            else {
+                c.drawColor(0xFF07080E);
+                core.draw(c, w, h, t, speed, loud, rgb);
+            }
+            // 3B görünümde süs çizgileri kapalı; yalnızca dokunma ve konum radarı
+            if (animated) effects(c, w, h, w / 756, w / 2, h * .38f, rgb, !real);
             status(c, w, h, rgb);
             return;
         }
@@ -213,7 +221,7 @@ public class SceneView extends View {
             }
         }
 
-        if (animated) effects(c, w, h, s, w / 2, top + 640 * s, rgb);
+        if (animated) effects(c, w, h, s, w / 2, top + 640 * s, rgb, true);
         status(c, w, h, rgb);
     }
 
