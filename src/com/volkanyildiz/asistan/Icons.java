@@ -16,7 +16,8 @@ final class Icons {
     private Canvas c;
 
     private static final int[] TINT = {0xFF3DA9FF, 0xFFFF5A52, 0xFF35D07F, 0xFF8E6BFF, 0xFFFF9F2E,
-            0xFF23C7D9, 0xFFFF5FA8, 0xFFFFC53D, 0xFF8FA3BF, 0xFF5C7CFA};
+            0xFF23C7D9, 0xFFFF5FA8, 0xFFFFC53D, 0xFF8FA3BF, 0xFF5C7CFA,
+            0xFFF2B632, 0xFF2FBF8F, 0xFFE8556D, 0xFF7BC043, 0xFF4FB6FF, 0xFFFF6B4A, 0xFFB08CFF, 0xFF22B8CF};
 
     static int tint(int kind) { return TINT[kind]; }
 
@@ -40,6 +41,14 @@ final class Icons {
             case TileView.THEME: palette(x, cy, r, t); break;
             case TileView.NOTES: notes(x, cy, r, t); break;
             case TileView.CAMERA: camera(x, cy, r, t); break;
+            case TileView.MONEY: coin(x, cy, r, t); break;
+            case TileView.PRAYER: mosque(x, cy, r, t); break;
+            case TileView.NEWS: newspaper(x, cy, r, t); break;
+            case TileView.SHOP: basket(x, cy, r, t); break;
+            case TileView.TALK: bubbles(x, cy, r, t); break;
+            case TileView.RECORD: recorder(x, cy, r, t); break;
+            case TileView.SCAN: document(x, cy, r, t); break;
+            case TileView.WALL: phone(x, cy, r, t); break;
             default: gear(x, y, r, t);
         }
     }
@@ -293,6 +302,119 @@ final class Icons {
     }
 
     /** Sol üstten ışık alan küre. */
+    private void card(float l, float t, float rr, float b, float round, int top, int bottom) {
+        p.setStyle(Paint.Style.FILL);
+        p.setShader(new LinearGradient(l, t, rr, b, top, bottom, Shader.TileMode.CLAMP));
+        box.set(l, t, rr, b);
+        c.drawRoundRect(box, round, round, p);
+        p.setShader(null);
+    }
+
+    private void line(float x1, float y1, float x2, float y2, float width, int color) {
+        p.setStrokeWidth(width);
+        p.setColor(color);
+        c.drawLine(x1, y1, x2, y2, p);
+    }
+
+    private void coin(float x, float y, float r, float t) {
+        float turn = Math.max(.15f, Math.abs((float) Math.cos(t * 1.6f)));
+        p.setShader(null);
+        p.setColor(0xFF9A6A08);
+        box.set(x - r * turn + r * .12f, y - r, x + r * turn + r * .12f, y + r);
+        c.drawOval(box, p);
+        p.setShader(new LinearGradient(x - r, y - r, x + r, y + r,
+                new int[]{0xFFFFF3B0, 0xFFF2B632, 0xFFB77A10}, null, Shader.TileMode.CLAMP));
+        box.set(x - r * turn, y - r, x + r * turn, y + r);
+        c.drawOval(box, p);
+        p.setShader(null);
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setTextSize(r * 1.2f);
+        p.setFakeBoldText(true);
+        p.setColor(0xFF7A5200);
+        c.save();
+        c.scale(turn, 1, x, y);
+        c.drawText("₺", x, y + r * .42f, p);
+        c.restore();
+        p.setFakeBoldText(false);
+    }
+
+    private void mosque(float x, float y, float r, float t) {
+        card(x - r * .75f, y, x + r * .75f, y + r * .9f, r * .08f, 0xFFBFF3E0, 0xFF1E8A66);
+        p.setShader(new LinearGradient(x - r * .6f, y - r * .7f, x + r * .6f, y, 0xFF8FF0CE, 0xFF167554, Shader.TileMode.CLAMP));
+        box.set(x - r * .6f, y - r * .6f, x + r * .6f, y + r * .6f);
+        c.drawArc(box, 180, 180, true, p);
+        p.setShader(null);
+        line(x, y - r * .6f, x, y - r * .9f, r * .08f, 0xFFFFD76A);
+        line(x + r * .98f, y - r * .55f, x + r * .98f, y + r * .85f, r * .2f, 0xFFD8FFF0);
+        line(x - r * .98f, y - r * .55f, x - r * .98f, y + r * .85f, r * .2f, 0xFFD8FFF0);
+        p.setColor(0xFF0B3D2C);
+        box.set(x - r * .22f, y + r * .35f, x + r * .22f, y + r * 1.0f);
+        c.drawArc(box, 180, 180, true, p);
+        float a = .6f + .4f * (float) Math.sin(t * 3);
+        ball(x, y - r * 1.0f, r * .13f * (1 + .2f * a), 0xFFFFFFFF, 0xFFFFD76A, 0xFFE09A20);
+    }
+
+    private void newspaper(float x, float y, float r, float t) {
+        card(x - r * .9f, y - r * .85f, x + r * .9f, y + r * .85f, r * .15f, 0xFFFFFFFF, 0xFFC9D2E0);
+        card(x - r * .68f, y - r * .62f, x + r * .68f, y - r * .25f, r * .06f, 0xFFFF7A8C, 0xFFB3203A);
+        for (int i = 0; i < 4; i++) {
+            float k = .55f + .45f * Math.abs((float) Math.sin(t * 1.4f + i));
+            float yy = y - r * .02f + i * r * .22f;
+            line(x - r * .66f, yy, x - r * .66f + r * 1.32f * k, yy, r * .08f, 0xFF5B6880);
+        }
+    }
+
+    private void basket(float x, float y, float r, float t) {
+        float bob = (float) Math.sin(t * 3) * r * .1f;
+        ball(x - r * .3f, y - r * .25f + bob, r * .32f, 0xFFFFB3A8, 0xFFE8402F, 0xFF8E1A10);
+        ball(x + r * .32f, y - r * .25f - bob, r * .34f, 0xFFFFE6A0, 0xFFFFA21A, 0xFFB86200);
+        card(x - r, y - r * .05f, x + r, y + r * .85f, r * .25f, 0xFFB9E87A, 0xFF4C8A1C);
+        for (int i = -2; i <= 2; i++) line(x + i * r * .32f, y + r * .15f, x + i * r * .28f, y + r * .65f, r * .09f, 0x88FFFFFF);
+    }
+
+    private void bubbles(float x, float y, float r, float t) {
+        float a = (float) Math.sin(t * 2.4f) * r * .1f;
+        card(x - r, y - r * .85f + a, x + r * .4f, y + r * .15f + a, r * .4f, 0xFFD6F0FF, 0xFF2E86E0);
+        card(x - r * .35f, y - r * .1f - a, x + r, y + r * .85f - a, r * .4f, 0xFFFFFFFF, 0xFFA9C4E8);
+        for (int i = 0; i < 3; i++) {
+            float k = Math.max(0, (float) Math.sin(t * 6 - i));
+            ball(x + r * (-.02f + i * .34f), y + r * .38f - a - k * r * .14f, r * .11f, 0xFF9CC8FF, 0xFF2E6FD0, 0xFF174080);
+        }
+    }
+
+    private void recorder(float x, float y, float r, float t) {
+        ball(x, y, r * .9f, 0xFFFFFFFF, 0xFFB9C2D2, 0xFF4B566B);
+        ball(x, y, r * .45f * (1 + .1f * (float) Math.sin(t * 4)), 0xFFFFC0B0, 0xFFFF4A2E, 0xFF8E1400);
+        p.setStyle(Paint.Style.STROKE);
+        float k = (t * .9f) % 1;
+        p.setStrokeWidth(r * .08f);
+        p.setColor(((int) (220 * (1 - k)) << 24) | 0xFF6B4A);
+        c.drawCircle(x, y, r * (.9f + .45f * k), p);
+        p.setStyle(Paint.Style.FILL);
+    }
+
+    private void document(float x, float y, float r, float t) {
+        card(x - r * .7f, y - r * .95f, x + r * .7f, y + r * .95f, r * .14f, 0xFFFFFFFF, 0xFFCFC6EC);
+        for (int i = 0; i < 5; i++)
+            line(x - r * .45f, y - r * .6f + i * r * .3f, x + r * (i == 4 ? .1f : .45f), y - r * .6f + i * r * .3f, r * .09f, 0xFF6A5A9C);
+        float scan = y + (float) Math.sin(t * 2.2f) * r * .8f;
+        line(x - r, scan, x + r, scan, r * .2f, 0x55B08CFF);
+        line(x - r, scan, x + r, scan, r * .07f, 0xFF8A4DFF);
+    }
+
+    private void phone(float x, float y, float r, float t) {
+        card(x - r * .62f, y - r, x + r * .62f, y + r, r * .22f, 0xFFE8EEF8, 0xFF59647A);
+        card(x - r * .5f, y - r * .84f, x + r * .5f, y + r * .84f, r * .12f, 0xFF12243C, 0xFF050A14);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(r * .08f);
+        p.setColor(0xFF4FE3FF);
+        float tilt = Math.abs((float) Math.sin(t * 1.5f));
+        box.set(x - r * .4f, y - r * .4f * tilt - r * .02f, x + r * .4f, y + r * .4f * tilt + r * .02f);
+        c.drawOval(box, p);
+        p.setStyle(Paint.Style.FILL);
+        ball(x, y, r * .18f, 0xFFFFFFFF, 0xFF4FE3FF, 0xFF0A6E88);
+    }
+
     private void ball(float x, float y, float r, int light, int mid, int dark) {
         p.setStyle(Paint.Style.FILL);
         p.setShader(new RadialGradient(x - r * .35f, y - r * .4f, r * 1.5f,

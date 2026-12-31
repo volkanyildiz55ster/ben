@@ -81,6 +81,9 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
         button(review, "Türkçeye çevir", new View.OnClickListener() {
             public void onClick(View v) { send(true); }
         });
+        button(review, "Metni çıkar", new View.OnClickListener() {
+            public void onClick(View v) { ocr = true; send(false); }
+        });
         root.addView(review, bottom());
         setContentView(root);
 
@@ -263,13 +266,15 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
         } catch (Exception e) { toast("Kaydedilemedi."); }
     }
 
+    private boolean ocr;
+
     private void send(boolean translate) {
         if (photo == null) return;
         try {
             File file = new File(getCacheDir(), "foto.jpg");
             FileOutputStream out = new FileOutputStream(file);
             try { photo.compress(Bitmap.CompressFormat.JPEG, 90, out); } finally { out.close(); }
-            setResult(RESULT_OK, new Intent().putExtra("path", file.getAbsolutePath()).putExtra("translate", translate));
+            setResult(RESULT_OK, new Intent().putExtra("path", file.getAbsolutePath()).putExtra("translate", translate).putExtra("ocr", ocr));
             finish();
         } catch (Exception e) { toast("Fotoğraf hazırlanamadı."); }
     }

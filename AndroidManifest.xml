@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.volkanyildiz.asistan" android:versionCode="19" android:versionName="19.0">
+    package="com.volkanyildiz.asistan" android:versionCode="20" android:versionName="20.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -16,6 +16,7 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-feature android:name="android.software.live_wallpaper" android:required="false" />
     <queries>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
         <intent>
@@ -39,6 +40,14 @@
         <activity android:name=".SettingsActivity" android:exported="false" />
         <activity android:name=".ThemeActivity" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar" />
         <activity android:name=".HistoryActivity" android:exported="false" />
+        <activity android:name=".ShoppingActivity" android:exported="false" />
+        <activity android:name=".RecordActivity" android:exported="false" android:screenOrientation="portrait" />
+        <service android:name=".LiveWallpaper" android:exported="true" android:label="Yıldız Çekirdek"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter><action android:name="android.service.wallpaper.WallpaperService" /></intent-filter>
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/wallpaper" />
+        </service>
+        <receiver android:name=".Prayer" android:exported="false" />
         <receiver android:name=".Morning" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

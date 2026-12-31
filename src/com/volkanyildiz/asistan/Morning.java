@@ -32,6 +32,7 @@ public class Morning extends BroadcastReceiver {
 
     @Override public void onReceive(final Context context, Intent intent) {
         schedule(context);
+        if (!SHOW.equals(intent.getAction())) context.sendBroadcast(new Intent(context, Prayer.class).setAction(Prayer.REFRESH));
         if (!SHOW.equals(intent.getAction())) return;
         final PendingResult pending = goAsync();
         new Thread(new Runnable() {
@@ -39,27 +40,27 @@ public class Morning extends BroadcastReceiver {
                 try {
                     String weather = WidgetProvider.refresh(context);
                     String notes = context.getSharedPreferences("ayarlar", Context.MODE_PRIVATE).getString("notes", "");
-                    show(context, (weather.isEmpty() ? "Güne hazır mısınız?" : weather) + (notes.isEmpty() ? "" : "\nNotlar:\n" + notes));
+                    show(context, "morning", "Günlük özet", 1, "Günaydın!", (weather.isEmpty() ? "Güne hazır mısınız?" : weather) + (notes.isEmpty() ? "" : "\nNotlar:\n" + notes));
                 } finally { pending.finish(); }
             }
         }).start();
     }
 
-    private static void show(Context c, String text) {
+    static void show(Context c, String id, String name, int number, String title, String text) {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         Notification.Builder b = new Notification.Builder(c);
         if (Build.VERSION.SDK_INT >= 26) {
             // NotificationChannel derleme kitaplığında yok, bu yüzden yansıma kullanılır
             try {
                 Class<?> type = Class.forName("android.app.NotificationChannel");
-                Object channel = type.getConstructor(String.class, CharSequence.class, int.class).newInstance("morning", "Günlük özet", 3);
+                Object channel = type.getConstructor(String.class, CharSequence.class, int.class).newInstance(id, name, 3);
                 NotificationManager.class.getMethod("createNotificationChannel", type).invoke(nm, channel);
-                Notification.Builder.class.getMethod("setChannelId", String.class).invoke(b, "morning");
+                Notification.Builder.class.getMethod("setChannelId", String.class).invoke(b, id);
             } catch (Exception e) { return; }
         }
         PendingIntent open = PendingIntent.getActivity(c, 2, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
-        b.setSmallIcon(R.drawable.ic_star).setContentTitle("Günaydın!").setContentText(text)
+        b.setSmallIcon(R.drawable.ic_star).setContentTitle(title).setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text)).setContentIntent(open).setAutoCancel(true);
-        nm.notify(1, b.build());
+        nm.notify(number, b.build());
     }
 }

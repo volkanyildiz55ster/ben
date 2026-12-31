@@ -6,8 +6,10 @@ import android.view.View;
 
 /** Özel çizilmiş simgeli kategori düğmesi. */
 public class TileView extends View {
-    public static final int WEATHER = 0, LOCATION = 1, SHARE = 2, SIM = 3, IMAGE = 4, VOICE = 5, THEME = 6, NOTES = 7, SETTINGS = 8, CAMERA = 9;
-    public static final String[] NAMES = {"Hava", "Konum", "Paylaş", "Simülasyon", "Görsel", "Ses", "Tema", "Notlar", "Ayarlar", "Kamera"};
+    public static final int WEATHER = 0, LOCATION = 1, SHARE = 2, SIM = 3, IMAGE = 4, VOICE = 5, THEME = 6, NOTES = 7, SETTINGS = 8, CAMERA = 9,
+            MONEY = 10, PRAYER = 11, NEWS = 12, SHOP = 13, TALK = 14, RECORD = 15, SCAN = 16, WALL = 17;
+    public static final String[] NAMES = {"Hava", "Konum", "Paylaş", "Simülasyon", "Görsel", "Ses", "Tema", "Notlar", "Ayarlar", "Kamera",
+            "Döviz", "Namaz", "Haber", "Liste", "Sohbet", "Kayıt", "Belge", "Duvar"};
     private final int kind;
     private final Theme theme;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);

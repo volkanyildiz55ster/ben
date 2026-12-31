@@ -129,6 +129,21 @@ public class SettingsActivity extends Activity {
         });
         section.addView(time);
 
+        section("Namaz vakti bildirimi");
+        check("Vakit girince bildir", null, false, null);
+        CheckBox prayer = (CheckBox) section.getChildAt(section.getChildCount() - 1);
+        prayer.setChecked(prefs.getBoolean("prayer", false));
+        prayer.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            public void onCheckedChanged(CompoundButton b, boolean on) {
+                prefs.edit().putBoolean("prayer", on).apply();
+                if (on && android.os.Build.VERSION.SDK_INT >= 33
+                        && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 8);
+                Prayer.syncLater(SettingsActivity.this);
+            }
+        });
+        section.addView(text("Konum, Hava bölümünde en son belirlenen yerdir. Bildirim birkaç dakika gecikebilir.", 12, theme.text));
+
         section("Güncelleme");
         url = field("https://…/version.json", Updater.address(prefs));
         button(section, "Güncellemeyi kontrol et", new View.OnClickListener() {
@@ -163,7 +178,7 @@ public class SettingsActivity extends Activity {
 
         section("Hakkında");
         section.addView(text("Yıldız Asistan · Sürüm " + Updater.versionName(this) + "\nKurucu: Volkan Yıldız\n"
-                + "Android robotu Google'ın çalışmasından uyarlanmıştır (CC BY 3.0).\nHava verisi: Open-Meteo.com (CC BY 4.0).", 14, theme.text));
+                + "Android robotu Google'ın çalışmasından uyarlanmıştır (CC BY 3.0).\nHava verisi: Open-Meteo.com (CC BY 4.0).\nDöviz: fawazahmed0 exchange-api. Namaz: AlAdhan. Haber: TRT Haber.", 14, theme.text));
         setContentView(scroll);
         Insets.apply(this, theme.background);
     }

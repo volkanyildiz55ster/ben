@@ -38,6 +38,7 @@ public class WeatherArt extends View {
             c.drawRoundRect(new RectF(0, 0, w, h), u * .12f, u * .12f, p);
             p.setShader(null);
         }
+        if (sky && animated) depth(c, w, h, u, t, false);
         float cx = w / 2, cy = h / 2;
         if (kind == Weather.CLEAR || kind == Weather.CLOUD) {
             float sx = kind == Weather.CLOUD ? cx + u * .18f : cx, sy = kind == Weather.CLOUD ? cy - u * .16f : cy;
@@ -102,7 +103,58 @@ public class WeatherArt extends View {
                 c.drawLine(x - u * .3f, y, x + u * .3f, y, p);
             }
         }
-        if (animated) postInvalidateDelayed(40);
+        if (sky && animated) depth(c, w, h, u, t, true);
+        if (animated) postInvalidateDelayed(32);
+    }
+
+    /** Derinlikli parçacıklar: uzaktakiler küçük, soluk ve yavaş; yakındakiler önden geçer. */
+    private void depth(Canvas c, float w, float h, float u, float t, boolean near) {
+        p.setShader(null);
+        p.setStyle(Paint.Style.FILL);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        boolean rain = kind == Weather.RAIN || kind == Weather.STORM, snow = kind == Weather.SNOW;
+        if (rain || snow) {
+            for (int i = 0; i < 70; i++) {
+                float z = .25f + (i * 61 % 100) / 133f; // 0.25 uzak, 1 yakın
+                if (z > .65f != near) continue;
+                float fall = (t * (snow ? .09f : .8f) * (.4f + z) + i * .618f) % 1;
+                float x = (i * .754877f % 1) * w + (snow ? (float) Math.sin(t * (1 + z) + i) * u * .04f * z : -fall * u * .12f * z);
+                float y = fall * h;
+                p.setColor(((int) (70 + 160 * z) << 24) | (snow ? 0xFFFFFF : 0xBFE4FF));
+                if (snow) c.drawCircle(x, y, u * .018f * z * z + 1, p);
+                else {
+                    p.setStrokeWidth(u * .01f * z + 1);
+                    c.drawLine(x, y, x - u * .02f * z, y + u * .09f * z, p);
+                }
+            }
+            // Yerde yayılan damla halkaları
+            if (rain && near) {
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(2);
+                for (int i = 0; i < 9; i++) {
+                    float k = (t * 1.2f + i * .37f) % 1, x = (i * .618f % 1) * w, y = h * (.88f + (i % 3) * .045f);
+                    p.setColor(((int) (180 * (1 - k)) << 24) | 0xBFE4FF);
+                    c.drawOval(new RectF(x - u * .08f * k, y - u * .018f * k, x + u * .08f * k, y + u * .018f * k), p);
+                }
+                p.setStyle(Paint.Style.FILL);
+            }
+        } else if (kind == Weather.CLEAR && day && !near) {
+            // Güneşten yayılan ve dönen ışık huzmeleri
+            c.save();
+            c.clipRect(0, 0, w, h);
+            c.rotate(t * 8, w / 2, h / 2);
+            p.setColor(0x22FFF3B0);
+            for (int i = 0; i < 12; i++) {
+                Path ray = new Path();
+                double a = i * Math.PI / 6;
+                ray.moveTo(w / 2, h / 2);
+                ray.lineTo(w / 2 + (float) Math.cos(a) * w, h / 2 + (float) Math.sin(a) * w);
+                ray.lineTo(w / 2 + (float) Math.cos(a + .2) * w, h / 2 + (float) Math.sin(a + .2) * w);
+                ray.close();
+                c.drawPath(ray, p);
+            }
+            c.restore();
+        }
     }
 
     private static int CLEAR() { return Weather.CLEAR; }

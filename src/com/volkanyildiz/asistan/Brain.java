@@ -11,7 +11,8 @@ import java.util.regex.Pattern;
 public final class Brain {
     public enum Type { SAY, TIME, DATE, YOUTUBE, MAPS, SEARCH, ALARM, TIMER, TORCH_ON, TORCH_OFF, DIAL, CAMERA, BATTERY,
         NOTE_ADD, NOTE_LIST, NOTE_CLEAR, SIM, UPDATE, APP, AI, LOCATION, WEATHER, THEME, VOLUME, RATE, STOP, REPEAT,
-        MEDIA, BRIEF, REMIND, AGENDA, ADD_EVENT, CALL_CONTACT, MESSAGE, HISTORY }
+        MEDIA, BRIEF, REMIND, AGENDA, ADD_EVENT, CALL_CONTACT, MESSAGE, HISTORY,
+        MONEY, PRAYER, NEWS, SHOP_ADD, SHOP_LIST, SHOP_CLEAR, TALK, RECORD, SCAN, WALLPAPER }
 
     public static final class Reply {
         public final Type type;
@@ -70,6 +71,11 @@ public final class Brain {
                 .replaceAll("[?!,]", " ").replaceAll("\\.(\\s|$)", " ").trim();
         if (c.isEmpty()) return say("Sizi duyamadım.");
         if (has(c, "kurucu|seni kim|yapımcı")) return say("Kurucum Volkan Yıldız.");
+        Matcher item = Pattern.compile("^(?:alışveriş )?listesine (.+?) ekle$|^(?:alışveriş )?listeye (.+?) ekle$|^(.+?)(?:['’]?y?[ıiuü])? (?:alışveriş )?(?:listeye|listesine) ekle$").matcher(c);
+        if (item.find()) return act(Type.SHOP_ADD, item.group(1) != null ? item.group(1) : item.group(2) != null ? item.group(2) : item.group(3));
+        if (c.startsWith("alışveriş listesine ") && c.endsWith(" ekle")) return act(Type.SHOP_ADD, c.substring(20, c.length() - 5).trim());
+        if (c.matches("(alışveriş )?liste(yi|sini|mi)? (temizle|sil|boşalt)")) return act(Type.SHOP_CLEAR, "");
+        if (c.matches("alışveriş( listesi(ni|m)?)?( aç| göster| oku)?|alışveriş listemi (aç|göster|oku)")) return act(Type.SHOP_LIST, "");
         if (c.startsWith("not al ")) return act(Type.NOTE_ADD, c.substring(7).trim());
         if (has(c, "notlarım|notları (göster|oku)")) return act(Type.NOTE_LIST, "");
         if (has(c, "notları(mı)? sil")) return act(Type.NOTE_CLEAR, "");
@@ -122,11 +128,27 @@ public final class Brain {
         if (has(c, "daha hızlı konuş")) return num(Type.RATE, 1);
         if (has(c, "daha yavaş konuş")) return num(Type.RATE, -1);
         if (has(c, "tekrar (et|söyle)")) return act(Type.REPEAT, "");
-        if (has(c, "müziği (durdur|duraklat)")) return num(Type.MEDIA, 0);
-        if (has(c, "müziği (başlat|oynat|devam)")) return num(Type.MEDIA, 1);
-        if (has(c, "sonraki (şarkı|parça)")) return num(Type.MEDIA, 2);
+        if (has(c, "(müziği|şarkıyı) (durdur|duraklat|kapat)")) return num(Type.MEDIA, 0);
+        if (has(c, "(müziği|şarkıyı) (başlat|oynat|devam)|müzik çal")) return num(Type.MEDIA, 1);
+        if (has(c, "sonraki (şarkı|parça)|şarkıyı (geç|değiştir)")) return num(Type.MEDIA, 2);
         if (has(c, "önceki (şarkı|parça)")) return num(Type.MEDIA, 3);
         if (has(c, "günaydın|günlük özet")) return act(Type.BRIEF, "");
+        if (!has(c, "tema|youtube|internette|google|harita|not al") && !c.endsWith(" ara")
+                && (has(c, "(döviz|dolar|euro|avro|sterlin|altın)") && has(c, "kaç|kur(u|ları)?(?=\\s|$)|fiyat|ne kadar")
+                || c.matches("döviz( kurları)?|dolar|euro"))) {
+            String what = has(c, "döviz") ? "all" : has(c, "dolar") ? "usd" : has(c, "euro|avro") ? "eur" : has(c, "sterlin") ? "gbp" : "gold";
+            Matcher amount = Pattern.compile("(\\d{1,9}(?:[.,]\\d{1,2})?) (dolar|euro|avro|sterlin|gram)").matcher(c);
+            return act(Type.MONEY, what + " " + (amount.find() ? amount.group(1).replace(',', '.') : "1"));
+        }
+        if (c.matches("(.*\\s)?(namaz|ezan) (vakitleri|vakti|saatleri|saati)( ne( zaman)?| göster| kaçta)?")
+                || has(c, "(namaz|ezan|iftar|sahur|imsak|sabah namazı|öğle|ikindi|akşam ezanı|yatsı)") && has(c, "ne zaman|kaçta|vakti|saat kaçta")
+                && has(c, "namaz|ezan|iftar|sahur|imsak|ikindi|yatsı")) return act(Type.PRAYER, "");
+        if (c.matches("((son|güncel) )?(haberler(i)?|haber başlıkları(nı)?)( oku| göster| aç| ver| neler)?|son dakika( haberleri)?|gündemde (ne|neler) var"))
+            return act(Type.NEWS, "");
+        if (c.matches("(sohbet|konuşma) modu(nu)?( aç| başlat)?|kesintisiz sohbet( başlat)?")) return act(Type.TALK, "");
+        if (c.matches("(ses|toplantı) kaydı( al| başlat| yap| aç)?|kayıt başlat|toplantıyı kaydet")) return act(Type.RECORD, "");
+        if (has(c, "belge tara|belgeyi tara|metni (çıkar|kopyala)|yazıyı kopyala")) return act(Type.SCAN, "");
+        if (has(c, "(canlı )?duvar (kağıdı|kâğıdı)")) return act(Type.WALLPAPER, "");
         if (has(c, "nasıl(?!sın)|nedir|neden|niçin|anlat|açıkla")) return act(Type.AI, input.trim());
         Matcher calc = CALC.matcher(c);
         if (calc.find()) return say(calculate(calc));
@@ -153,8 +175,9 @@ public final class Brain {
         if (has(c, "zar at")) return say("Zar: " + (1 + new java.util.Random().nextInt(6)));
         if (has(c, "yazı tura")) return say(new java.util.Random().nextBoolean() ? "Yazı" : "Tura");
         if (has(c, "yardım|neler yapabilirsin")) return say("Hava durumu, konum, günlük özet, saat, tarih, alarm, hatırlatma, zamanlayıcı, "
-                + "hesap, not, fener, kamera, pil, numara arama, ses ve müzik kontrolü, tema, YouTube, harita, arama, zar, yazı tura, "
-                + "simülasyonlar ve yapay zekâ sohbeti.");
+                + "hesap, not, fener, kamera, pil, numara arama, ses ve müzik kontrolü, tema, döviz ve altın, namaz vakitleri, haberler, alışveriş listesi, sohbet modu, "
+                + "ses kaydı özeti, belge tarama, canlı duvar kâğıdı, YouTube, harita, arama, zar, yazı tura, "
+                + "ve yapay zekâ sohbeti.");
         if (has(c, "alarm")) {
             Matcher m = CLOCK.matcher(c);
             if (m.find()) {

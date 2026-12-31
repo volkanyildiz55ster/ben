@@ -74,6 +74,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private Tilt parallax;
     private float touchX, touchY, moved;
     private static final int PHONE = 9;
+    private static final int SOUND = 11;
+    private boolean talking, copyNext;
+    private View talkBar;
+    private View[] talkHidden;
     private final Mic wakeMic = new Mic();
     private final Handler handler = new Handler();
     private boolean listenRequested;
@@ -193,7 +197,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         root.addView(row);
 
         LinearLayout tiles = new LinearLayout(this);
-        int[] order = {TileView.CAMERA, 0, 1, 2, 4, 5, 6, 7, 8};
+        int[] order = {TileView.CAMERA, TileView.TALK, 0, TileView.MONEY, TileView.PRAYER, TileView.NEWS, TileView.SHOP,
+                TileView.RECORD, TileView.SCAN, 1, 2, 4, 5, TileView.WALL, 6, 7, 8};
         for (int i = 0; i < order.length; i++) {
             final int kind = order[i];
             TileView tile = new TileView(this, kind, theme);
@@ -214,7 +219,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             if (state == null && prefs.getBoolean("fx", true)) {
                 tile.setAlpha(0);
                 tile.setTranslationY(dp(60));
-                tile.animate().alpha(1).translationY(0).setStartDelay(200 + i * 60).setDuration(350);
+                tile.animate().alpha(1).translationY(0).setStartDelay(200 + i * 40).setDuration(350);
             }
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(76), dp(70));
             lp.setMargins(dp(3), dp(3), dp(3), dp(6));
@@ -224,6 +229,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         strip.setHorizontalScrollBarEnabled(false);
         strip.addView(tiles);
         root.addView(strip);
+        Button finish = button("Sohbeti bitir", new View.OnClickListener() {
+            public void onClick(View v) { talk(false); }
+        });
+        finish.setVisibility(View.GONE);
+        root.addView(finish);
+        talkBar = finish;
+        talkHidden = new View[]{row, strip};
         // Simge şeridi kavisli görünür: kenardakiler içe döner
         final HorizontalScrollView curved = strip;
         final LinearLayout icons = tiles;
@@ -270,7 +282,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         frame.addView(core3d);
         frame.addView(hud);
         frame.addView(root);
+        if (state == null && prefs.getBoolean("fx", true) && !listenRequested) frame.addView(new Intro(this, theme.glow));
         setContentView(frame);
+        Prayer.syncLater(this);
         Insets.apply(this, theme.background);
         if (state == null) Updater.check(this, Updater.address(prefs), false);
         tts = new TextToSpeech(this, this);
@@ -286,7 +300,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 runOnUiThread(new Runnable() {
                     public void run() {
                         hud.setState(SceneView.IDLE);
-                        if (resumed && byVoice && !busy && prefs.getBoolean("loop", false)) listen();
+                        if (resumed && !busy && (talking || byVoice && prefs.getBoolean("loop", false)) && !mic.listening()) listen();
                     }
                 });
             }
@@ -357,7 +371,21 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
     }
 
-    private void ask(final String question, final Uri image) {
+    private void ask(String question, Uri image) { ask(question, image, "image/jpeg"); }
+
+    private String bytes(Uri uri) throws Exception {
+        InputStream in = getContentResolver().openInputStream(uri);
+        try {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[65536];
+            for (int n; (n = in.read(buf)) > 0;) out.write(buf, 0, n);
+            return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+        } finally { in.close(); }
+    }
+
+    private void ask(final String question, final Uri image, final String mime) {
+        final boolean copy = copyNext;
+        copyNext = false;
         final String key = prefs.getString("key", "");
         final String model = prefs.getString("model", Gemini.DEFAULT_MODEL);
         final ArrayList<String[]> turns = new ArrayList<String[]>(history);
@@ -368,7 +396,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             public void run() {
                 String text = null, error = null;
                 try {
-                    text = Gemini.ask(Gemini.BASE, key, model, turns, image == null ? null : encode(image));
+                    text = Gemini.ask(Gemini.BASE, key, model, turns,
+                            image == null ? null : mime.startsWith("audio") ? bytes(image) : encode(image), mime);
                 } catch (Gemini.ApiException e) { error = e.getMessage(); }
                 catch (Exception e) { error = Gemini.explain(e, key); }
                 catch (OutOfMemoryError e) { error = "Görsel çok büyük."; }
@@ -383,6 +412,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         history.add(new String[]{"model", reply});
                         while (history.size() > 12) history.remove(0);
                         if (english()) say(reply); else answer(reply);
+                        if (copy) {
+                            ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
+                                    .setPrimaryClip(android.content.ClipData.newPlainText("metin", reply));
+                            append("Metin panoya kopyalandı.");
+                        }
                     }
                 });
             }
@@ -504,6 +538,14 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             case TileView.VOICE: voiceSettings(); break;
             case TileView.THEME: themes(); break;
             case TileView.NOTES: if (!busy) { byVoice = false; run("notlarım"); } break;
+            case TileView.MONEY: if (!busy) { byVoice = false; run("döviz"); } break;
+            case TileView.PRAYER: if (!busy) { byVoice = false; run("namaz vakitleri"); } break;
+            case TileView.NEWS: if (!busy) { byVoice = false; run("haberler"); } break;
+            case TileView.SHOP: startActivity(new Intent(this, ShoppingActivity.class)); break;
+            case TileView.TALK: talk(true); break;
+            case TileView.RECORD: record(); break;
+            case TileView.SCAN: scan(); break;
+            case TileView.WALL: wallpaper(); break;
             default: settings();
         }
     }
@@ -652,6 +694,117 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }).start();
     }
 
+    private interface Job { String run() throws Exception; }
+
+    /** Ağ işini arka planda yapar, sonucu yanıt olarak yazar. */
+    private void fetch(final Job job) {
+        if (busy) return;
+        busy = true;
+        hud.setState(SceneView.THINKING);
+        new Thread(new Runnable() {
+            public void run() {
+                String text;
+                try { text = job.run(); }
+                catch (Exception e) { text = "Bilgi alınamadı. İnternet bağlantısını kontrol edin.\n[" + e.getClass().getSimpleName() + ": " + e.getMessage() + "]"; }
+                final String done = text;
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        if (isDestroyed()) return;
+                        busy = false;
+                        hud.setState(SceneView.IDLE);
+                        answer(done);
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private void money(String request) {
+        final String[] part = request.split(" ");
+        fetch(new Job() {
+            public String run() throws Exception {
+                String json;
+                try { json = Net.get(Info.RATES_URL); }
+                catch (java.io.IOException e) { json = Net.get(Info.RATES_BACKUP); }
+                return Info.rates(json, part[0], Math.max(0.01, Double.parseDouble(part[1])));
+            }
+        });
+    }
+
+    private void prayers() {
+        if (!prefs.contains("lat")) { answer("Namaz vakitleri için önce Hava bölümünü bir kez açıp konumunuzu belirleyin."); return; }
+        fetch(new Job() {
+            public String run() throws Exception {
+                Calendar now = Calendar.getInstance();
+                return Info.prayerText(Prayer.today(MainActivity.this),
+                        now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE), prefs.getString("place", ""))
+                        + "\nKaynak: AlAdhan (Diyanet yöntemi). Resmî takvimden birkaç dakika farklı olabilir.";
+            }
+        });
+    }
+
+    private void news() {
+        fetch(new Job() {
+            public String run() throws Exception {
+                List<String> heads = Info.headlines(Net.get(Info.NEWS_URL), 5);
+                if (heads.isEmpty()) return "Haber başlığı bulunamadı.";
+                StringBuilder s = new StringBuilder("Son dakika (TRT Haber):\n");
+                for (int i = 0; i < heads.size(); i++) s.append(i + 1).append(". ").append(heads.get(i)).append('\n');
+                return s.toString().trim();
+            }
+        });
+    }
+
+    private void record() {
+        if (busy) return;
+        if (prefs.getString("key", "").isEmpty()) { answer("Kayıt özeti için Ayarlar'dan API anahtarınızı girin."); return; }
+        if (mic.listening()) stopMic();
+        wakeMic.cancel();
+        if (tts != null) tts.stop();
+        byVoice = false;
+        startActivityForResult(new Intent(this, RecordActivity.class), SOUND);
+    }
+
+    private void scan() {
+        camera();
+        Toast.makeText(this, "Belgeyi çekin, sonra \"Metni çıkar\"a basın.", Toast.LENGTH_LONG).show();
+    }
+
+    private void wallpaper() {
+        byVoice = false;
+        try {
+            startActivity(new Intent("android.service.wallpaper.CHANGE_LIVE_WALLPAPER").putExtra(
+                    "android.service.wallpaper.extra.LIVE_WALLPAPER_COMPONENT",
+                    new android.content.ComponentName(this, LiveWallpaper.class)));
+        } catch (Exception e) {
+            try { startActivity(new Intent("android.service.wallpaper.LIVE_WALLPAPER_CHOOSER")); }
+            catch (Exception other) { answer("Bu telefon canlı duvar kâğıdını desteklemiyor."); }
+        }
+    }
+
+    /** Kesintisiz sohbet: yalnızca çekirdek ve konuşma görünür, her yanıttan sonra yeniden dinler. */
+    private void talk(boolean on) {
+        if (on && prefs.getString("key", "").isEmpty()) answer("Not: serbest sohbet için Ayarlar'dan API anahtarı girin.");
+        talking = on;
+        for (View v : talkHidden) v.setVisibility(on ? View.GONE : View.VISIBLE);
+        talkBar.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (on) {
+            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            if (!busy && !mic.listening()) listen();
+        } else {
+            getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            if (mic.listening()) stopMic();
+            if (tts != null) tts.stop();
+            byVoice = false;
+            hud.setState(SceneView.IDLE);
+        }
+    }
+
+    @Override public void onBackPressed() {
+        if (talking) talk(false);
+        else super.onBackPressed();
+    }
+
     private void media(int action) {
         int[] keys = {KeyEvent.KEYCODE_MEDIA_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_NEXT, KeyEvent.KEYCODE_MEDIA_PREVIOUS};
         AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
@@ -753,10 +906,19 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             ask(q, data.getData());
             return;
         }
+        if (request == SOUND && result == RESULT_OK && data != null && data.getStringExtra("path") != null) {
+            if (busy) return;
+            append("Siz: 🎙 Ses kaydını özetle");
+            ask("Bu ses kaydını Türkçe özetle: ana konular, alınan kararlar ve yapılacaklar. Konuşma duyulmuyorsa bunu söyle; uydurma.",
+                    Uri.fromFile(new File(data.getStringExtra("path"))), "audio/aac");
+            return;
+        }
         if (request == PHOTO && result == RESULT_OK && data != null && data.getStringExtra("path") != null) {
             if (prefs.getString("key", "").isEmpty()) { answer("Fotoğraf sormak için Ayarlar'dan API anahtarınızı girin."); return; }
             if (busy) return;
             String q = input.getText().toString().trim();
+            copyNext = data.getBooleanExtra("ocr", false);
+            if (copyNext) q = "Bu fotoğraftaki tüm yazıyı olduğu gibi çıkar. Yalnızca metni yaz, açıklama ekleme. Yazı yoksa 'Yazı bulunamadı' de.";
             if (data.getBooleanExtra("translate", false))
                 q = "Bu fotoğraftaki tüm yazıları Türkçeye çevir. Yazı yoksa bunu söyle.";
             if (q.isEmpty()) q = "Bu fotoğrafta ne var? Kısaca açıkla.";
@@ -848,6 +1010,31 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             case STOP: byVoice = false; if (tts != null) tts.stop(); hud.setState(SceneView.IDLE); break;
             case REPEAT: answer(lastAnswer.isEmpty() ? "Henüz bir yanıt vermedim." : lastAnswer); break;
             case MEDIA: media(r.hour); break;
+            case MONEY: money(r.text); break;
+            case PRAYER: prayers(); break;
+            case NEWS: news(); break;
+            case SHOP_ADD:
+                prefs.edit().putString("shopping", Info.add(prefs.getString("shopping", ""), r.text)).apply();
+                answer(r.text + " listeye eklendi.");
+                break;
+            case SHOP_LIST:
+                String list = Info.readable(prefs.getString("shopping", ""));
+                answer(list.isEmpty() ? "Alışveriş listeniz boş." : "Alınacaklar:\n" + list);
+                startActivity(new Intent(this, ShoppingActivity.class));
+                break;
+            case SHOP_CLEAR:
+                new AlertDialog.Builder(this).setMessage("Alışveriş listesi silinsin mi?")
+                        .setPositiveButton("Sil", new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface d, int w) {
+                                prefs.edit().remove("shopping").apply();
+                                answer("Liste temizlendi.");
+                            }
+                        }).setNegativeButton("Vazgeç", null).show();
+                break;
+            case TALK: talk(true); break;
+            case RECORD: record(); break;
+            case SCAN: scan(); break;
+            case WALLPAPER: wallpaper(); break;
             case BRIEF: briefing(); break;
             case HISTORY: startActivity(new Intent(this, HistoryActivity.class)); break;
             case AGENDA: case CALL_CONTACT: case MESSAGE: withPermission(command, r); break;
@@ -962,7 +1149,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if (ttsReady && !inEnglish) Voices.apply(tts, prefs);
         lastAnswer = s;
         append("Asistan: " + s);
-        if (ttsReady && prefs.getBoolean("voice", true)) tts.speak(s, TextToSpeech.QUEUE_FLUSH, null, "reply");
+        if (ttsReady && (talking || prefs.getBoolean("voice", true))) tts.speak(s, TextToSpeech.QUEUE_FLUSH, null, "reply");
     }
 
     private void append(String s) {

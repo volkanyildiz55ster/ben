@@ -29,13 +29,15 @@ public final class Gemini {
     }
 
     /** turns: {"user"|"model", metin}. image: son mesaja eklenecek base64 JPEG veya null. */
-    static JSONObject body(List<String[]> turns, String image) throws Exception {
+    static JSONObject body(List<String[]> turns, String image) throws Exception { return body(turns, image, "image/jpeg"); }
+
+    static JSONObject body(List<String[]> turns, String image, String mime) throws Exception {
         JSONArray contents = new JSONArray();
         for (int i = 0; i < turns.size(); i++) {
             JSONArray parts = new JSONArray().put(new JSONObject().put("text", turns.get(i)[1]));
             if (image != null && i == turns.size() - 1)
                 parts.put(new JSONObject().put("inline_data",
-                        new JSONObject().put("mime_type", "image/jpeg").put("data", image)));
+                        new JSONObject().put("mime_type", mime).put("data", image)));
             contents.put(new JSONObject().put("role", turns.get(i)[0]).put("parts", parts));
         }
         return new JSONObject().put("contents", contents).put("system_instruction",
@@ -86,17 +88,22 @@ public final class Gemini {
 
     /** Yoğunlukta bir kez daha dener; yoğunluk veya kota sürerse yedek modele geçer. */
     public static String ask(String base, String key, String model, List<String[]> turns, String image) throws Exception {
+        return ask(base, key, model, turns, image, "image/jpeg");
+    }
+
+    /** data: base64 ek (görsel veya ses), mime: türü. */
+    public static String ask(String base, String key, String model, List<String[]> turns, String image, String mime) throws Exception {
         ApiException first;
-        try { return once(base, key, model, turns, image); }
+        try { return once(base, key, model, turns, image, mime); }
         catch (ApiException e) { first = e; }
         if (first.busy()) {
             Thread.sleep(1500);
-            try { return once(base, key, model, turns, image); }
+            try { return once(base, key, model, turns, image, mime); }
             catch (ApiException e) { first = e; }
         }
         // Kota model başına ayrıdır, yedek modelde hak kalmış olabilir
         if ((!first.busy() && first.code != 429) || model.equals(FALLBACK_MODEL)) throw first;
-        try { return once(base, key, FALLBACK_MODEL, turns, image); }
+        try { return once(base, key, FALLBACK_MODEL, turns, image, mime); }
         catch (ApiException other) { throw first; }
     }
 
@@ -115,19 +122,19 @@ public final class Gemini {
         } catch (Exception e) { return ""; }
     }
 
-    private static String once(String base, String key, String model, List<String[]> turns, String image) throws Exception {
+    private static String once(String base, String key, String model, List<String[]> turns, String image, String mime) throws Exception {
         if (!model.matches("[A-Za-z0-9._-]+")) throw new ApiException(error(404));
         if (!key.matches("[!-~]+")) throw new ApiException(error(401));
         HttpURLConnection c = (HttpURLConnection) new URL(base + model + ":generateContent").openConnection();
         c.setInstanceFollowRedirects(false);
         c.setRequestMethod("POST");
         c.setConnectTimeout(15000);
-        c.setReadTimeout(60000);
+        c.setReadTimeout(mime.startsWith("audio") ? 180000 : 60000);
         c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
         c.setRequestProperty("x-goog-api-key", key);
         c.setDoOutput(true);
         OutputStream os = c.getOutputStream();
-        try { os.write(body(turns, image).toString().getBytes("UTF-8")); } finally { os.close(); }
+        try { os.write(body(turns, image, mime).toString().getBytes("UTF-8")); } finally { os.close(); }
         int code = c.getResponseCode();
         if (code != 200) throw new ApiException(code, code == 429 ? detail(c, key) : "");
         InputStream in = c.getInputStream();
