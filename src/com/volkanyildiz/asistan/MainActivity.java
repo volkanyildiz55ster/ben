@@ -85,6 +85,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     @Override protected void onCreate(Bundle state) {
         prefs = getSharedPreferences("ayarlar", MODE_PRIVATE);
+        // 13. sürümün yeni görünümü bir kez varsayılan yapılır; kullanıcı sonra değiştirebilir
+        if (!prefs.getBoolean("look13", false)) prefs.edit().putInt("theme", 5).putBoolean("look13", true).apply();
         theme = Theme.get(prefs.getInt("theme", 0));
         setTheme(theme.light ? android.R.style.Theme_Material_Light_NoActionBar : android.R.style.Theme_Material_NoActionBar);
         super.onCreate(state);
@@ -250,6 +252,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         boolean fx = prefs.getBoolean("fx", true);
         resumed = true;
         hud.animated = fx;
+        hud.hologram = prefs.getBoolean("hologram", true);
         chat.animated = fx;
         hud.invalidate();
     }

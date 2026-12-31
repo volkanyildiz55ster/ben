@@ -17,6 +17,7 @@ public final class Theme {
         new Theme("Mor Gece", 0xFFC78CFF, 0xFFC78CFF, 0xC0160A28, 0xFFF0E4FF, 0xFF120822, 0xFF27143F, false),
         new Theme("Altın", 0xFFFFC83C, 0xFFFFC83C, 0xC01C1405, 0xFFFFF1CC, 0xFF140E03, 0xFF2B2008, false),
         new Theme("Açık", 0xFF00695C, 0xFF5CFFE1, 0xF0F4F8FB, 0xFF10202B, 0xFFEEF4F8, 0xFFFFFFFF, true),
+        new Theme("Kızıl Çekirdek", 0xFFFF4A3D, 0xFFFF4A3D, 0xD0140A10, 0xFFF2E9EC, 0xFF07080E, 0xFF15121C, false),
     };
 
     public static Theme get(int i) { return ALL[i < 0 || i >= ALL.length ? 0 : i]; }

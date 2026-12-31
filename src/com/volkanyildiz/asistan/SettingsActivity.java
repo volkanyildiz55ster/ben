@@ -87,6 +87,7 @@ public class SettingsActivity extends Activity {
         });
         section.addView(text("Tema", 13, theme.text));
         section.addView(themes);
+        check("Holografik çekirdek (kapalıysa robot görseli)", "hologram", true, null);
         check("Görsel efektler ve animasyonlar", "fx", true, null);
 
         section("Ses");
@@ -237,6 +238,15 @@ public class SettingsActivity extends Activity {
         Button b = new Button(this);
         b.setText(label);
         b.setAllCaps(false);
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor((theme.accent & 0x00FFFFFF) | 0x22000000);
+        shape.setStroke(dp(1), theme.accent);
+        shape.setCornerRadius(dp(4));
+        b.setBackground(shape);
+        b.setTextColor(theme.text);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(8);
+        b.setLayoutParams(lp);
         b.setOnClickListener(l);
         parent.addView(b);
     }

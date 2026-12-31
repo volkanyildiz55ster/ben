@@ -17,6 +17,9 @@ public class SceneView extends View {
     private int nextTap;
     private final Matrix sweep = new Matrix();
     public boolean animated = true;
+    /** true: holografik çekirdek, false: robot görselleri. */
+    public boolean hologram = true;
+    private final HudCore core = new HudCore();
     /** Mikrofon ses seviyesi 0..1; -1 ise yapay dalga. */
     public float level = -1;
     private float mix;
@@ -122,6 +125,15 @@ public class SceneView extends View {
         int rgb = state == LISTENING ? 0x5CFF9D : state == THINKING ? 0xFFC83C : state == LOCATING ? 0x5CB8FF : accent;
         float speed = state == IDLE ? 1 : 3;
 
+        if (hologram) {
+            c.drawColor(0xFF07080E);
+            float loud = state == LISTENING && level >= 0 ? level : state == SPEAKING ? .9f : state == THINKING ? .4f : 0;
+            core.draw(c, w, h, t, speed, loud, rgb);
+            if (animated) effects(c, w, h, w / 756, w / 2, h * .38f, rgb);
+            status(c, w, h, rgb);
+            return;
+        }
+
         // Robot ekranın üst-orta bölümünde kalsın diye resim biraz yukarı kaydırılır.
         long nowNanos = System.nanoTime();
         float dt = frame == 0 ? 0 : Math.min(.1f, (nowNanos - frame) / 1e9f);
@@ -202,8 +214,11 @@ public class SceneView extends View {
         }
 
         if (animated) effects(c, w, h, s, w / 2, top + 640 * s, rgb);
+        status(c, w, h, rgb);
+    }
 
-        String[] names = {"ROBOTA DOKUN", "DİNLİYORUM", "DÜŞÜNÜYORUM", "KONUŞUYORUM", "KONUM ARANIYOR"};
+    private void status(Canvas c, float w, float h, int rgb) {
+        String[] names = {hologram ? "ÇEKİRDEĞE DOKUN" : "ROBOTA DOKUN", "DİNLİYORUM", "DÜŞÜNÜYORUM", "KONUŞUYORUM", "KONUM ARANIYOR"};
         BatteryManager bm = (BatteryManager) getContext().getSystemService(Context.BATTERY_SERVICE);
         paint.setTypeface(Typeface.MONOSPACE);
         paint.setTextAlign(Paint.Align.CENTER);
