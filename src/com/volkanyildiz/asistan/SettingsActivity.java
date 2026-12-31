@@ -506,7 +506,11 @@ public class SettingsActivity extends Activity {
                             prefs.edit().putString("google", name).apply();
                             toast("Google hesabı bağlandı.");
                             recreate();
-                        } catch (Exception e) { toast("İzin alınamadı. Google Cloud kurulumu tamamlanmış olmalı."); }
+                        } catch (android.accounts.OperationCanceledException e) { toast("Google izni verilmedi."); }
+                        catch (java.io.IOException e) { toast("Google'a ulaşılamadı. İnterneti kontrol edip yeniden deneyin."); }
+                        catch (Exception e) {
+                            toast("İzin alınamadı. Google Cloud kurulumu tamamlanmış olmalı." + (e.getMessage() == null ? "" : " (" + e.getMessage() + ")"));
+                        }
                     }
                 }, null);
     }
