@@ -1,6 +1,7 @@
 package com.volkanyildiz.asistan;
 
 import android.content.Context;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
@@ -50,6 +51,14 @@ public class ChatView extends ScrollView {
         box.removeAllViews();
     }
 
+    /** Üst düzen çocukları kırpmadığı için kaydırılan balonlar başlığın üstüne taşıyordu; sohbet kendi alanında kalır. */
+    @Override public void draw(Canvas c) {
+        c.save();
+        c.clipRect(getScrollX(), getScrollY(), getScrollX() + getWidth(), getScrollY() + getHeight());
+        super.draw(c);
+        c.restore();
+    }
+
     private void toEnd() {
         post(new Runnable() { public void run() { fullScroll(View.FOCUS_DOWN); } });
     }
@@ -65,7 +74,7 @@ public class ChatView extends ScrollView {
         GradientDrawable d = new GradientDrawable();
         float r = dp(18), s = dp(4);
         d.setCornerRadii(mine ? new float[]{r, r, r, r, s, s, r, r} : new float[]{r, r, r, r, r, r, s, s});
-        d.setColor(mine ? theme.accent : theme.card);
+        d.setColor(mine ? theme.accent : (theme.card & 0x00FFFFFF) | 0xE6000000); // yazı arkadaki efektlerden ayrışsın
         if (!mine) d.setStroke(1, (theme.accent & 0x00FFFFFF) | 0x66000000);
         t.setBackground(d);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
