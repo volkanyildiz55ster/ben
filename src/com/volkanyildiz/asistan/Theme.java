@@ -20,5 +20,8 @@ public final class Theme {
         new Theme("Kızıl Çekirdek", 0xFFFF4A3D, 0xFFFF4A3D, 0xD0140A10, 0xFFF2E9EC, 0xFF07080E, 0xFF15121C, false),
     };
 
+    /** Ana ekranın sabit görünümü (NEBULA X); tema listesinde yer almaz. */
+    static final Theme NEBULA = new Theme("Nebula X", 0xFF2CF5E0, 0xFF2CF5E0, 0xC0081231, 0xFFE2F1FF, 0xFF01020A, 0x99091633, false);
+
     public static Theme get(int i) { return ALL[i < 0 || i >= ALL.length ? 0 : i]; }
 }

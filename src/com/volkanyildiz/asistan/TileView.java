@@ -13,7 +13,7 @@ public class TileView extends View {
     private final int kind;
     private final Theme theme;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF box = new RectF();
+    private final Path shape = new Path();
     private final Rect seen = new Rect();
     private final Icons icons = new Icons();
 
@@ -37,18 +37,26 @@ public class TileView extends View {
         boolean move = getContext().getSharedPreferences("ayarlar", Context.MODE_PRIVATE).getBoolean("fx", true);
         float t = move ? (System.nanoTime() / 1000000 % 3600000) / 1000f : 1.2f;
         int tint = Icons.tint(kind) & 0x00FFFFFF;
-        box.set(3, 3, w - 3, h - 3);
+        // Köşeleri kesik cam tuş, üstte simge renginde ışık çizgisi
+        float cut = u * .24f;
+        shape.rewind();
+        shape.moveTo(3 + cut, 3);
+        shape.lineTo(w - 3, 3);
+        shape.lineTo(w - 3, h - 3 - cut);
+        shape.lineTo(w - 3 - cut, h - 3);
+        shape.lineTo(3, h - 3);
+        shape.lineTo(3, 3 + cut);
+        shape.close();
         p.setStyle(Paint.Style.FILL);
-        // Cam kart: üstte simge renginden hafif ışık, ince renkli çerçeve
         p.setColor(isPressed() ? tint | 0x88000000 : theme.card);
-        c.drawRoundRect(box, u * .22f, u * .22f, p);
-        p.setShader(new LinearGradient(0, 0, 0, h, tint | 0x55000000, tint, Shader.TileMode.CLAMP));
-        c.drawRoundRect(box, u * .22f, u * .22f, p);
-        p.setShader(null);
+        c.drawPath(shape, p);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(2);
-        p.setColor(tint | 0xAA000000);
-        c.drawRoundRect(box, u * .22f, u * .22f, p);
+        p.setColor(0x662CF5E0);
+        c.drawPath(shape, p);
+        p.setStrokeWidth(u * .035f);
+        p.setColor(tint | 0xFF000000);
+        c.drawLine(3 + cut, 4, w * .66f, 4, p);
         float x = w / 2;
         icons.draw(c, kind, x, h * .39f, u * .22f, t);
         p.setStyle(Paint.Style.FILL);
