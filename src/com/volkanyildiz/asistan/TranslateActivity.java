@@ -206,6 +206,7 @@ public class TranslateActivity extends Activity implements TextToSpeech.OnInitLi
 
     @Override protected void onResume() {
         super.onResume();
+        WakeService.hold("ceviri", true);
         shown = true;
     }
 
@@ -214,6 +215,7 @@ public class TranslateActivity extends Activity implements TextToSpeech.OnInitLi
         shown = false;
         if (mic.listening()) stop();
         else if (tts != null) tts.stop();
+        WakeService.hold("ceviri", false);
         super.onPause();
     }
 

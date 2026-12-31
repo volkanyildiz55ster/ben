@@ -32,6 +32,10 @@ public class Morning extends BroadcastReceiver {
 
     @Override public void onReceive(final Context context, Intent intent) {
         schedule(context);
+        if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())
+                && context.getSharedPreferences("ayarlar", Context.MODE_PRIVATE).getBoolean("nebula", false))
+            show(context, "uyandirma_bilgi", "Hey Nebula bilgisi", 92, "Hey Nebula duraklatıldı",
+                    "Telefon yeniden başladı. Dinlemeyi açmak için uygulamaya dokunun.");
         if (!SHOW.equals(intent.getAction())) Reminders.scheduleAll(context);
         if (!SHOW.equals(intent.getAction())) context.sendBroadcast(new Intent(context, Prayer.class).setAction(Prayer.REFRESH));
         if (!SHOW.equals(intent.getAction())) return;
@@ -49,22 +53,30 @@ public class Morning extends BroadcastReceiver {
         }).start();
     }
 
-    static void show(Context c, String id, String name, int number, String title, String text) {
-        show(c, id, name, number, title, text, 3);
-    }
-
-    static void show(Context c, String id, String name, int number, String title, String text, int importance) {
-        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+    /** Kanalı kurulmuş bildirim hazırlayıcısı; kurulamazsa null. */
+    static Notification.Builder builder(Context c, String id, String name, int importance) {
         Notification.Builder b = new Notification.Builder(c);
         if (Build.VERSION.SDK_INT >= 26) {
             // NotificationChannel derleme kitaplığında yok, bu yüzden yansıma kullanılır
             try {
                 Class<?> type = Class.forName("android.app.NotificationChannel");
                 Object channel = type.getConstructor(String.class, CharSequence.class, int.class).newInstance(id, name, importance);
-                NotificationManager.class.getMethod("createNotificationChannel", type).invoke(nm, channel);
+                NotificationManager.class.getMethod("createNotificationChannel", type)
+                        .invoke(c.getSystemService(Context.NOTIFICATION_SERVICE), channel);
                 Notification.Builder.class.getMethod("setChannelId", String.class).invoke(b, id);
-            } catch (Exception e) { return; }
+            } catch (Exception e) { return null; }
         }
+        return b;
+    }
+
+    static void show(Context c, String id, String name, int number, String title, String text) {
+        show(c, id, name, number, title, text, 3);
+    }
+
+    static void show(Context c, String id, String name, int number, String title, String text, int importance) {
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        Notification.Builder b = builder(c, id, name, importance);
+        if (b == null) return;
         PendingIntent open = PendingIntent.getActivity(c, 2, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         b.setSmallIcon(R.drawable.ic_star).setContentTitle(title).setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text)).setContentIntent(open).setAutoCancel(true);

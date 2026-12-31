@@ -124,8 +124,14 @@ public class RecordActivity extends Activity {
         else Toast.makeText(this, "Mikrofon izni verilmedi.", Toast.LENGTH_LONG).show();
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        WakeService.hold("kayit", true);
+    }
+
     @Override protected void onPause() {
         stop();
+        WakeService.hold("kayit", false);
         super.onPause();
     }
 

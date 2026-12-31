@@ -63,7 +63,7 @@ final class FxSound {
     void update() {
         if (pool == null) return;
         boolean want = resumed && ambientReady && allowed() && FxState.state == FxState.IDLE
-                && prefs.getBoolean("sndAmbient", false) && !prefs.getBoolean("wake", false);
+                && prefs.getBoolean("sndAmbient", false) && !prefs.getBoolean("wake", false) && !prefs.getBoolean("nebula", false);
         if (want && stream == 0) stream = pool.play(ambient, .25f, .25f, 0, -1, 1);
         else if (!want && stream != 0) { pool.stop(stream); stream = 0; }
     }

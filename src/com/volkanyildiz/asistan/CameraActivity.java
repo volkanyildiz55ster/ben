@@ -290,6 +290,7 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
 
     @Override protected void onResume() {
         super.onResume();
+        WakeService.hold("kamera", true);
         resumed = true;
         open();
     }
@@ -297,6 +298,7 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
     @Override protected void onPause() {
         resumed = false;
         close();
+        WakeService.hold("kamera", false);
         super.onPause();
     }
 

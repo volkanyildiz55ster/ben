@@ -110,6 +110,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private long askedReminder;
     /** Onay bekleyen güvenlik cihazı işlemi. */
     private HomeApi.Command pendingHome;
+    private TextView wakeBar;
     private long askedHome;
     private LinearLayout chips;
     private final Mic wakeMic = new Mic();
@@ -166,6 +167,21 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         chipStrip.setHorizontalScrollBarEnabled(false);
         chipStrip.addView(chips);
         root.addView(chipStrip);
+
+        wakeBar = label("", 13, 0xFFFFFFFF);
+        wakeBar.setGravity(Gravity.CENTER);
+        wakeBar.setPadding(dp(8), dp(7), dp(8), dp(7));
+        wakeBar.setBackgroundColor(0xFFB3203A);
+        wakeBar.setVisibility(View.GONE);
+        wakeBar.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                prefs.edit().putBoolean("nebula", false).putBoolean("wake", false).apply();
+                WakeService.stop(MainActivity.this);
+                wakeMic.cancel();
+                updateWakeBar();
+            }
+        });
+        root.addView(wakeBar, 1);
 
         chat = new ChatView(this, FxSkin.theme());
         chat.animated = prefs.getBoolean("fx", true);
@@ -377,6 +393,25 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         Reminders.scheduleAll(this);
         handler.removeCallbacks(wakeTick);
         handler.postDelayed(wakeTick, 1500);
+        WakeService.listener(new WakeService.Listener() {
+            public void heard(String command) {
+                if (!resumed || busy || mic.listening() || !hasWindowFocus()) return;
+                if (command.isEmpty()) listen();
+                else { beep(); byVoice = true; run(command); }
+            }
+            public void changed() { updateWakeBar(); }
+        });
+        WakeService.hold("ana", false);
+        if (prefs.getBoolean("nebula", false)) WakeService.start(this);
+        else WakeService.stop(this);
+        final String woke = WakeService.take();
+        if (woke != null) {
+            if (woke.isEmpty()) listenRequested = true;
+            else handler.postDelayed(new Runnable() {
+                public void run() { if (resumed && !busy) { byVoice = true; MainActivity.this.run(woke); } }
+            }, 600);
+        }
+        updateWakeBar();
         if (listenRequested) {
             listenRequested = false;
             handler.postDelayed(new Runnable() { public void run() { if (resumed && !busy && !mic.listening()) listen(); } }, 600);
@@ -406,6 +441,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if (mic.listening()) stopMic();
         handler.removeCallbacks(wakeTick);
         wakeMic.cancel();
+        WakeService.listener(null);
+        WakeService.hold("ana", false);
         parallax.stop();
         clock.stop();
         handler.removeCallbacks(deviceTick);
@@ -1086,6 +1123,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if (mic.listening()) { byVoice = false; stopMic(); return; }
         wakeMic.cancel();
         if (tts != null) tts.stop();
+        WakeService.hold("ana", true);
         if (!SpeechRecognizer.isRecognitionAvailable(this)) { listenWithDialog(); return; }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MIC);
@@ -1120,6 +1158,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private void stopMic() {
         mic.cancel();
+        WakeService.hold("ana", false);
         FxState.level = -1;
         hud.setState(FxState.IDLE);
         micButton.set(false, 0);
@@ -1475,8 +1514,21 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private boolean english() { return prefs.getBoolean("english", false); }
 
+    /** Mikrofon arka planda veya sürekli açıkken ekranda görünür; dokununca kapanır. */
+    private void updateWakeBar() {
+        if (wakeBar == null) return;
+        int state = WakeService.state();
+        boolean inApp = prefs.getBoolean("wake", false)
+                && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+        wakeBar.setText(state == WakeService.LISTENING ? "● HEY NEBULA DİNLİYOR · kapatmak için dokunun"
+                : inApp ? "● MİKROFON AÇIK (Hey Yıldız) · kapatmak için dokunun"
+                : "HEY NEBULA BEKLEMEDE · kapatmak için dokunun");
+        wakeBar.setBackgroundColor(state == WakeService.LISTENING || inApp ? 0xFFB3203A : 0xFF4A4F6A);
+        wakeBar.setVisibility(state != WakeService.OFF || inApp ? View.VISIBLE : View.GONE);
+    }
+
     private void wake() {
-        if (!prefs.getBoolean("wake", false) || busy || mic.listening() || wakeMic.listening() || !hasWindowFocus()) return;
+        if (WakeService.state() == WakeService.LISTENING || !prefs.getBoolean("wake", false) || busy || mic.listening() || wakeMic.listening() || !hasWindowFocus()) return;
         if (tts != null && tts.isSpeaking()) return;
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return;
         if (!SpeechRecognizer.isRecognitionAvailable(this)) return;

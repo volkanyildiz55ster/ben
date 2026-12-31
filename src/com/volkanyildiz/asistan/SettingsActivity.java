@@ -130,6 +130,9 @@ public class SettingsActivity extends Activity {
 
         section("Asistan");
         check("\"Hey Yıldız\" ile uyandır (yalnızca uygulama açıkken)", "wake", false, null);
+        nebula();
+        check("\"Hey Nebula\" yalnızca şarjdayken dinlesin", "uyanSarj", true, null);
+        section.addView(text("Arka planda dinleme pili tüketir (henüz ölçülmedi). Ses, telefonun ses tanıma servisine gider ve internete gönderilebilir. Uygulama kapalıyken söz duyulursa bildirime dokunmanız gerekir.", 12, theme.text));
         check("İngilizce sesli mod (English voice mode)", "english", false, null);
         section.addView(text("Uyandırma modu mikrofonu sürekli dinletir; pil tüketimi artar ve bazı telefonlar her seferinde bip sesi çıkarır. Sesiniz telefonun ses tanıma servisine gider.", 12, theme.text));
 
@@ -387,6 +390,39 @@ public class SettingsActivity extends Activity {
     }
 
     /** E-posta özeti kapalı başlar; açılırken bildirim erişiminin ne gösterdiği anlatılır. */
+    private CheckBox nebulaBox;
+
+    private void nebula() {
+        nebulaBox = new CheckBox(this);
+        nebulaBox.setText("\"Hey Nebula\" arka planda dinleme");
+        nebulaBox.setTextColor(theme.text);
+        nebulaBox.setChecked(prefs.getBoolean("nebula", false));
+        nebulaBox.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            public void onCheckedChanged(CompoundButton b, boolean on) {
+                prefs.edit().putBoolean("nebula", on).apply();
+                if (!on) { WakeService.stop(SettingsActivity.this); return; }
+                java.util.List<String> ask = new java.util.ArrayList<String>();
+                if (checkSelfPermission("android.permission.RECORD_AUDIO") != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                    ask.add("android.permission.RECORD_AUDIO");
+                if (android.os.Build.VERSION.SDK_INT >= 33
+                        && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                    ask.add("android.permission.POST_NOTIFICATIONS");
+                if (ask.isEmpty()) WakeService.start(SettingsActivity.this);
+                else requestPermissions(ask.toArray(new String[0]), 9);
+            }
+        });
+        section.addView(nebulaBox);
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        super.onRequestPermissionsResult(code, names, results);
+        if (code != 9 || nebulaBox == null) return;
+        if (checkSelfPermission("android.permission.RECORD_AUDIO") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            nebulaBox.setChecked(false);
+            toast("Mikrofon izni olmadan dinlenemez.");
+        } else WakeService.start(this);
+    }
+
     private void mail() {
         final CheckBox box = new CheckBox(this);
         box.setText("Gmail özeti (bildirimlerden gönderen ve konu)");
