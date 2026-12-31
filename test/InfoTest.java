@@ -64,6 +64,13 @@ public class InfoTest {
         cmd("modeller", "PERSONA", null);
         cmd("çevirmen moduna geç", "PERSONA", null);
         eq(Brain.handle("şef modu").hour, Persona.CHEF);
+        eq(Brain.handle("atlas modu").hour, Persona.ATLAS);
+        eq(Brain.handle("bekçi modu").hour, Persona.BEKCI);
+        eq(Brain.handle("Titan modu").hour, Persona.TITAN);
+        cmd("durum raporu", "REPORT", null);
+        eq(Persona.ALL.length, 10);
+        for (Persona p : Persona.ALL) for (String[] a : p.actions)
+            if (a[1].startsWith("cmd:")) eq(Brain.handle(a[1].substring(4)).type != Brain.Type.AI, true);
         eq(Persona.ingredients("Malzemeler:\n- 2 yumurta\n• tuz\n3. süt\n\n200 g un"), "[2 yumurta, tuz, süt, 200 g un]");
         eq(Persona.role(Persona.TRANSLATOR, "Almanca").contains("Almanca"), true);
         for (Persona p : Persona.ALL) for (String[] a : p.actions)

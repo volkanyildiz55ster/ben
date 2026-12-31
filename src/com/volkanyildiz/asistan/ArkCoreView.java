@@ -23,6 +23,8 @@ final class ArkCoreView extends View {
     private int strength = 1;
     private float intro = 1;
     private final Path sector = new Path();
+    private final PersonaArt art = new PersonaArt();
+    private int persona, personaColor;
     private int color = 0xFF2CF5E0, light = 0xFF2CF5E0;
 
     ArkCoreView(Context c) {
@@ -53,6 +55,13 @@ final class ArkCoreView extends View {
     /** Açılışta halkalar sırayla çizilir; 1 tamamlanmış hâl. */
     void intro(float t) {
         intro = t;
+        invalidate();
+    }
+
+    /** Atlas, Bekçi, Titan kendi görünümünü çizer; 0 ise ark halkaları. */
+    void persona(int style, int color) {
+        persona = style;
+        personaColor = color;
         invalidate();
     }
 
@@ -99,6 +108,12 @@ final class ArkCoreView extends View {
         float speed = strength == 0 ? .4f : strength == 1 ? 1 : 1.4f;
         c.save();
         c.scale(1 + level * .12f, 1 + level * .12f, cx, cy);
+        if (persona > 0) {
+            art.draw(c, persona, personaColor, cx, cy, r, strength == 0 ? now / 2 : now, Math.min(1, intro * 1.5f));
+            c.restore();
+            if (running) postInvalidateOnAnimation();
+            return;
+        }
         for (int i = 0; i < RINGS; i++) {
             float drawn = Math.max(0, Math.min(1, intro * 2.2f - i * .3f));
             if (drawn <= 0) continue;

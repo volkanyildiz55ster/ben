@@ -110,6 +110,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private long askedReminder;
     /** Onay bekleyen güvenlik cihazı işlemi. */
     private HomeApi.Command pendingHome;
+    private final ArrayList<String> chain = new ArrayList<String>();
     private TextView wakeBar;
     private long askedHome;
     private LinearLayout chips;
@@ -1235,6 +1236,16 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         append("Siz: " + command);
         overlay.wave();
         if (english()) { runEnglish(command); return; }
+        if (persona == Persona.TITAN) { // zincir komut: "… ve sonra …"
+            String[] parts = command.split("(?iu)\\s+ve sonra\\s+");
+            if (parts.length > 1) {
+                chain.clear();
+                for (int i = 1; i < parts.length && i < 4; i++) chain.add(parts[i]);
+                command = parts[0];
+                handler.removeCallbacks(chainStep);
+                handler.postDelayed(chainStep, 1200);
+            }
+        }
         if (pendingHome != null) {
             HomeApi.Command waiting = pendingHome;
             pendingHome = null;
@@ -1362,7 +1373,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 prefs.edit().putInt("persona", r.hour).apply();
                 applyPersona();
                 answer(Persona.get(r.hour).name + " modeli hazır.");
+                if (PersonaArt.style(r.hour) > 0) startActivity(new Intent(this, PersonaIntroActivity.class));
                 break;
+            case REPORT: answer(report()); break;
             case RECORD: record(); break;
             case SCAN: scan(); break;
             case WALLPAPER: wallpaper(); break;
@@ -1528,6 +1541,34 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private boolean english() { return prefs.getBoolean("english", false); }
 
     /** Mikrofon arka planda veya sürekli açıkken ekranda görünür; dokununca kapanır. */
+    /** Zincirin sıradaki komutu, öncekinin yanıtı bitince çalışır; onay sorulursa zincir durur. */
+    private final Runnable chainStep = new Runnable() {
+        public void run() {
+            if (!resumed || pendingHome != null || pendingReminder != null) { chain.clear(); return; }
+            if (chain.isEmpty()) return;
+            if (busy || tts != null && tts.isSpeaking()) { handler.postDelayed(this, 500); return; }
+            MainActivity.this.run(chain.remove(0));
+            if (!chain.isEmpty()) handler.postDelayed(this, 1200);
+        }
+    };
+
+    /** Cihazdaki bilgilerden rapor; hiçbir yere gönderilmez. */
+    private String report() {
+        StringBuilder out = new StringBuilder("Durum raporu · " + new SimpleDateFormat("d MMMM, HH:mm", TR).format(new Date()));
+        BatteryManager bm = (BatteryManager) getSystemService(BATTERY_SERVICE);
+        out.append("\nPil: yüzde ").append(bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY));
+        if (System.currentTimeMillis() - prefs.getLong("wxTime", 0) < 3 * 3600000L && prefs.contains("wxCode"))
+            out.append("\nHava: ").append(prefs.getString("place", "")).append(' ').append(prefs.getInt("wxTemp", 0))
+                    .append(" derece, ").append(Weather.describe(prefs.getInt("wxCode", 0)));
+        if (Reminders.enabled(this)) out.append("\nHatırlatıcı sayısı: ").append(Reminders.all(this).size());
+        if (Notes.enabled(this)) {
+            int open = 0;
+            for (Notes.Item i : Notes.all(this, Notes.TODOS)) if (!i.done) open++;
+            out.append("\nBekleyen iş: ").append(open);
+        }
+        return out.toString();
+    }
+
     private void updateWakeBar() {
         if (wakeBar == null) return;
         int state = WakeService.state();

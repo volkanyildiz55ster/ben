@@ -12,7 +12,7 @@ public final class Brain {
     public enum Type { SAY, TIME, DATE, YOUTUBE, MAPS, SEARCH, ALARM, TIMER, TORCH_ON, TORCH_OFF, DIAL, CAMERA, BATTERY,
         NOTE_ADD, NOTE_LIST, NOTE_CLEAR, NOTE_OPEN, TODO_ADD, TODO_LIST, SIM, UPDATE, APP, AI, LOCATION, WEATHER, THEME, VOLUME, RATE, STOP, REPEAT,
         MEDIA, BRIEF, REMIND, REMIND_LIST, MAIL, TRANSLATE, AGENDA, ADD_EVENT, CALL_CONTACT, MESSAGE, HISTORY,
-        MONEY, PRAYER, NEWS, SHOP_ADD, SHOP_LIST, SHOP_CLEAR, TALK, RECORD, SCAN, WALLPAPER, PERSONA, SMALLTALK }
+        MONEY, PRAYER, NEWS, SHOP_ADD, SHOP_LIST, SHOP_CLEAR, TALK, RECORD, SCAN, WALLPAPER, PERSONA, REPORT, SMALLTALK }
 
     public static final class Reply {
         public final Type type;
@@ -159,10 +159,11 @@ public final class Brain {
                 && has(c, "namaz|ezan|iftar|sahur|imsak|ikindi|yatsı")) return act(Type.PRAYER, "");
         if (c.matches("((son|güncel) )?(haberler(i)?|haber başlıkları(nı)?)( oku| göster| aç| ver| neler)?|son dakika( haberleri)?|gündemde (ne|neler) var"))
             return act(Type.NEWS, "");
+        if (c.matches("(sistem )?durum raporu( ver| göster)?")) return act(Type.REPORT, "");
         if (c.matches("(asistan )?model(ler|i)?( aç| göster| seç| değiştir)?|asistan (seç|değiştir)")) return num(Type.PERSONA, -1);
-        Matcher mode = Pattern.compile("^(yıldız|öğretmen|şef|koç|çevirmen|masalcı|yazar) (modu(na geç|nu aç)?|model(i|ine geç)?)$").matcher(c);
+        Matcher mode = Pattern.compile("^(yıldız|öğretmen|şef|koç|çevirmen|masalcı|yazar|atlas|bekçi|titan) (modu(na geç|nu aç)?|model(i|ine geç)?)$").matcher(c);
         if (mode.find()) return num(Type.PERSONA,
-                Arrays.asList("yıldız", "öğretmen", "şef", "koç", "çevirmen", "masalcı", "yazar").indexOf(mode.group(1)));
+                Arrays.asList("yıldız", "öğretmen", "şef", "koç", "çevirmen", "masalcı", "yazar", "atlas", "bekçi", "titan").indexOf(mode.group(1)));
         if (c.matches("(sohbet|konuşma) modu(nu)?( aç| başlat)?|kesintisiz sohbet( başlat)?")) return act(Type.TALK, "");
         if (c.matches("(ses|toplantı) kaydı( al| başlat| yap| aç)?|kayıt başlat|toplantıyı kaydet")) return act(Type.RECORD, "");
         if (has(c, "belge tara|belgeyi tara|metni (çıkar|kopyala)|yazıyı kopyala")) return act(Type.SCAN, "");

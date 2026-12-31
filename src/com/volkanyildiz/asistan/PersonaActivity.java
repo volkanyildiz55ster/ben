@@ -1,5 +1,6 @@
 package com.volkanyildiz.asistan;
 
+import android.content.Intent;
 import android.app.Activity;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
@@ -47,6 +48,7 @@ public class PersonaActivity extends Activity {
             card.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
                     prefs.edit().putInt("persona", n).apply();
+                    if (PersonaArt.style(n) > 0) startActivity(new Intent(PersonaActivity.this, PersonaIntroActivity.class));
                     finish();
                 }
             });

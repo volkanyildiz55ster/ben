@@ -328,6 +328,11 @@ public class LauncherActivity extends Activity {
         Access.read(this, prefs);
         core.run(!Access.still && prefs.getBoolean("fx", true));
         applyTheme();
+        int chosen = prefs.getInt("persona", 0);
+        Persona model = Persona.get(chosen);
+        core.persona(PersonaArt.style(chosen), model.color);
+        title.setText(PersonaArt.style(chosen) > 0 ? "NEBULA X · " + model.name.toUpperCase(new java.util.Locale("tr", "TR")) : "NEBULA X");
+        title.setTextColor(PersonaArt.style(chosen) > 0 ? model.color : ArkTheme.ALL[themeShown].ring);
         launching = false;
         int strength = strength();
         core.strength(strength);

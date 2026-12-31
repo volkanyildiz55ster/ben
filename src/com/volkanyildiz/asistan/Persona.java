@@ -8,7 +8,7 @@ import java.util.List;
  * "cmd:komut" komut çalıştırır, "lang:Dil|kod" çeviri dilini seçer, "shop" tarif malzemelerini listeye ekler.
  */
 public final class Persona {
-    public static final int YILDIZ = 0, TEACHER = 1, CHEF = 2, COACH = 3, TRANSLATOR = 4, STORY = 5, WRITER = 6;
+    public static final int YILDIZ = 0, TEACHER = 1, CHEF = 2, COACH = 3, TRANSLATOR = 4, STORY = 5, WRITER = 6, ATLAS = 7, BEKCI = 8, TITAN = 9;
 
     public final String name, icon, about, prompt;
     public final int color;
@@ -53,6 +53,22 @@ public final class Persona {
                 "Sen bir yazı yardımcısısın. İstenen metni doğrudan, gönderilmeye hazır biçimde yaz; başına ve sonuna açıklama ekleme.",
                 new String[][]{{"E-posta yaz", "fill:Şu konuda kibar bir e-posta yaz: "}, {"Metni düzelt", "fill:Şu metnin yazımını düzelt: "},
                         {"Kutlama mesajı", "fill:Şunun için kutlama mesajı yaz: "}, {"Daha resmi yap", "ask:Son yazdığın metni daha resmi yap."}}),
+        new Persona("Atlas", "🔷", "Nazik kişisel yardımcı: gününüzü düzenler. Sakin ses.", 0xFFF2C968, .9f, .95f,
+                "Adın Atlas. Nazik, sakin ve düzenli bir kişisel yardımcısın. Kullanıcıya 'efendim' diye hitap et.",
+                new String[][]{{"Günlük özet", "cmd:günlük özet"}, {"Hatırlatıcılarım", "cmd:hatırlatıcılarım"},
+                        {"Yapılacaklar", "cmd:yapılacaklarımı oku"}, {"Günümü planla", "fill:Bugün şunları yapacağım, sırala: "}}),
+        new Persona("Bekçi", "🛡", "Güvenlik ve telefon durumu odaklı. Kalın, ağır ses.", 0xFFFF5252, .7f, .9f,
+                "Adın Bekçi. Ciddi, kısa ve net konuşan bir güvenlik uzmanısın. Dijital güvenlik ve gizlilik konusunda koru ve uyar; "
+                        + "başkalarına zarar verecek işlerde yardım etme.",
+                new String[][]{{"Durum raporu", "cmd:durum raporu"}, {"Pil", "cmd:pil durumu"}, {"Fener", "cmd:feneri aç"},
+                        {"Güvenlik ipucu", "ask:Telefon güvenliği için bugün yapabileceğim bir şey söyle."}}),
+        new Persona("Titan", "✴", "En gelişmiş: durum raporu, zincir komut (\"… ve sonra …\") ve ayrıntılı analiz.", 0xFFB78CFF, .6f, 1.05f,
+                "Adın Titan. Çok yetenekli, kendinden emin bir asistansın. Sorulanı ayrıntılı ve düzenli çözümle: önce sonuç, "
+                        + "sonra gerekçe, sonra önerilen adımlar.",
+                new String[][]{{"Durum raporu", "cmd:durum raporu"}, {"Zincir komut", "fill:saat kaç ve sonra pil durumu"},
+                        {"Derin analiz", "fill:Şunu derinlemesine analiz et: "}, {"Günlük özet", "cmd:günlük özet"},
+                        {"Haberler", "cmd:haberler"}, {"Döviz", "cmd:döviz"}, {"Hava", "cmd:hava durumu"},
+                        {"Çeviri", "cmd:çeviri modu"}, {"Hatırlatıcılar", "cmd:hatırlatıcılarım"}}),
     };
 
     public static Persona get(int i) { return ALL[i < 0 || i >= ALL.length ? 0 : i]; }

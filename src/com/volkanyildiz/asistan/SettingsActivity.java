@@ -129,6 +129,9 @@ public class SettingsActivity extends Activity {
         section.addView(text("Konuşma hızı, ton ve ses seçimi ana ekrandaki \"Ses\" bölümündedir.", 13, theme.text));
 
         section("Asistan");
+        button(section, "Asistan modelleri (Atlas, Bekçi, Titan…)", new View.OnClickListener() {
+            public void onClick(View v) { startActivity(new Intent(SettingsActivity.this, PersonaActivity.class)); }
+        });
         check("\"Hey Yıldız\" ile uyandır (yalnızca uygulama açıkken)", "wake", false, null);
         nebula();
         check("\"Hey Nebula\" yalnızca şarjdayken dinlesin", "uyanSarj", true, null);
