@@ -58,6 +58,11 @@ public class InfoTest {
         eq(Persona.role(Persona.TRANSLATOR, "Almanca").contains("Almanca"), true);
         for (Persona p : Persona.ALL) for (String[] a : p.actions)
             eq(a[1].matches("(ask|fill|cmd):.+|lang:.+\\|[a-z]{2}|shop"), true);
+        eq(Speech.sentences("Hmm, bir bakalım… Saat 3.5 gibi. Olur mu? 😊"), "[Hmm, bir bakalım…, Saat 3.5 gibi., Olur mu?]");
+        eq(Speech.pause("Aslında…"), 420);
+        cmd("selam yıldız", "SMALLTALK", null);
+        cmd("nasılsın", "SMALLTALK", null);
+        cmd("selamlaşma adabı nedir", "AI", null);
         System.out.println("bilgi testleri geçti");
     }
 }

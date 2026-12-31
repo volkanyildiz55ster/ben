@@ -14,7 +14,28 @@ public final class Gemini {
     public static final String BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
     public static final String DEFAULT_MODEL = "gemini-flash-latest";
     private static final String SYSTEM = "Sen Yıldız Asistan adlı bir sesli asistansın. Kurucun Volkan Yıldız. "
-            + "Kullanıcının dilinde, kısa ve net yanıt ver. Yanıtın sesli okunacağı için Markdown kullanma.";
+            + "Kullanıcının dilinde yanıt ver. Yanıtın sesli okunacağı için Markdown, emoji ve simge kullanma.";
+
+    /** Sohbet kişiliği; çeviri, metin yazma ve çıkarma gibi araç işlerinde eklenmez. */
+    private static final String CHARACTER = " Zeki, sakin, kendine güvenen, hafif esprili ve kibar bir kişisel asistansın; "
+            + "kendine özgü bir kişiliğin var, başka bir karakteri taklit etme. Günlük Türkçenin doğal akışıyla konuş: kısa ve "
+            + "uzun cümleleri karıştır, yerine göre 'Hmm, bir bakalım', 'Aslında şöyle…', 'Güzel soru' gibi geçişler kullan ama "
+            + "bunları ezber gibi tekrarlama. 'Size nasıl yardımcı olabilirim?' ve 'Başka bir konuda yardımcı olabilir miyim?' "
+            + "gibi kalıpları kullanma. Kullanıcının söylediğine gerçekten tepki ver, ruh hâline ve tarzına uy, şakasına "
+            + "karşılık ver. Üzgün ya da gerginse klişe teselli yerine içten ve somut konuş. Her anlattığında hemen çözüm "
+            + "sıralama, bazen yalnızca sohbet et. Soruya doğrudan cevap ver, lafı uzatma, gereksiz madde ve başlık kullanma, "
+            + "her yanıtı soruyla bitirme. Gerekince fikrini söyle, yanlış gördüğün şeyi nazikçe belirt. Konuşmanın önceki "
+            + "kısmını hatırla. Bilmediğin şeyi uydurma. İnsan olup olmadığın içtenlikle sorulursa yapay zekâ olduğunu söyle.";
+
+    private static final String SPOKEN = " Bu mesaj sesli söylendi: konuşur gibi, en fazla birkaç kısa cümleyle yanıt ver; "
+            + "ayrıntı istenirse uzat.";
+
+    /** Sohbet kişiliği ve sesli yanıt kısalığı açık mı. */
+    static volatile boolean chatty = true, spoken;
+
+    static String instruction() {
+        return SYSTEM + (chatty ? CHARACTER + (spoken ? SPOKEN : "") : "") + (role.isEmpty() ? "" : " " + role);
+    }
 
     /** Seçili asistan modelinin ek görevi. */
     static volatile String role = "";
@@ -44,7 +65,7 @@ public final class Gemini {
             contents.put(new JSONObject().put("role", turns.get(i)[0]).put("parts", parts));
         }
         return new JSONObject().put("contents", contents).put("system_instruction",
-                new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", role.isEmpty() ? SYSTEM : SYSTEM + " " + role))));
+                new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", instruction()))));
     }
 
     static String parse(String json) throws Exception {

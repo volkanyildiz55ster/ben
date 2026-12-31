@@ -290,6 +290,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             public void onStart(String id) { setHud(NebulaView.SPEAKING); }
             public void onError(String id) { setHud(NebulaView.IDLE); }
             public void onDone(String id) {
+                if (!"reply".equals(id) && !"test".equals(id)) return;
                 runOnUiThread(new Runnable() {
                     public void run() {
                         hud.setState(NebulaView.IDLE);
@@ -378,6 +379,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         final boolean copy = copyNext || persona == Persona.WRITER && !plain;
         final boolean translated = persona == Persona.TRANSLATOR && !plain;
         final String role = plain ? "" : Persona.role(persona, prefs.getString("langName", "İngilizce"));
+        final boolean chatty = !plain && persona != Persona.TRANSLATOR && persona != Persona.WRITER;
+        final boolean aloud = byVoice || talking;
         copyNext = false;
         plainNext = false;
         listNext = false;
@@ -392,6 +395,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 String text = null, error = null;
                 try {
                     Gemini.role = role;
+                    Gemini.chatty = chatty;
+                    Gemini.spoken = aloud;
                     text = Gemini.ask(Gemini.BASE, key, model, turns,
                             image == null ? null : mime.startsWith("audio") ? bytes(image) : encode(image), mime);
                 } catch (Gemini.ApiException e) { error = e.getMessage(); }
@@ -414,7 +419,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         }
                         history.add(new String[]{"user", question});
                         history.add(new String[]{"model", reply});
-                        while (history.size() > 12) history.remove(0);
+                        while (history.size() > 30) history.remove(0);
                         if (translated) speakIn(reply, prefs.getString("langCode", "en"));
                         else if (english()) say(reply); else answer(reply);
                         if (copy) {
@@ -1046,6 +1051,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         }).setNegativeButton("Vazgeç", null).show();
                 break;
             case TALK: talk(true); break;
+            case SMALLTALK:
+                // Anahtar varsa sohbeti yapay zekâ sürdürür; yoksa hazır karşılık
+                if (prefs.getString("key", "").isEmpty()) answer(r.text);
+                else ask(command, null);
+                break;
             case PERSONA:
                 if (r.hour < 0) { models(); break; }
                 prefs.edit().putInt("persona", r.hour).apply();
@@ -1170,7 +1180,22 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if (ttsReady) voiceOfPersona();
         lastAnswer = s;
         append("Asistan: " + s);
-        if (ttsReady && (talking || prefs.getBoolean("voice", true))) tts.speak(s, TextToSpeech.QUEUE_FLUSH, null, "reply");
+        if (ttsReady && (talking || prefs.getBoolean("voice", true))) speakNaturally(s);
+    }
+
+    /** Cümle cümle okur: araya kısa duraksama koyar, tonu hafifçe değiştirir. */
+    private void speakNaturally(String s) {
+        List<String> parts = Speech.sentences(s);
+        float pitch = prefs.getFloat("pitch", 1f) * Persona.get(persona).pitch;
+        for (int i = 0; i < parts.size(); i++) {
+            String part = parts.get(i);
+            tts.setPitch(pitch * Speech.tone(part, i));
+            // Yalnızca son parça "reply" kimliği taşır; yeniden dinleme ona göre başlar
+            boolean last = i == parts.size() - 1;
+            tts.speak(part, i == 0 ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, last ? "reply" : "part");
+            if (!last) tts.playSilentUtterance(Speech.pause(part), TextToSpeech.QUEUE_ADD, "pause");
+        }
+        tts.setPitch(pitch);
     }
 
     private void voiceOfPersona() {

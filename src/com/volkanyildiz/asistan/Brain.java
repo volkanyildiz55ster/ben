@@ -12,7 +12,7 @@ public final class Brain {
     public enum Type { SAY, TIME, DATE, YOUTUBE, MAPS, SEARCH, ALARM, TIMER, TORCH_ON, TORCH_OFF, DIAL, CAMERA, BATTERY,
         NOTE_ADD, NOTE_LIST, NOTE_CLEAR, SIM, UPDATE, APP, AI, LOCATION, WEATHER, THEME, VOLUME, RATE, STOP, REPEAT,
         MEDIA, BRIEF, REMIND, AGENDA, ADD_EVENT, CALL_CONTACT, MESSAGE, HISTORY,
-        MONEY, PRAYER, NEWS, SHOP_ADD, SHOP_LIST, SHOP_CLEAR, TALK, RECORD, SCAN, WALLPAPER, PERSONA }
+        MONEY, PRAYER, NEWS, SHOP_ADD, SHOP_LIST, SHOP_CLEAR, TALK, RECORD, SCAN, WALLPAPER, PERSONA, SMALLTALK }
 
     public static final class Reply {
         public final Type type;
@@ -198,8 +198,8 @@ public final class Brain {
         if (c.matches("(.*\\s)?ara")) return act(Type.SEARCH, c.substring(0, c.length() - 3).trim());
         if (has(c, "saat kaç|saat$")) return act(Type.TIME, "");
         if (has(c, "tarih|bugün günlerden|hangi gün")) return act(Type.DATE, "");
-        if (has(c, "merhaba|selam")) return say("Merhaba! Size nasıl yardımcı olabilirim?");
-        if (has(c, "nasılsın")) return say("İyiyim, teşekkür ederim.");
+        if (c.matches("(merhaba|selam|selamlar)( yıldız)?")) return new Reply(Type.SMALLTALK, "Selam! Buradayım, seni dinliyorum.", 0, 0);
+        if (c.matches("((merhaba|selam) )?(yıldız )?nasılsın( yıldız)?")) return new Reply(Type.SMALLTALK, "Gayet iyiyim, devreler yerinde. Sen nasılsın?", 0, 0);
         if (c.endsWith(" aç")) return act(Type.APP, c.substring(0, c.length() - 3).trim());
         return act(Type.AI, input.trim());
     }

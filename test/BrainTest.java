@@ -15,10 +15,10 @@ public class BrainTest {
         eq("YouTube müzik aç", Brain.Type.YOUTUBE, "müzik");
         eq("harita Kadıköy", Brain.Type.MAPS, "kadıköy");
         eq("hava durumu ara", Brain.Type.SEARCH, "hava durumu");
-        eq("Merhaba", Brain.Type.SAY, null);
+        eq("Merhaba", Brain.Type.SMALLTALK, null);
         eq("Ankara nüfusu", Brain.Type.AI, "Ankara nüfusu");
         eq("Alarm sistemi nasıl çalışır?", Brain.Type.AI, null);
-        eq("nasılsın", Brain.Type.SAY, null);
+        eq("nasılsın", Brain.Type.SMALLTALK, null);
         eq("Spotify aç", Brain.Type.APP, "spotify");
         eq("", Brain.Type.SAY, null);
         eq("5 artı 3", Brain.Type.SAY, "Sonuç 8");
