@@ -34,13 +34,51 @@ final class CoreView extends GLSurfaceView implements GLSurfaceView.Renderer {
         setEGLContextClientVersion(2);
         setPreserveEGLContextOnPause(true);
         setRenderer(this);
+        setRenderMode(RENDERMODE_WHEN_DIRTY);
     }
 
-    /** Hız ve pil için en fazla 540 piksel genişlikte çizilir, ekran büyütür. */
+    /** Saniyede en fazla 30 kare: akıcı kalır, telefon ısınmaz. */
+    private final Runnable frames = new Runnable() {
+        public void run() {
+            if (!moving || !running) return;
+            requestRender();
+            postDelayed(this, 33);
+        }
+    };
+    private boolean running;
+    /** Çizim genişliği; telefon yetişemezse küçültülür. */
+    private volatile int limit = 440;
+    private float cost;
+    private int drawn;
+
+    private void start() {
+        removeCallbacks(frames);
+        post(frames);
+    }
+
+    @Override public void onResume() {
+        super.onResume();
+        running = true;
+        start();
+    }
+
+    @Override public void onPause() {
+        running = false;
+        removeCallbacks(frames);
+        super.onPause();
+    }
+
+    /** Hız ve pil için sınırlı genişlikte çizilir, ekran büyütür. */
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
         super.onSizeChanged(w, h, oldW, oldH);
         if (w <= 0 || h <= 0) return;
-        float k = Math.min(1, 540f / w);
+        resize();
+    }
+
+    private void resize() {
+        int w = getWidth(), h = getHeight();
+        if (w <= 0 || h <= 0) return;
+        float k = Math.min(1, limit / (float) w);
         getHolder().setFixedSize(Math.round(w * k), Math.round(h * k));
     }
 
@@ -50,7 +88,7 @@ final class CoreView extends GLSurfaceView implements GLSurfaceView.Renderer {
         speed = pace;
         if (animate != moving) {
             moving = animate;
-            setRenderMode(animate ? RENDERMODE_CONTINUOUSLY : RENDERMODE_WHEN_DIRTY);
+            if (animate) start();
         }
         if (!animate) requestRender();
     }
@@ -142,6 +180,18 @@ final class CoreView extends GLSurfaceView implements GLSurfaceView.Renderer {
         GLES20.glUniform2f(uLook, -dragX - tiltX * .45f, -dragY + tiltY * .35f);
         GLES20.glEnableVertexAttribArray(position);
         GLES20.glVertexAttribPointer(position, 2, GLES20.GL_FLOAT, false, 0, quad);
+        long begin = System.nanoTime();
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+        if (drawn < 45) {
+            GLES20.glFinish();
+            if (++drawn > 5) cost += (System.nanoTime() - begin) / 1e6f;
+            // 40 karelik ortalama 24 ms'yi aşarsa çözünürlüğü düşür ve yeniden ölç
+            if (drawn == 45 && cost / 40 > 24 && limit > 260) {
+                limit -= 90;
+                drawn = 0;
+                cost = 0;
+                post(new Runnable() { public void run() { resize(); } });
+            }
+        }
     }
 }

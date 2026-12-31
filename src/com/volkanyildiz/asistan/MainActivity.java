@@ -247,6 +247,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     View t = icons.getChildAt(i);
                     float off = Math.max(-1, Math.min(1, (t.getLeft() + t.getWidth() / 2f - middle) / (curved.getWidth() / 2f)));
                     t.setRotationY(-42 * off);
+                    t.invalidate(); // görünüme yeni girenlerin animasyonu sürsün
                 }
             }
         };

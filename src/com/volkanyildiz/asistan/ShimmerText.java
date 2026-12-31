@@ -30,6 +30,6 @@ public class ShimmerText extends TextView {
             getPaint().setShader(gradient);
         } else getPaint().setShader(null);
         super.onDraw(c);
-        if (animated) postInvalidateDelayed(32);
+        if (animated) postInvalidateDelayed(50);
     }
 }

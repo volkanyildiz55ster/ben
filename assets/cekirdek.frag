@@ -25,8 +25,8 @@ float noise(vec3 p) {
 }
 float fbm(vec3 p) {
     float v = 0.0, a = 0.5;
-    for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + vec3(1.7); a *= 0.5; }
-    return v;
+    for (int i = 0; i < 3; i++) { v += a * noise(p); p = p * 2.03 + vec3(1.7); a *= 0.5; }
+    return v * 1.07;
 }
 mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
 
@@ -105,10 +105,10 @@ void main() {
         float tCore = dc > 0.0 ? -bc - sqrt(dc) : 100.0;
         float t = -b - sqrt(disc), end = -b + sqrt(disc);
         bool metal = false;
-        for (int i = 0; i < 72; i++) {
+        for (int i = 0; i < 52; i++) {
             float d = rings(ro + rd * t);
             if (d < 0.0015) { metal = true; break; }
-            t += d * 0.85;
+            t += d * 0.92;
             if (t > end || t > tCore) break;
         }
         if (metal && t < tCore) {
@@ -151,7 +151,7 @@ void main() {
         if (out2 > 0.0) col += uColor * (exp(-out2 * 11.0) * 0.9 + exp(-out2 * 4.0) * 0.22 * flare) * (1.0 + uLevel);
     }
     /* çekirdeğin çevresinde 3B dolanan ışık tanecikleri, kuyruklarıyla */
-    for (int i = 0; i < 9; i++) {
+    for (int i = 0; i < 5; i++) {
         float fi = float(i);
         for (int k = 0; k < 3; k++) {
             float a = uTime * uSpeed * (0.55 + 0.09 * fi) + fi * 2.4 - float(k) * 0.07;

@@ -14,6 +14,7 @@ public class TileView extends View {
     private final Theme theme;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF box = new RectF();
+    private final Rect seen = new Rect();
     private final Icons icons = new Icons();
 
     public TileView(Context c, int kind, Theme theme) {
@@ -55,6 +56,7 @@ public class TileView extends View {
         p.setTextSize(u * .16f);
         p.setTextAlign(Paint.Align.CENTER);
         c.drawText(NAMES[kind], x, h * .9f, p);
-        if (move) postInvalidateDelayed(40);
+        // Yalnızca ekranda görünen simgeler, saniyede 15 kare
+        if (move && getGlobalVisibleRect(seen)) postInvalidateDelayed(66);
     }
 }
