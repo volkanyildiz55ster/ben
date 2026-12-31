@@ -1,14 +1,103 @@
-<!doctype html><html lang="tr"><meta charset="utf-8"><title>Yıldız Asistan Gizlilik Politikası</title><body>
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yıldız Asistan Gizlilik Politikası</title>
+<style>
+body { max-width: 46rem; margin: 0 auto; padding: 1rem; font: 1rem/1.6 sans-serif; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #999; padding: .4rem .6rem; text-align: left; vertical-align: top; }
+</style>
+</head>
+<body>
 <h1>Yıldız Asistan Gizlilik Politikası</h1>
 <p>Geliştirici: Volkan Yıldız · İletişim: [E-POSTA ADRESİNİZİ YAZIN] · Yürürlük: [TARİH]</p>
-<p>Uygulamanın kendine ait bir sunucusu yoktur; reklam ve analiz aracı içermez.</p>
-<h2>Üçüncü taraflara giden veriler</h2><ul>
-<li><b>Google Gemini:</b> API anahtarı girerseniz sorularınız, sohbetin son kısmı ve sormayı seçtiğiniz fotoğraflar gönderilir. Ücretsiz planda Google bunları hizmetlerini geliştirmek için kullanabilir.</li>
-<li><b>GitHub:</b> Play Store dışından kurulan sürümler güncelleme olup olmadığını GitHub'dan kontrol eder; GitHub IP adresinizi görür.</li>
-<li><b>Open-Meteo:</b> Hava durumu için konum koordinatı veya aradığınız şehir adı gönderilir.</li>
-<li><b>Telefonun ses tanıma ve adres servisleri (genellikle Google):</b> Mikrofon sesi ve konum koordinatı işlenir. "Hey Yıldız" modu açıksa uygulama ekrandayken mikrofon sürekli dinler.</li>
+<p>Bu metin, bazı ekranlarında "Nebula X" adı da görünen Yıldız Asistan Android uygulaması içindir. Uygulamanın kendine ait bir sunucusu yoktur; reklam ve analiz aracı içermez. Geliştirici, uygulamadaki verilerinizi almaz ve göremez. Bazı özellikler, çalışmak için aşağıda sayılan hizmetlere doğrudan telefonunuzdan veri gönderir.</p>
+
+<h2>Mikrofon ve arka planda dinleme</h2>
+<p>Uygulama konuşmayı yazıya çevirmek için telefonunuzun ses tanıma servisini (genellikle Google) kullanır. Bu servis sesi internete gönderebilir; sesin orada nasıl işlendiği o servisin gizlilik koşullarına bağlıdır.</p>
+<ul>
+<li><b>Mikrofon düğmesi, sohbet ve çeviri:</b> Mikrofon siz başlatınca açılır. Sürekli sohbet açıksa her yanıttan sonra yeniden dinler.</li>
+<li><b>"Hey Yıldız" (başlangıçta kapalı):</b> Açarsanız asistan ekranı açıkken mikrofon sürekli dinler.</li>
+<li><b>"Hey Nebula" arka planda dinleme (başlangıçta kapalı):</b> Açarsanız <b>başka bir uygulama kullanırken veya ekran kapalıyken de</b> mikrofon dinler ve duyulan ses, uyandırma sözü söylenmese bile ses tanıma servisine gider. Başlangıç ayarında yalnızca telefon şarjdayken dinler; bu sınırı Ayarlar'dan kaldırabilirsiniz. Telefon görüşmesi sırasında dinlemez.</li>
+<li>Uygulama, gelen yazıda yalnızca uyandırma sözünü arar. Söz yoksa yazıyı saklamaz. Söz varsa ardından söylediğiniz cümle komut olarak işlenir ve bir bildirimde görünebilir.</li>
+<li>Arka planda dinleme açıkken kalıcı bir bildirim gösterilir. Bildirimdeki "Kapat" düğmesinden, uygulamadaki uyarı çubuğundan veya Ayarlar'dan kapatabilirsiniz. Telefon yeniden başlayınca siz uygulamayı açana kadar dinlemez.</li>
+<li><b>Ses kaydı özeti:</b> Siz başlatınca en fazla 10 dakika kayıt alınır. Kayıt, "Özetle"ye basarsanız Google Gemini'ye gönderilir.</li>
 </ul>
-<h2>Yalnızca telefonda kalan veriler</h2>
-<p>API anahtarı, notlar, ayarlar ve sohbet geçmişi (konum yanıtları dahil) telefonunuzda saklanır. Rehber ve takvim yalnızca siz istediğinizde okunur, uygulama bunları bir yere göndermez.</p>
-<h2>Silme</h2><p>Ayarlar ve sohbet geçmişi ekranlarından veya uygulamayı kaldırarak silebilirsiniz.</p>
-</body></html>
+
+<h2>Gmail ve Google Takvim</h2>
+<p>Google hesabınızı Ayarlar'dan siz bağlarsanız uygulama, Google'ın izin ekranı üzerinden <b>salt okuma</b> izni alır. E-posta gönderemez, silemez ve değiştiremez. Google'ın verdiği izin tüm posta kutunuzu ve takvimlerinizi okumaya yeter, ancak uygulama yalnızca şunları ister:</p>
+<ul>
+<li>Gelen kutunuzdaki en fazla 5 okunmamış e-postanın göndereni ve konusu. E-postanın tamamı ve ekleri istenmez. Google'ın yanıtında kısa bir önizleme bulunabilir; uygulama bunu kullanmaz ve saklamaz.</li>
+<li>Ana takviminizdeki bugünün veya yarının en fazla 15 etkinliği; uygulama bunların yalnızca başlığını ve saatini kullanır. Google'ın yanıtında açıklama gibi başka etkinlik bilgileri de bulunabilir; bunlar saklanmaz.</li>
+</ul>
+<p>Bu bilgiler siz sorduğunuzda, günlük özet istediğinizde ve açtıysanız her günkü sabah bildirimi hazırlanırken doğrudan Google'dan alınır. Yanıt ekranda gösterilir, sesli okunabilir ve sabah bildiriminde yer alabilir. Sohbet geçmişi açıksa sohbette verilen yanıt telefonunuzdaki geçmişe de kaydedilir. Uygulama bu bilgileri Gemini'ye göndermez.</p>
+<p>Parolanız uygulamaya gelmez. Uygulama bağladığınız hesabın adını saklar, erişim anahtarını saklamaz. Bağlantıyı Ayarlar'dan kesebilir, izni <a href="https://myaccount.google.com/permissions">Google hesabınızdan</a> tamamen kaldırabilirsiniz.</p>
+<p>Yıldız Asistan'ın Google API'lerinden aldığı bilgileri kullanımı, Sınırlı Kullanım (Limited Use) koşulları dahil olmak üzere <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Hizmetleri Kullanıcı Verileri Politikası</a>'na uygundur. Bu bilgiler satılmaz, reklam için kullanılmaz ve yapay zekâ modeli eğitmek için kullanılmaz.</p>
+
+<h2>Bildirim erişimi</h2>
+<p>Bildirim erişimi isteğe bağlıdır ve telefon ayarlarından siz verirsiniz. Android bu izinle uygulamaya telefondaki <b>tüm bildirimleri</b> gösterebilir. Uygulama bunu iki iş için kullanır:</p>
+<ul>
+<li><b>Ana ekran halkası:</b> Yalnızca bildirimin hangi uygulamadan geldiğine bakar. Bu bilgi kaydedilmez.</li>
+<li><b>Gmail özeti (başlangıçta kapalı):</b> Google hesabı bağlı değilse, ekranda duran Gmail bildirimlerinden göndereni ve konuyu okur; en fazla 5 tanesini gösterir. Diğer uygulamaların bildirim içeriğini okumaz.</li>
+</ul>
+<p>Uygulama bildirim bilgilerini internete göndermez. Gmail özeti açıksa sabah bildiriminde de yer alabilir. Sohbette gösterilen özet, sohbet geçmişi açıksa telefonunuzdaki geçmişe kaydedilir. İzni telefonunuzun bildirim erişimi ayarından geri alabilirsiniz.</p>
+
+<h2>Üçüncü taraflara giden veriler</h2>
+<p>Aşağıdaki hizmetlerin tümü, bağlantı kurulduğu için IP adresinizi görür.</p>
+<ul>
+<li><b>Google Gemini:</b> API anahtarı girerseniz anahtarınız, sorularınız, uygulamanın kendisinin çözemediği komutlar, yapay zekâ ile sohbetinizin son kısmı (en fazla 30 ileti), çevrilecek metinler, çözülemeyen hatırlatıcı cümleleri, sormayı seçtiğiniz fotoğraf ve görseller ile özetlettiğiniz ses kayıtları gönderilir. Ücretsiz planda Google bunları ürünlerini geliştirmek için kullanabilir ve insan incelemeciler okuyabilir. Google, ücretsiz planda hassas, gizli veya kişisel bilgi göndermemenizi ister. Ayrıntılar: <a href="https://ai.google.dev/gemini-api/terms">Gemini API koşulları</a>.</li>
+<li><b>Google (Gmail ve Takvim):</b> Hesabınızı bağlarsanız yukarıda anlatılan istekler gönderilir.</li>
+<li><b>Telefonun ses tanıma, sesli okuma ve adres servisleri (genellikle Google):</b> Sırasıyla mikrofon sesi, sesli okunacak metin ve konum koordinatınız işlenir. Bu servisler internet kullanabilir.</li>
+<li><b>Open-Meteo:</b> Hava durumu için konum koordinatı (yaklaşık 100 metreye yuvarlanmış) veya aradığınız şehir adı gönderilir.</li>
+<li><b>AlAdhan:</b> Namaz vakitleri için kayıtlı konumun koordinatı yuvarlanmadan gönderilir.</li>
+<li><b>jsDelivr ve Cloudflare Pages (döviz), TRT Haber (haberler):</b> İstediğinizde veriler buradan indirilir; sorunuz gönderilmez.</li>
+<li><b>GitHub:</b> Play Store dışından kurulan sürümler açılışta güncelleme olup olmadığını kontrol eder. Ayarlar'da başka bir güncelleme adresi yazarsanız istek oraya gider.</li>
+<li><b>Home Assistant (akıllı ev):</b> Ayarlarsanız cihaz komutları ve erişim anahtarınız yalnızca girdiğiniz adrese gönderilir. "http://" ile başlayan ev ağı adreslerinde bağlantı şifrelenmez.</li>
+<li><b>Bilgisayar eşleştirme:</b> Ayarlarsanız kopyalanacak metin, açılacak bağlantı veya kilitleme komutu ev ağınızdaki bilgisayara gönderilir. İstek eşleştirme kodunuzla imzalanır, kod gönderilmez; ancak bağlantı şifrelenmez.</li>
+<li><b>Açılan diğer uygulamalar:</b> İnternet araması, YouTube ve harita komutlarında aradığınız sözcükler tarayıcıya veya ilgili uygulamaya aktarılır. API anahtarı yoksa sorularınız Google aramasında açılır. Arama, mesaj, takvim etkinliği ve paylaşma işlemlerinde bilgiler seçtiğiniz uygulamaya aktarılır; aramayı veya gönderimi siz onaylarsınız.</li>
+</ul>
+
+<h2>Konum</h2>
+<p>Telefonun konumu yalnızca uygulama açıkken, konum veya hava durumu istediğinizde alınır. Hava bölümünde son kullanılan yerin koordinatı ve adı telefonda saklanır. Hava durumu, ana ekran aracı, sabah bildirimi ve namaz vakti bildirimi bu <b>kayıtlı</b> konumu, uygulama kapalıyken de Open-Meteo'ya veya AlAdhan'a gönderebilir.</p>
+
+<h2>İzinler</h2>
+<table>
+<tr><th>İzin</th><th>Ne için kullanılır</th></tr>
+<tr><td>Mikrofon</td><td>Sesli komut, çeviri, ses kaydı ve açarsanız uyandırma sözü</td></tr>
+<tr><td>Kamera</td><td>Uygulama içinde fotoğraf çekme</td></tr>
+<tr><td>Yaklaşık ve kesin konum</td><td>Konumunuzu gösterme veya paylaşma, hava durumu, namaz vakitleri</td></tr>
+<tr><td>Rehber</td><td>Arama veya mesaj istediğinizde söylediğiniz adı bulma</td></tr>
+<tr><td>Takvim (okuma)</td><td>Programınızı sorduğunuzda ve günlük özette telefondaki takvimi okuma</td></tr>
+<tr><td>Bildirim gösterme</td><td>Hatırlatıcı, sabah özeti, namaz vakti ve arka planda dinleme bildirimleri</td></tr>
+<tr><td>Bildirim erişimi</td><td>Ana ekran halkası ve Gmail özeti</td></tr>
+<tr><td>İnternet ve ağ durumu</td><td>Yukarıdaki hizmetlere bağlanma, bağlantı durumunu gösterme</td></tr>
+<tr><td>Alarm kurma ve tam saatli alarm</td><td>Alarm, zamanlayıcı ve hatırlatıcılar</td></tr>
+<tr><td>Açılışta çalışma</td><td>Telefon yeniden başlayınca hatırlatıcı ve bildirimleri yeniden kurma</td></tr>
+<tr><td>Ön plan servisi (mikrofon) ve uyanık tutma</td><td>"Hey Nebula" arka planda dinleme</td></tr>
+</table>
+<p>Uygulama ayrıca, uygulama açma ve ana ekran özellikleri için telefonunuzda yüklü olan ve açılabilen uygulamaların listesini okur. Bu listeyi internete göndermez.</p>
+
+<h2>Telefonda saklanan veriler</h2>
+<ul>
+<li>Sohbet geçmişi. Konum, takvim, e-posta özeti ve rehberden bulunan kişi adı içeren yanıtlar ile çeviriler de buna dahildir. Geçmiş kaydını Ayarlar'dan kapatabilirsiniz.</li>
+<li>Notlar, yapılacaklar, hatırlatıcılar, alışveriş listesi, ayarlar ve son kullanılan konum.</li>
+<li>Gemini API anahtarı, Home Assistant adresi ve anahtarı, bilgisayar adresi ve eşleştirme kodu, bağlı Google hesabının adı.</li>
+<li>Sormak için çektiğiniz son fotoğraf ve son ses kaydı, geçici dosya olarak. Yenisi alınınca eskisi silinir. "Kaydet"e bastığınız fotoğraflar galerinize kaydedilir.</li>
+</ul>
+<p>Bu veriler, galeriye kaydedilen fotoğraflar dışında, uygulamanın diğer uygulamalara kapalı alanında tutulur; uygulama bunları ayrıca şifrelemez. Android yedeklemesi kapalıdır. İnternetteki hizmetlere bağlantılar HTTPS ile şifrelenir; ev ağı bağlantılarındaki istisnalar yukarıda yazılıdır.</p>
+
+<h2>Saklama süresi ve silme</h2>
+<ul>
+<li>Veriler siz silene veya uygulamayı kaldırana kadar telefonda kalır.</li>
+<li>Sohbet geçmişini "Sohbet geçmişi" ekranından tek tek veya tümüyle silebilirsiniz. Ayarlar'daki "Sohbeti temizle" yalnızca ekrandaki sohbeti temizler, kayıtlı geçmişi silmez.</li>
+<li>Notları, yapılacakları, hatırlatıcıları ve alışveriş listesini kendi ekranlarından; API anahtarını Ayarlar'dan silebilirsiniz.</li>
+<li>Kayıtlı konum ve geçici dosyalar dahil her şeyi silmek için telefon ayarlarından uygulamanın verilerini temizleyin veya uygulamayı kaldırın. Galeriye kaydettiğiniz fotoğrafları galeriden ayrıca silmeniz gerekir.</li>
+<li>Üçüncü taraf hizmetlere gönderilmiş veriler o hizmetlerin koşullarına göre saklanır ve silinir.</li>
+</ul>
+
+<h2>Sorular ve değişiklikler</h2>
+<p>Gizlilikle ilgili sorularınızı sayfanın başındaki iletişim adresine yazabilirsiniz. Uygulamanın veri kullanımı değişirse bu metin ve yürürlük tarihi güncellenir.</p>
+</body>
+</html>
