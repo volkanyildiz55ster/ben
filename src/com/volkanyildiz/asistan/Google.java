@@ -43,9 +43,10 @@ final class Google {
                 int status = h.getResponseCode();
                 if (status == 401 && attempt == 0) { am.invalidateAuthToken("com.google", token); continue; }
                 if (status != 200) {
-                    String body = read(h.getErrorStream());
                     // Eksik izinli anahtar önbellekte kalırsa yeniden bağlanmak izin ekranını açmaz
                     if (status == 401 || status == 403) am.invalidateAuthToken("com.google", token);
+                    String body = "";
+                    try { body = read(h.getErrorStream()); } catch (java.io.IOException e) { /* durum kodu yeterli */ }
                     throw new Problem(GoogleData.problem(status, body));
                 }
                 return read(h.getInputStream());
@@ -70,6 +71,7 @@ final class Google {
 
     private static String reason(Exception e) {
         if (e instanceof Problem) return e.getMessage();
+        // getResult(20 sn) süre dolunca OperationCanceledException atar; burada izin ekranı açılmaz
         if (e instanceof java.io.IOException || e instanceof android.accounts.OperationCanceledException)
             return "İnternet bağlantısını kontrol edip yeniden deneyin.";
         return "Ayarlar'dan Google hesabını yeniden bağlayın.";
