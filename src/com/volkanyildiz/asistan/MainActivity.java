@@ -108,6 +108,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     /** Soru sorulan hatırlatma isteği; yanıt kısa süre içinde beklenir. */
     private String pendingReminder;
     private long askedReminder;
+    /** Onay bekleyen güvenlik cihazı işlemi. */
+    private HomeApi.Command pendingHome;
+    private long askedHome;
     private LinearLayout chips;
     private final Mic wakeMic = new Mic();
     private final Handler handler = new Handler();
@@ -357,7 +360,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 runOnUiThread(new Runnable() {
                     public void run() {
                         hud.setState(FxState.IDLE);
-                        if (resumed && !busy && (talking || byVoice && prefs.getBoolean("loop", false)) && !mic.listening()) listen();
+                        if (resumed && !busy && (talking || byVoice && (prefs.getBoolean("loop", false) || pendingHome != null)) && !mic.listening()) listen();
                     }
                 });
             }
@@ -1180,6 +1183,15 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         append("Siz: " + command);
         overlay.wave();
         if (english()) { runEnglish(command); return; }
+        if (pendingHome != null) {
+            HomeApi.Command waiting = pendingHome;
+            pendingHome = null;
+            if (System.currentTimeMillis() - askedHome < 30000) {
+                if (HomeApi.confirmed(command)) home(waiting);
+                else answer("Onaylanmadı, işlem yapılmadı.");
+                return;
+            }
+        }
         if (pendingReminder != null) {
             String first = pendingReminder;
             pendingReminder = null;
@@ -1195,6 +1207,16 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             if (prefs.getString("key", "").isEmpty()) answer("Çeviri için Ayarlar'dan API anahtarınızı girin.");
             else ask(command, null);
             return;
+        }
+        if (prefs.getBoolean("ev", true)) {
+            HomeApi.Command device = HomeApi.match(command, HomeApi.devices(prefs.getString("evCihazlar", "")));
+            if (device != null) {
+                if (!device.security) { home(device); return; }
+                pendingHome = device;
+                askedHome = System.currentTimeMillis();
+                answer(device.device.name + (device.on ? " açılacak." : " kapatılacak.") + " Onaylıyorsanız \"onaylıyorum\" deyin.");
+                return;
+            }
         }
         switch (r.type) {
             case TIME: answer("Saat " + new SimpleDateFormat("HH:mm", TR).format(new Date())); break;
@@ -1329,6 +1351,21 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                             }
                         }).setNegativeButton("Vazgeç", null).show();
         }
+    }
+
+    private void home(final HomeApi.Command command) {
+        final String base = HomeApi.base(prefs.getString("evAdres", ""));
+        final String token = prefs.getString("evAnahtar", "");
+        if (base == null || token.isEmpty()) { answer("Ayarlar'daki Akıllı ev bölümünden adresi ve erişim anahtarını girin."); return; }
+        fetch(new Job() {
+            public String run() {
+                try {
+                    HomeApi.send(base, token, "/api/services/" + command.domain + "/" + command.service,
+                            "{\"entity_id\":\"" + command.device.entity + "\"}");
+                } catch (java.io.IOException e) { return command.device.name + " için komut gönderilemedi: " + e.getMessage(); }
+                return "Komut gönderildi: " + command.device.name + (command.on ? " aç." : " kapat.");
+            }
+        });
     }
 
     private void translator(String language) {

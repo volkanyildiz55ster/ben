@@ -185,6 +185,10 @@ public class SettingsActivity extends Activity {
         section("Veriler");
         check("Sohbet geçmişini sakla", "gecmis", true, null);
         check("Notlar ve yapılacaklar", "notlar", true, null);
+        check("Akıllı ev komutları", "ev", true, null);
+        button(section, "Akıllı ev: adres, anahtar ve cihazlar", new View.OnClickListener() {
+            public void onClick(View v) { startActivity(new Intent(SettingsActivity.this, HomeActivity.class)); }
+        });
         check("İki dilli çeviri modu", "ceviri", true, null);
         button(section, "Çeviri ekranını aç", new View.OnClickListener() {
             public void onClick(View v) {
