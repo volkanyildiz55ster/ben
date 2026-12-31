@@ -53,11 +53,16 @@ final class CrystalView extends View {
         d = c.getResources().getDisplayMetrics().density;
     }
 
+    /** Asistan durumu değişince çağrılır. */
+    Runnable changed;
+
     void setState(int s) {
+        boolean differs = FxState.state != s;
         if (s == FxState.SPEAKING && FxState.state != s) rings.pulse();
         FxState.state = s;
         FxSound.sync();
         invalidate();
+        if (differs && changed != null) changed.run();
     }
 
     /** Yanıt geldiğinde (ses kapalı olsa da) halka yayar. */
@@ -96,6 +101,11 @@ final class CrystalView extends View {
     private int color(float k) { return FxDraw.mix(FxDraw.holo(k), FxSkin.listen, tint); }
 
     @Override protected void onDraw(Canvas c) {
+        scene(c);
+        FxSpectrum.draw(c, add, getWidth(), getHeight(), getResources().getDisplayMetrics().density);
+    }
+
+    private void scene(Canvas c) {
         float w = getWidth(), h = getHeight(), t = FxState.t, loud = FxState.loud, energy = FxState.energy;
         if (w <= 0 || h <= 0) return;
         float dt = Math.max(0, Math.min(.1f, t - last));

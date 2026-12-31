@@ -121,6 +121,13 @@ final class BootView extends View {
         p.setTextSize(w * .03f);
         p.setColor(FxDraw.argb(255 * Math.max(0, Math.min(1, (t - .8f) / .4f)), FxDraw.ICE));
         c.drawText("Kurucu: Volkan Yıldız", w / 2, getHeight() * .52f, p);
+        if (Fx.on(Fx.BOOT)) { // yalnızca görsel; kimlik doğrulama değildir
+            float y = getHeight() * (.36f + .15f * FxDraw.frac(t * 1.2f));
+            p.setColor(FxDraw.argb(200, FxDraw.TEAL));
+            c.drawRect(w * .12f, y, w * .88f, y + Math.max(2, w / 250f), p);
+            p.setColor(FxDraw.argb(50, FxDraw.TEAL));
+            c.drawRect(w * .12f, y - w * .03f, w * .88f, y, p);
+        }
         if (t >= LENGTH - .2f) close(); // solma ile birlikte en fazla 2 sn
         if (!done) postInvalidateOnAnimation();
     }

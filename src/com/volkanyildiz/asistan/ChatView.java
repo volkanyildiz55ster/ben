@@ -34,7 +34,22 @@ public class ChatView extends ScrollView {
 
     public static boolean empty() { return lines.isEmpty(); }
 
+    private View skeleton;
+
+    void waiting(boolean on) {
+        if (on == (skeleton != null)) return;
+        if (on) {
+            skeleton = new FxSkeleton(getContext());
+            box.addView(skeleton);
+            toEnd();
+        } else {
+            box.removeView(skeleton);
+            skeleton = null;
+        }
+    }
+
     public void add(String line) {
+        waiting(false);
         lines.add(line);
         if (getContext().getSharedPreferences("ayarlar", Context.MODE_PRIVATE).getBoolean("gecmis", true))
             Db.get(getContext()).addChat(line);
@@ -49,6 +64,7 @@ public class ChatView extends ScrollView {
     public void clear() {
         lines.clear();
         box.removeAllViews();
+        skeleton = null;
     }
 
     /** Üst düzen çocukları kırpmadığı için kaydırılan balonlar başlığın üstüne taşıyordu; sohbet kendi alanında kalır. */

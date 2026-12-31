@@ -146,7 +146,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         FxState.level = -1;
         Access.read(this, prefs);
         FxLevel.set(Access.still ? 0 : prefs.getInt("fxLevel", 1));
+        FxPrefs.read(prefs);
         skinKey = FxSkin.key(prefs) + Access.key(this, prefs);
+        FxPrefs.read(prefs);
         FxSkin.apply(prefs);
         final int accent = 0xFF000000 | FxDraw.TEAL;
         FrameLayout top = new FrameLayout(this);
@@ -245,8 +247,22 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         row.setPadding(dp(18), dp(4), dp(12), dp(4));
         row.addView(input, new LinearLayout.LayoutParams(0, -2, 1));
         micButton = new MicButton(this);
+        FxLiquid.attach(micButton);
+        micButton.setOnLongClickListener(new View.OnLongClickListener() {
+            public boolean onLongClick(View v) {
+                if (busy || talking) return true;
+                FxOrbitMenu.show(screen, new FxOrbitMenu.Pick() {
+                    public void pick(String command) {
+                        byVoice = false;
+                        if (command.equals("ayarlar")) settings(); else MainActivity.this.run(command);
+                    }
+                });
+                return true;
+            }
+        });
         micButton.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { FxSound.key(); if (!busy) listen(); }
+            public void onClick(View v) {
+                spark(v); FxSound.key(); if (!busy) listen(); }
         });
         row.addView(micButton, new LinearLayout.LayoutParams(dp(72), dp(64)));
         root.addView(row);
@@ -261,10 +277,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             tile.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
                     FxTouch.tick(v);
+                    spark(v);
                     strip.select(v);
                     tile(kind);
                 }
             });
+            FxLiquid.attach(tile);
             if (state == null && prefs.getBoolean("fx", true)) {
                 tile.setAlpha(0);
                 tile.setTranslationY(dp(60));
@@ -347,10 +365,16 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         overlay = new FxOverlay(this);
         frame.addView(overlay, boot == null || boot.getParent() == null ? frame.getChildCount() : frame.indexOfChild(boot));
         header.secret = new Runnable() {
-            public void run() { overlay.starRain(); }
+            public void run() { overlay.fireworks(); }
         };
         sound = new FxSound(this, prefs);
         if (state == null) sound.start();
+        screen = frame;
+        hud.changed = new Runnable() {
+            public void run() {
+                chat.waiting(FxState.state == FxState.THINKING && Fx.on(Fx.SKELETON) && prefs.getBoolean("fx", true));
+            }
+        };
         setContentView(frame);
         HoloPanel.scrim = new FxScrim(new View[]{space, topBar, chipBar, hud, stage.energy, chat, commandRow, tabStrip, talkBar, rateCard},
                 stage.panels, getResources().getDisplayMetrics().density);
@@ -462,6 +486,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         handler.removeCallbacks(deviceTick);
         stage.energy.stop();
         sound.pause();
+        FxOrbitMenu.close();
         overlay.clear();
         header.stop();
         rateCard.stop();
@@ -558,10 +583,33 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             overlay.getLocationOnScreen(at);
             overlay.touch(e.getRawX() - at[0], e.getRawY() - at[1]);
         }
+        if (overlay != null && e.getActionMasked() == MotionEvent.ACTION_MOVE) {
+            int[] at = new int[2];
+            overlay.getLocationOnScreen(at);
+            overlay.dust(e.getRawX() - at[0], e.getRawY() - at[1]);
+        }
         return super.dispatchTouchEvent(e);
     }
 
     private boolean swallow;
+    private android.widget.FrameLayout screen;
+
+    /** Ana butonun üstünde elektrik arkı. */
+    private void spark(View v) {
+        int[] a = new int[2], b = new int[2];
+        v.getLocationOnScreen(a);
+        overlay.getLocationOnScreen(b);
+        overlay.arc(a[0] - b[0] + v.getWidth() / 2f, a[1] - b[1] + v.getHeight() / 2f);
+    }
+
+    /** Uygulama iletisi başarı ya da hata bildiriyorsa kısa parlama; hatada hafif sarsıntı. */
+    private void outcome(String said) {
+        int kind = Fx.outcome(said);
+        if (kind == 0 || !prefs.getBoolean("fx", true)) return;
+        overlay.result(kind > 0);
+        if (kind < 0 && Fx.on(Fx.RESULT) && FxLevel.level > 0 && !Access.still)
+            android.animation.ObjectAnimator.ofFloat(screenRoot, "translationX", 0, dp(9), -dp(9), dp(6), -dp(6), 0).setDuration(320).start();
+    }
 
     /** Arka plan efekti için hava bilgisi eskiyse (30 dk) kayıtlı konumdan yeniler. */
     private void refreshWeather() {
@@ -1018,7 +1066,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 final String text = Info.rates(json, part[0], Math.max(0.01, Double.parseDouble(part[1])));
                 runOnUiThread(new Runnable() {
                     public void run() {
-                        if (!isDestroyed()) rateCard.show(Info.rateLines(text), prefs, resumed && prefs.getBoolean("fx", true));
+                        if (!isDestroyed()) {
+                            rateCard.show(Info.rateLines(text), prefs, resumed && prefs.getBoolean("fx", true) && Fx.on(Fx.COUNTER));
+                            FxBubble.show(screen, "💱 Döviz bilgisi güncellendi");
+                        }
                     }
                 });
                 return text;
@@ -1043,6 +1094,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             public String run() throws Exception {
                 List<String> heads = Info.headlines(Net.get(Info.NEWS_URL), 5);
                 if (heads.isEmpty()) return "Haber başlığı bulunamadı.";
+                runOnUiThread(new Runnable() {
+                    public void run() { if (!isDestroyed()) FxBubble.show(screen, "📰 Yeni haber başlıkları geldi"); }
+                });
                 StringBuilder s = new StringBuilder("Son dakika (TRT Haber):\n");
                 for (int i = 0; i < heads.size(); i++) s.append(i + 1).append(". ").append(heads.get(i)).append('\n');
                 return s.toString().trim();
@@ -1096,7 +1150,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
 
     @Override public void onBackPressed() {
-        if (closePanel()) return;
+        if (FxOrbitMenu.close() || closePanel()) return;
         if (talking) talk(false);
         else super.onBackPressed();
     }
@@ -1697,6 +1751,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if (ttsReady && !inEnglish) Voices.apply(tts, prefs);
         if (ttsReady) voiceOfPersona();
         lastAnswer = s;
+        if (!inEnglish) outcome(s);
         append("Asistan: " + s);
         if (ttsReady && (talking || prefs.getBoolean("voice", true))) speakNaturally(s);
     }
@@ -1756,6 +1811,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             shape.setStroke(dp(1), (color & 0x00FFFFFF) | 0xAA000000);
             FxTouch.ripple(chip, shape, color);
             chip.setClickable(true);
+            FxLiquid.attach(chip);
             chip.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) { FxTouch.tick(v); act(action); }
             });

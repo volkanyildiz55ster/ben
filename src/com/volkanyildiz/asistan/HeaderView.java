@@ -15,6 +15,8 @@ final class HeaderView extends View {
 
     private int target = Integer.MIN_VALUE;
     private String temperature = "";
+    private String shownClock = "", oldClock = "";
+    private float clockAt = -9;
     private boolean rising;
     private float flash;
     private ValueAnimator counter;
@@ -26,7 +28,7 @@ final class HeaderView extends View {
         target = FxState.tempValue;
         rising = target > from;
         if (counter != null) counter.cancel();
-        if (!getContext().getSharedPreferences("ayarlar", Context.MODE_PRIVATE).getBoolean("fx", true)) {
+        if (!getContext().getSharedPreferences("ayarlar", Context.MODE_PRIVATE).getBoolean("fx", true) || !Fx.on(Fx.COUNTER)) {
             temperature = target + "°";
             flash = 0;
             return;
@@ -107,7 +109,19 @@ final class HeaderView extends View {
         p.setTypeface(FxDraw.MONO_BOLD);
         p.setTextSize(Math.min(15 * d, w * .04f) * Access.text);
         p.setColor(0xFF000000 | FxDraw.ICE);
-        c.drawText(FxState.clock, right, 24 * k, p);
+        if (!FxState.clock.equals(shownClock)) {
+            oldClock = shownClock;
+            shownClock = FxState.clock;
+            clockAt = FxState.t;
+        }
+        float slide = (FxState.t - clockAt) / .35f;
+        if (slide >= 0 && slide < 1 && oldClock.length() > 0 && Fx.on(Fx.CLOCK) && FxLevel.level > 0 && !Access.still) {
+            c.save();
+            c.clipRect(0, 4 * k, getWidth(), 28 * k);
+            c.drawText(oldClock, right, 24 * k - 22 * k * slide, p);
+            c.drawText(shownClock, right, 24 * k + 22 * k * (1 - slide), p);
+            c.restore();
+        } else c.drawText(shownClock, right, 24 * k, p);
         p.setTextSize(Math.min(8.5f * d, w * .022f) * Access.text);
         p.setColor(FxState.online ? 0xFF4DFFA6 : 0xFFFF5C7A);
         if (!link.equals(FxState.link)) {

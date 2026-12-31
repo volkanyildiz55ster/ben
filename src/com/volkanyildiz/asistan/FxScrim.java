@@ -38,7 +38,7 @@ final class FxScrim {
 
     private void apply(float value) {
         k = value;
-        float radius = FxLevel.level == 0 ? 0 : (FxLevel.level == 1 ? 3 : 6) * density * k;
+        float radius = FxLevel.level == 0 || !Fx.on(Fx.BLUR) ? 0 : (FxLevel.level == 1 ? 3 : 6) * density * k;
         for (View v : behind) dim(v, radius);
         for (View v : panels) {
             if (v != front) dim(v, radius);

@@ -121,6 +121,7 @@ public class SettingsActivity extends Activity {
             public void onNothingSelected(AdapterView<?> a) { }
         });
         section.addView(strength);
+        effects();
 
         section("Ses");
         check("Sesli yanıt", "voice", true, null);
@@ -432,6 +433,31 @@ public class SettingsActivity extends Activity {
 
     /** E-posta özeti kapalı başlar; açılırken bildirim erişiminin ne gösterdiği anlatılır. */
     private CheckBox nebulaBox;
+
+    /** Her efekt ayrı; sürekli efektlerden en fazla 4'ü açılabilir. */
+    private void effects() {
+        section.addView(text("Efektler (sürekli olanlardan en fazla 4'ü açık olabilir). Ana ekran için geçerlidir.", 13, theme.text));
+        boolean[] wanted = FxPrefs.wanted(prefs);
+        for (int i = 0; i < Fx.NAMES.length; i++) {
+            final int n = i;
+            CheckBox box = new CheckBox(this);
+            box.setText(Fx.NAMES[i]);
+            box.setTextColor(theme.text);
+            box.setChecked(wanted[i]);
+            box.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                public void onCheckedChanged(CompoundButton b, boolean on) {
+                    if (on && !Fx.mayEnable(FxPrefs.wanted(prefs), n)) {
+                        b.setChecked(false);
+                        toast("Aynı anda en fazla 4 sürekli efekt. Önce birini kapatın.");
+                        return;
+                    }
+                    prefs.edit().putBoolean("efekt" + n, on).apply();
+                    FxPrefs.read(prefs);
+                }
+            });
+            section.addView(box);
+        }
+    }
 
     private void googleAndPc() {
         section.addView(text(Google.connected(this) ? "Google hesabı bağlı: " + Google.account(this) : "Gmail ve Takvim (salt okuma)", 14, theme.text));

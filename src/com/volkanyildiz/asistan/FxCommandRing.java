@@ -34,7 +34,7 @@ final class FxCommandRing extends LinearLayout {
         box.set(10 * d, 3 * d, getWidth() - 10 * d, getHeight() - 3 * d);
         float r = box.height() / 2;
         c.drawRoundRect(box, r, r, fill);
-        spin.setRotate(FxState.phase * 70 % 360, getWidth() / 2f, getHeight() / 2f);
+        spin.setRotate(Fx.on(Fx.RING) ? FxState.phase * 70 % 360 : 0, getWidth() / 2f, getHeight() / 2f);
         sweep.setLocalMatrix(spin);
         if (FxLevel.softGlow()) {
             ring.setStrokeWidth(6 * d);

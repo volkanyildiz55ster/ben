@@ -23,6 +23,8 @@ abstract class HoloPanel extends View {
     private final int shape;
     private final float turn;
     private boolean expanded;
+    private final FxNeonFrame neon = new FxNeonFrame();
+    private float fingerX, fingerY, settled;
     private String[][] rows;
     private float rowsAt;
 
@@ -62,6 +64,8 @@ abstract class HoloPanel extends View {
         if (!expanded && open != null) open.toggle();
         expanded = !expanded;
         rows = null;
+        settled = FxState.t + .7f;
+        setRotationX(0);
         open = expanded ? this : null;
         ViewGroup parent = (ViewGroup) getParent();
         float scale = expanded ? Math.min(parent.getWidth() * .84f / getWidth(), parent.getHeight() * .96f / getHeight()) : 1;
@@ -72,6 +76,24 @@ abstract class HoloPanel extends View {
                 .setStartDelay(0).setDuration(300).setInterpolator(new DecelerateInterpolator());
         if (scrim != null) scrim.set(this, expanded, true);
         invalidate();
+    }
+
+    /** 3D kart eğilmesi: parmağın bastığı yere ve telefon eğimine göre hafifçe döner. */
+    @Override public boolean onTouchEvent(android.view.MotionEvent e) {
+        int action = e.getActionMasked();
+        boolean down = action == android.view.MotionEvent.ACTION_DOWN || action == android.view.MotionEvent.ACTION_MOVE;
+        fingerX = down ? (e.getX() / Math.max(1, getWidth()) - .5f) * 24 : 0;
+        fingerY = down ? (.5f - e.getY() / Math.max(1, getHeight())) * 24 : 0;
+        return super.onTouchEvent(e);
+    }
+
+    private void tilt() {
+        if (expanded || getAlpha() < 1 || Math.abs(FxState.t - settled) < .7f) return;
+        boolean on = Fx.on(Fx.TILT) && FxLevel.level > 0 && !Access.still;
+        float y = turn + (on ? Math.max(-1, Math.min(1, FxState.tiltX)) * 7 + fingerX : 0);
+        float x = on ? fingerY - Math.max(-1, Math.min(1, FxState.tiltY)) * 7 : 0;
+        if (Math.abs(getRotationY() - y) > .4f) setRotationY(y);
+        if (Math.abs(getRotationX() - x) > .4f) setRotationX(x);
     }
 
     private void outline(float h) {
@@ -93,8 +115,12 @@ abstract class HoloPanel extends View {
 
     @Override protected void onDraw(Canvas c) {
         float unit = getWidth() / 100f, h = units();
+        tilt();
+        // Hologram bozulması: seyrek ve anlık yatay kayma
+        boolean broken = !expanded && Fx.on(Fx.DISTORT) && FxLevel.level > 0 && !Access.still && (FxState.t + color % 13) % 17 < .14f;
         c.save();
         c.scale(unit, unit);
+        if (broken) c.translate(FxDraw.sin(FxState.t * 140) * 2.5f, 0);
         outline(h);
         p.setStyle(Paint.Style.FILL);
         p.setColor(expanded ? 0xF2000000 | (FxSkin.panel & 0x00FFFFFF) : FxSkin.panel);
@@ -130,6 +156,10 @@ abstract class HoloPanel extends View {
             body(c);
             FxScanLine.draw(c, add, h, unit, getTop(), ((View) getParent()).getHeight(), color);
         }
+        if (expanded) neon.draw(c, add, path, color);
+        if (broken) for (int i = 1; i <= 3; i++)
+            FxDraw.line(c, add, 2, h * FxDraw.frac(i * .37f + FxState.t * 9), 98, h * FxDraw.frac(i * .37f + FxState.t * 9), 1.4f,
+                    FxDraw.argb(150, i == 2 ? 0xFF3FC8 : color));
         c.restore();
     }
 }

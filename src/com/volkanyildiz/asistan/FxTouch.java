@@ -13,7 +13,7 @@ final class FxTouch {
     }
 
     static void tick(View v) {
-        v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+        if (Fx.on(Fx.HAPTIC)) v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
         FxSound.key();
     }
 }
