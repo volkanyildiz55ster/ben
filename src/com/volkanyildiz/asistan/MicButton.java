@@ -42,7 +42,7 @@ public class MicButton extends View {
         float x = getWidth() / 2f, y = getHeight() / 2f, u = Math.min(x, y);
         if (u <= 0) return;
         float beat = active ? 1 + .03f * (float) Math.sin(FxState.t * 9) + .05f * level : 1;
-        float b = u * (isPressed() ? .72f : .78f) * beat;
+        float b = u * (isPressed() ? .6f : .65f) * beat;
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeCap(Paint.Cap.BUTT);
         if (active)

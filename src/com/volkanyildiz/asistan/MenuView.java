@@ -51,7 +51,7 @@ final class MenuView extends ScrollView {
         if (category < 0) {
             for (int i = 0; i < ALL.length; i++) {
                 final int index = i;
-                add(i, 3, 116, new IconView(getContext(), ALL[i][1], ALL[i][0], true, 72, new OnClickListener() {
+                add(i, 3, 92, new IconView(getContext(), ALL[i][1], ALL[i][0], true, 48, new OnClickListener() {
                     public void onClick(View v) { FxTouch.tick(v); show(index); }
                 }));
             }
@@ -60,13 +60,13 @@ final class MenuView extends ScrollView {
             box.addView(title(ALL[category][0]), new LinearLayout.LayoutParams(-2, (int) (48 * d)));
             for (int i = 2; i < ALL[category].length; i += 2) {
                 final String item = ALL[category][i + 1];
-                IconView v = new IconView(getContext(), item, ALL[category][i], true, 64, new OnClickListener() {
+                IconView v = new IconView(getContext(), item, ALL[category][i], true, 44, new OnClickListener() {
                     public void onClick(View v) { FxTouch.tick(v); pick.open(item); }
                 });
                 if (item.equals("sohbet")) v.setOnLongClickListener(new OnLongClickListener() { // uzun basınca geçmiş
                     public boolean onLongClick(View v) { pick.open("gecmis"); return true; }
                 });
-                add(i / 2 - 1, 3, 108, v);
+                add(i / 2 - 1, 3, 88, v);
             }
             fill(3);
         }

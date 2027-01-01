@@ -56,12 +56,12 @@ final class IconView extends View {
     @Override protected void drawableStateChanged() { super.drawableStateChanged(); invalidate(); }
 
     @Override protected void onDraw(Canvas c) {
-        float w = getWidth(), h = getHeight(), text = label.isEmpty() ? 0 : 14 * d * Access.text, gap = text == 0 ? 0 : 12 * d;
+        float w = getWidth(), h = getHeight(), text = label.isEmpty() ? 0 : 14 * d * Access.text, gap = text == 0 ? 0 : 10 * d;
         float half = Math.min(size * d, Math.min(w - 12 * d, h - text - gap - 6 * d)) / 2;
         float y = (h - text - gap) / 2;
         if (isPressed() || isSelected() || isFocused()) {
             p.setColor(0x3A000000 | FxDraw.TEAL);
-            c.drawCircle(w / 2, y, Math.min(half * 1.4f, Math.min(w, h) / 2), p);
+            c.drawCircle(w / 2, y, Math.min(half * 1.55f, Math.min(w, h) / 2), p);
         }
         p.setColor(0xFFFFFFFF);
         draw(c, p, box, icon, w / 2, y, half);

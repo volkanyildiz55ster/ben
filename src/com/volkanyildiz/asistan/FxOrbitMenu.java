@@ -40,7 +40,7 @@ final class FxOrbitMenu {
         });
         for (int i = 0; i < NAMES.length; i++) {
             final String command = COMMANDS[i];
-            IconView item = new IconView(c, ICONS[i], NAMES[i], true, 60, new View.OnClickListener() {
+            IconView item = new IconView(c, ICONS[i], NAMES[i], true, 44, new View.OnClickListener() {
                 public void onClick(View v) { close(); pick.pick(command); }
             });
             open.addView(item, new FrameLayout.LayoutParams((int) (88 * d), (int) (96 * d), Gravity.CENTER));

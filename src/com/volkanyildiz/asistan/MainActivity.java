@@ -159,7 +159,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         FrameLayout top = new FrameLayout(this);
         header = new HeaderView(this);
         top.addView(header, new FrameLayout.LayoutParams(-1, -1));
-        gear = new IconView(this, "ayarlar", "Ayarlar", false, 30, new View.OnClickListener() {
+        gear = new IconView(this, "ayarlar", "Ayarlar", false, 24, new View.OnClickListener() {
             public void onClick(View v) { FxTouch.tick(v); settings(); }
         });
         gear.setVisibility(View.GONE);
@@ -280,10 +280,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
         dock = new LinearLayout(this);
         dock.setPadding(dp(14), 0, dp(14), 0);
-        keyButton = new IconView(this, "klavye", "Yazarak komut ver", false, 44, new View.OnClickListener() {
+        keyButton = new IconView(this, "klavye", "Yazarak komut ver", false, 30, new View.OnClickListener() {
             public void onClick(View v) { FxTouch.tick(v); keyboard(commandRow.getVisibility() != View.VISIBLE); }
         });
-        menuButton = new IconView(this, "menu", "Menü", false, 40, new View.OnClickListener() {
+        menuButton = new IconView(this, "menu", "Menü", false, 27, new View.OnClickListener() {
             public void onClick(View v) { FxTouch.tick(v); drawer(menu.getVisibility() != View.VISIBLE); }
         });
         dock.addView(keyButton, new LinearLayout.LayoutParams(0, -1, 1));
