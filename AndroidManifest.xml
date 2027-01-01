@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.volkanyildiz.asistan" android:versionCode="48" android:versionName="46.2">
+    package="com.volkanyildiz.asistan" android:versionCode="49" android:versionName="47.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -34,18 +34,11 @@
     <application android:label="Yıldız Asistan" android:icon="@mipmap/icon"
         android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false" android:usesCleartextTraffic="true" android:enableOnBackInvokedCallback="false">
         <activity android:name=".MainActivity" android:launchMode="singleTop" android:exported="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" android:windowSoftInputMode="adjustPan" />
-        <activity android:name=".LauncherActivity" android:exported="true" android:launchMode="singleTask" android:stateNotNeeded="true"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" android:windowSoftInputMode="adjustPan">
+        <!-- Eski simge kısayolları bozulmasın diye başlatma adı aynı kalır, asistan ekranını açar. -->
+        <activity-alias android:name=".LauncherActivity" android:targetActivity=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-        <activity-alias android:name=".AnaEkran" android:targetActivity=".LauncherActivity" android:exported="true" android:enabled="false">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.HOME" />
-                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity-alias>
         <activity android:name=".SimActivity" android:exported="false" />

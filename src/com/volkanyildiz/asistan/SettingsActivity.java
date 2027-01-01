@@ -195,33 +195,6 @@ public class SettingsActivity extends Activity {
             public void onClick(View v) { save(); Updater.check(SettingsActivity.this, Updater.address(prefs), true); }
         });
 
-        section("Ana ekran");
-        section.addView(text("Ark ekranı teması", 13, theme.text));
-        choice(ArkTheme.names(), "arkTema", 2);
-        check("Bildirim gelen uygulama halkada nabız atsın", "nabiz", true, null);
-        button(section, "Bildirim erişimi ver", new View.OnClickListener() {
-            public void onClick(View v) {
-                new android.app.AlertDialog.Builder(SettingsActivity.this).setTitle("Bildirim erişimi")
-                        .setMessage("Android bu izinle uygulamaya bütün bildirimleri gösterir. Halka için yalnızca hangi uygulamadan "
-                                + "geldiğine bakılır; hiçbir şey saklanmaz veya gönderilmez.")
-                        .setPositiveButton("Ayarları aç", new android.content.DialogInterface.OnClickListener() {
-                            public void onClick(android.content.DialogInterface d, int w) {
-                                try { startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")); }
-                                catch (RuntimeException e) { toast("Bu ekran açılamadı."); }
-                            }
-                        }).setNegativeButton("Vazgeç", null).show();
-            }
-        });
-        button(section, "Varsayılan ana ekran yap", new View.OnClickListener() {
-            public void onClick(View v) { LauncherSetup.set(SettingsActivity.this, true); }
-        });
-        button(section, "Ana ekran desteğini kapat", new View.OnClickListener() {
-            public void onClick(View v) {
-                LauncherSetup.set(SettingsActivity.this, false);
-                toast("Yıldız Asistan artık ana ekran olarak önerilmez.");
-            }
-        });
-
         section("Veriler");
         check("Sohbet geçmişini sakla", "gecmis", true, null);
         check("Notlar ve yapılacaklar", "notlar", true, null);
@@ -333,7 +306,7 @@ public class SettingsActivity extends Activity {
         Spinner s = new Spinner(this);
         s.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, names));
         s.setSelection(prefs.getInt(key, fallback));
-        s.setContentDescription(key.equals("skin") ? "Ana ekran teması" : key.equals("arkTema") ? "Ark ekranı teması" : "Vurgu rengi");
+        s.setContentDescription(key.equals("skin") ? "Ana ekran teması" : "Vurgu rengi");
         s.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             public void onItemSelected(AdapterView<?> a, View v, int position, long id) {
                 prefs.edit().putInt(key, position).apply();

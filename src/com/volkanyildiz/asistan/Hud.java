@@ -4,7 +4,7 @@ import android.graphics.*;
 
 /** Mavi HUD çerçevesi ve çizgi simgeler: ana ekranın ortak görünümü. */
 final class Hud {
-    static final int HOME = 0, SCAN = 1, NEWS = 2, CHAT = 3, BELL = 4, NOTE = 5, GEAR = 6, APPS = 7, CAMERA = 8, HISTORY = 9, MORE = 10;
+    static final int HOME = 0, SCAN = 1, NEWS = 2, CHAT = 3, BELL = 4, NOTE = 5, GEAR = 6, APPS = 7, CAMERA = 8, HISTORY = 9, MORE = 10, PHONE = 11;
     static final int EDGE = 0x1E8CFF, CYAN = 0x3FD8FF, FILL = 0xD9061634, TEXT = 0xFFEAF6FF, SOFT = 0xFF9CC4EE;
     private static final RectF box = new RectF();
 
@@ -75,6 +75,13 @@ final class Hud {
                     path.moveTo(x + FxDraw.cos(a) * s * .72f, y + FxDraw.sin(a) * s * .72f);
                     path.lineTo(x + FxDraw.cos(a) * s, y + FxDraw.sin(a) * s);
                 }
+                break;
+            case PHONE:
+                path.moveTo(x - s * .75f, y - s * .8f); path.lineTo(x - s * .35f, y - s * .85f); path.lineTo(x - s * .15f, y - s * .35f);
+                path.lineTo(x - s * .4f, y - s * .12f);
+                path.quadTo(x - s * .1f, y + s * .45f, x + s * .15f, y + s * .45f);
+                path.lineTo(x + s * .4f, y + s * .18f); path.lineTo(x + s * .88f, y + s * .4f); path.lineTo(x + s * .8f, y + s * .8f);
+                path.quadTo(x - s * .7f, y + s * .9f, x - s * .75f, y - s * .8f);
                 break;
             case APPS:
                 box.set(x - s * .55f, y - s, x + s * .55f, y + s);

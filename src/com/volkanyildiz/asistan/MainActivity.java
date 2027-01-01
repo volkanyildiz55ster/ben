@@ -330,8 +330,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
         quick = new LinearLayout(this);
         quick.setPadding(dp(4), dp(2), dp(4), dp(2));
-        String[][] actions = {{"Telefon", "Uygulamalar"}, {"Haberler", "Son dakika"}, {"Sohbet", "Konuş"}, {"Hatırlatıcı", "Yapılacaklar"}, {"Kamera", "Çek ve tara"}};
-        int[] icons = {Hud.APPS, Hud.NEWS, Hud.CHAT, Hud.BELL, Hud.CAMERA};
+        String[][] actions = {{"Telefon", "Arama yap"}, {"Haberler", "Son dakika"}, {"Sohbet", "Konuş"}, {"Hatırlatıcı", "Yapılacaklar"}, {"Kamera", "Çek ve tara"}};
+        int[] icons = {Hud.PHONE, Hud.NEWS, Hud.CHAT, Hud.BELL, Hud.CAMERA};
         int[] tints = {0x2FE6C0, 0x3FA8FF, 0xA06BFF, 0xFFB43F, 0x3FD8FF};
         for (int i = 0; i < actions.length; i++) {
             final int item = i;
@@ -339,7 +339,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 public void onClick(View v) {
                     FxTouch.tick(v);
                     spark(v);
-                    if (item == 0) startActivity(new Intent(MainActivity.this, LauncherActivity.class));
+                    if (item == 0) dial();
                     else if (item == 1) tile(TileView.NEWS);
                     else if (item == 2) { if (!busy) talk(true); }
                     else if (item == 3) startActivity(new Intent(MainActivity.this, RemindersActivity.class));
@@ -507,19 +507,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             }, 600);
         }
         updateWakeBar();
-        // ark ekranından gelen istek
-        final String asked = Bridge.command;
-        final boolean spoken = Bridge.voice;
-        final int asTile = Bridge.tile;
-        Bridge.command = null;
-        Bridge.tile = -1;
-        if (asked != null || asTile >= 0) handler.postDelayed(new Runnable() {
-            public void run() {
-                if (!resumed || busy) return;
-                if (asked != null) { byVoice = spoken; MainActivity.this.run(asked); }
-                else tile(asTile);
-            }
-        }, 500);
         if (listenRequested) {
             listenRequested = false;
             handler.postDelayed(new Runnable() { public void run() { if (resumed && !busy && !mic.listening()) listen(); } }, 600);
@@ -667,6 +654,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private View moreTab;
 
     /** "Daha" çekmecesi: tüm kategoriler ve asistan kısayolları. */
+    /** Telefonun arama ekranını açar; aramayı kullanıcı başlatır. */
+    private void dial() {
+        try { startActivity(new Intent(Intent.ACTION_DIAL)); }
+        catch (RuntimeException e) { android.widget.Toast.makeText(this, "Bu cihazda arama uygulaması yok.", android.widget.Toast.LENGTH_SHORT).show(); }
+    }
+
     private void drawer(boolean show) {
         more.setVisibility(show ? View.VISIBLE : View.GONE);
         quick.setVisibility(show ? View.GONE : View.VISIBLE);
