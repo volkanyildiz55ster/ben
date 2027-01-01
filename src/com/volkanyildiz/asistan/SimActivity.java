@@ -11,11 +11,12 @@ public class SimActivity extends Activity {
     private int mode;
 
     @Override protected void onCreate(Bundle state) {
+        setTheme(R.style.Nexus);
         super.onCreate(state);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xFF0B1026);
-        root.setFitsSystemWindows(true);
+        root.addView(Nexus.header(this, "Simülasyonlar"));
+        root.setPadding(Nexus.dp(14), Nexus.dp(10), Nexus.dp(14), Nexus.dp(10));
         LinearLayout bar = new LinearLayout(this);
         String[] names = {"Fişek", "Güneş", "Toplar", "Kar"};
         for (int i = 0; i < names.length; i++) {
@@ -25,17 +26,18 @@ public class SimActivity extends Activity {
             b.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) { show(m); }
             });
-            bar.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
+            b.setPadding(Nexus.dp(4), 0, Nexus.dp(4), 0);
+            bar.addView(b, Nexus.at(0, -2, 1, i == 0 ? 0 : 6, 0, 0, 0));
         }
         root.addView(bar);
         hint = new TextView(this);
         hint.setTextColor(0xFFCCCCCC);
-        hint.setPadding(24, 8, 24, 8);
+        hint.setPadding(Nexus.dp(4), Nexus.dp(8), 0, Nexus.dp(8));
         root.addView(hint);
         stage = new FrameLayout(this);
         root.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
-        Insets.apply(this, Theme.get(getSharedPreferences("ayarlar", MODE_PRIVATE).getInt("theme", 0)).background);
+        Insets.apply(this, Theme.ALL[Theme.NEXUS]);
         show(state != null ? state.getInt("mode") : getIntent().getIntExtra("mode", 0));
     }
 

@@ -31,9 +31,9 @@
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
         <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent>
     </queries>
-    <application android:label="Yıldız Asistan" android:icon="@mipmap/icon"
-        android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false" android:usesCleartextTraffic="true" android:enableOnBackInvokedCallback="false">
-        <activity android:name=".MainActivity" android:launchMode="singleTop" android:exported="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" android:windowSoftInputMode="adjustPan" />
+    <application android:label="NEXUS AI" android:icon="@mipmap/icon"
+        android:theme="@style/Nexus" android:allowBackup="false" android:usesCleartextTraffic="true" android:enableOnBackInvokedCallback="false">
+        <activity android:name=".MainActivity" android:launchMode="singleTop" android:exported="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" android:windowSoftInputMode="adjustResize" />
         <!-- Eski simge kısayolları bozulmasın diye başlatma adı aynı kalır, asistan ekranını açar. -->
         <activity-alias android:name=".LauncherActivity" android:targetActivity=".MainActivity" android:exported="true">
             <intent-filter>
@@ -43,9 +43,9 @@
         </activity-alias>
         <activity android:name=".SimActivity" android:exported="false" />
         <activity android:name=".WeatherActivity" android:exported="false" />
-        <activity android:name=".CameraActivity" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
+        <activity android:name=".CameraActivity" android:exported="false" android:screenOrientation="portrait" android:theme="@style/Nexus.TamEkran" />
         <activity android:name=".SettingsActivity" android:exported="false" />
-        <activity android:name=".ThemeActivity" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar" />
+        <activity android:name=".ThemeActivity" android:exported="false" android:screenOrientation="portrait" android:theme="@style/Nexus" />
         <activity android:name=".HistoryActivity" android:exported="false" />
         <activity android:name=".NotesActivity" android:exported="false" />
         <activity android:name=".RemindersActivity" android:exported="false" />
@@ -59,7 +59,7 @@
             </intent-filter>
         </receiver>
         <activity android:name=".PersonaActivity" android:exported="false" />
-        <activity android:name=".PersonaIntroActivity" android:exported="false" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
+        <activity android:name=".PersonaIntroActivity" android:exported="false" android:theme="@style/Nexus.TamEkran" />
         <activity android:name=".ShoppingActivity" android:exported="false" />
         <activity android:name=".RecordActivity" android:exported="false" android:screenOrientation="portrait" />
         <service android:name=".LiveWallpaper" android:exported="true" android:label="Yıldız Çekirdek"
@@ -69,7 +69,7 @@
         </service>
         <receiver android:name=".Prayer" android:exported="false" />
         <service android:name=".WakeService" android:exported="false" android:foregroundServiceType="microphone" />
-        <service android:name=".MailListener" android:exported="false" android:label="Yıldız Asistan bildirim erişimi"
+        <service android:name=".MailListener" android:exported="false" android:label="NEXUS AI bildirim erişimi"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
         </service>
@@ -79,7 +79,7 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
-        <receiver android:name=".WidgetProvider" android:exported="true" android:label="Yıldız Asistan">
+        <receiver android:name=".WidgetProvider" android:exported="true" android:label="NEXUS AI">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
         </receiver>

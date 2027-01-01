@@ -19,32 +19,34 @@ public class HomeActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         prefs = getSharedPreferences("ayarlar", MODE_PRIVATE);
         theme = Theme.get(prefs.getInt("theme", 0));
-        setTheme(theme.light ? android.R.style.Theme_Material_Light_NoActionBar : android.R.style.Theme_Material_NoActionBar);
+        setTheme(Nexus.style(theme));
         super.onCreate(state);
         box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(32, 32, 32, 32);
-        label("Home Assistant", 22, theme.accent);
+        Nexus.init(this);
+        box.setPadding(Nexus.dp(14), Nexus.dp(10), Nexus.dp(14), Nexus.dp(24));
+        box.addView(Nexus.header(this, "Akıllı ev"));
+        label("Home Assistant sunucunuzun adresi ve erişim anahtarı", 14, Nexus.faint(theme));
         address = field("Adres (ör. http://192.168.1.20:8123 veya https://...)", "evAdres",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         token = field("Uzun ömürlü erişim anahtarı", "evAnahtar", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         label("Cihazlar: her satıra \"Ad = entity_id\"\nÖr. Salon ışığı = light.salon", 14, theme.text);
         devices = field("Salon ışığı = light.salon\nPriz = switch.priz", "evCihazlar",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        devices.setGravity(android.view.Gravity.TOP);
         devices.setMinLines(5);
         Button test = new Button(this);
         test.setText("Kaydet ve bağlantıyı dene");
         test.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { test(); }
         });
-        box.addView(test);
+        box.addView(test, Nexus.at(-1, -2, 0, 0, 6, 0, 0));
         result = label("", 15, theme.text);
-        label("Kapı, kilit, alarm, garaj gibi cihazlarda işlemden önce onayınız istenir.", 13, Color.GRAY);
+        label("Kapı, kilit, alarm, garaj gibi cihazlarda işlemden önce onayınız istenir.", 13, Nexus.faint(theme));
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(theme.background);
         scroll.addView(box);
         setContentView(scroll);
-        Insets.apply(this, theme.background);
+        Insets.apply(this, theme);
     }
 
     private TextView label(String s, int size, int color) {
@@ -52,7 +54,7 @@ public class HomeActivity extends Activity {
         t.setText(s);
         t.setTextSize(size);
         t.setTextColor(color);
-        t.setPadding(0, 16, 0, 8);
+        t.setPadding(Nexus.dp(4), Nexus.dp(8), 0, Nexus.dp(6));
         box.addView(t);
         return t;
     }
@@ -63,8 +65,8 @@ public class HomeActivity extends Activity {
         e.setInputType(type);
         e.setText(prefs.getString(key, ""));
         e.setTextColor(theme.text);
-        e.setHintTextColor(Color.GRAY);
-        box.addView(e);
+        e.setHintTextColor(Nexus.faint(theme));
+        box.addView(e, Nexus.at(-1, -2, 0, 0, 0, 0, 8));
         return e;
     }
 

@@ -34,24 +34,31 @@ public class RecordActivity extends Activity {
     };
 
     @Override protected void onCreate(Bundle state) {
-        super.onCreate(state);
         Theme theme = Theme.get(getSharedPreferences("ayarlar", MODE_PRIVATE).getInt("theme", 0));
+        setTheme(Nexus.style(theme));
+        super.onCreate(state);
         file = new File(getCacheDir(), "kayit.aac");
         file.delete();
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
-        root.setBackgroundColor(theme.background);
-        int p = (int) (24 * getResources().getDisplayMetrics().density);
-        root.setPadding(p, p, p, p);
+        root.addView(Nexus.header(this, "Kayıt özeti"));
+        root.setPadding(Nexus.dp(14), Nexus.dp(10), Nexus.dp(14), Nexus.dp(20));
+        root.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1));
         TextView info = new TextView(this);
         info.setText("Kayda başlamadan önce konuşanlardan izin alın.\n\"Özetle\" derseniz ses, Google Gemini'ye gönderilir.\nEn fazla 10 dakika.");
         info.setTextColor(theme.text);
         info.setGravity(Gravity.CENTER);
-        root.addView(info);
+        info.setTextSize(15);
+        info.setLineSpacing(0, 1.25f);
+        info.setBackground(Nexus.card(theme, 20));
+        info.setPadding(Nexus.dp(18), Nexus.dp(16), Nexus.dp(18), Nexus.dp(16));
+        root.addView(info, new LinearLayout.LayoutParams(-1, -2));
         clock = new TextView(this);
         clock.setText("00:00");
-        clock.setTextSize(48);
+        clock.setTextSize(64);
+        clock.setTypeface(Nexus.font(this, 1));
+        clock.setPadding(0, Nexus.dp(34), 0, Nexus.dp(34));
         clock.setTextColor(theme.glow);
         clock.setGravity(Gravity.CENTER);
         root.addView(clock);
@@ -60,7 +67,7 @@ public class RecordActivity extends Activity {
         toggle.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { if (recorder == null) start(); else stop(); }
         });
-        root.addView(toggle);
+        root.addView(toggle, new LinearLayout.LayoutParams(-1, -2));
         send = new Button(this);
         send.setText("Özetle");
         send.setEnabled(false);
@@ -70,9 +77,10 @@ public class RecordActivity extends Activity {
                 finish();
             }
         });
-        root.addView(send);
+        root.addView(send, Nexus.at(-1, -2, 0, 0, 10, 0, 0));
+        root.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1));
         setContentView(root);
-        Insets.apply(this, theme.background);
+        Insets.apply(this, theme);
     }
 
     private void start() {

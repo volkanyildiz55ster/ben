@@ -33,8 +33,13 @@ public class ThemeActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
-        root.addView(label("Tema seçin", 24, 0xFFFFFFFF));
-        root.addView(label("Kaydırın, beğendiğiniz karta dokunun", 14, 0xFF9AA3B2));
+        LinearLayout head = new LinearLayout(this);
+        head.setPadding((int) (14 * density), (int) (10 * density), (int) (14 * density), 0);
+        View back = Nexus.header(this, "Temalar");
+        head.addView(back, new LinearLayout.LayoutParams(-1, -2));
+        root.addView(head);
+        root.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1));
+        root.addView(label("Kaydırın, beğendiğiniz karta dokunun", 15, 0xFFB6C2F2));
 
         scroll = new HorizontalScrollView(this);
         scroll.setHorizontalScrollBarEnabled(false);
@@ -58,10 +63,13 @@ public class ThemeActivity extends Activity {
         }
         scroll.addView(row);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, -2));
+        root.addView(label("Tema; ayarlar, notlar ve diğer ekranların rengini belirler.", 13, 0xFF98A4D2));
+        root.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1));
         FrameLayout frame = new FrameLayout(this);
         frame.addView(root);
         setContentView(frame);
-        Insets.apply(this, 0xFF07080E);
+        Insets.main(this, 0xFF04061A);
+        findViewById(android.R.id.content).setBackground(new NexusBackdrop(Theme.ALL[Theme.NEXUS]));
 
         scroll.setOnScrollChangeListener(new View.OnScrollChangeListener() {
             public void onScrollChange(View v, int x, int y, int oldX, int oldY) { turn(); }
@@ -117,14 +125,14 @@ public class ThemeActivity extends Activity {
             boolean move = prefs.getBoolean("fx", true);
             art.draw(c, theme, w, h, move ? (System.nanoTime() / 1000000 % 3600000) / 1000f : 1.4f);
             text.setTextAlign(Paint.Align.CENTER);
-            text.setTypeface(Typeface.DEFAULT_BOLD);
+            text.setTypeface(Nexus.font(getContext(), 2));
             text.setTextSize(w * .09f);
             text.setColor(theme.light ? 0xFF10202B : theme.text);
             c.drawText(theme.name, w / 2, h * .9f, text);
             if (selected) {
                 text.setTextSize(w * .055f);
                 text.setColor(theme.accent);
-                c.drawText("✓ SEÇİLİ", w / 2, h * .96f, text);
+                c.drawText("✓ Seçili", w / 2, h * .96f, text);
             }
             if (move) postInvalidateDelayed(33);
         }

@@ -7,7 +7,6 @@ import android.content.ClipboardManager;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
@@ -20,29 +19,36 @@ import java.util.List;
 public class SettingsActivity extends Activity {
     private SharedPreferences prefs;
     private Theme theme;
-    private LinearLayout page, section;
+    private LinearLayout page, section, jumps;
+    private ScrollView scroll;
     private EditText key, model, url;
     private TextView result;
 
     @Override protected void onCreate(Bundle state) {
         prefs = getSharedPreferences("ayarlar", MODE_PRIVATE);
         theme = Theme.get(prefs.getInt("theme", 0));
-        setTheme(theme.light ? android.R.style.Theme_Material_Light_NoActionBar : android.R.style.Theme_Material_NoActionBar);
+        setTheme(Nexus.style(theme));
         super.onCreate(state);
         page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(14), dp(14), dp(14), dp(30));
-        ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(theme.background);
-        scroll.setFitsSystemWindows(true);
+        page.setPadding(dp(14), 0, dp(14), dp(30));
+        scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
         scroll.addView(page);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        View head = Nexus.header(this, "Ayarlar");
+        head.setPadding(dp(14), dp(10), dp(14), dp(8));
+        root.addView(head);
+        HorizontalScrollView strip = new HorizontalScrollView(this);
+        strip.setHorizontalScrollBarEnabled(false);
+        jumps = Nexus.row(this);
+        jumps.setPadding(dp(10), 0, dp(10), dp(8));
+        strip.addView(jumps);
+        root.addView(strip);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        button(page, "← Geri", new View.OnClickListener() {
-            public void onClick(View v) { finish(); }
-        });
-        page.addView(text("Ayarlar", 28, theme.accent));
-
-        section("Yapay zekâ (Google AI Studio)");
+        section("Yapay zekâ (Google AI Studio)", "spark", "Yapay zekâ");
         section.addView(text("1. Aşağıdaki düğmeyle AI Studio'yu açın.\n2. API anahtarı oluşturup kopyalayın.\n"
                 + "3. Buraya dönüp \"Yapıştır\" ve \"Anahtarı test et\"e dokunun.", 14, theme.text));
         button(section, "AI Studio'da anahtar al", new View.OnClickListener() {
@@ -63,15 +69,18 @@ public class SettingsActivity extends Activity {
                 key.setText(clip.getItemAt(0).coerceToText(SettingsActivity.this).toString().trim());
             }
         });
-        section.addView(text("Model adı", 13, theme.text));
+        section.addView(text("Model adı", 13, Nexus.faint(theme)));
         model = field("Model adı", prefs.getString("model", Gemini.DEFAULT_MODEL));
+        button(section, "Model listesinden seç", new View.OnClickListener() {
+            public void onClick(View v) { pickModel(v); }
+        });
         button(section, "Anahtarı test et", new View.OnClickListener() {
             public void onClick(View v) { test((Button) v); }
         });
         result = text("", 14, theme.accent);
         section.addView(result);
 
-        section("Görünüm");
+        section("Görünüm", "palette", "Görünüm");
         List<String> names = new ArrayList<String>();
         for (Theme t : Theme.ALL) names.add(t.name);
         Spinner themes = new Spinner(this);
@@ -85,11 +94,11 @@ public class SettingsActivity extends Activity {
             }
             public void onNothingSelected(AdapterView<?> a) { }
         });
-        section.addView(text("Tema", 13, theme.text));
-        section.addView(themes);
-        section.addView(text("Ana ekran teması", 13, theme.text));
+        section.addView(text("Ayarlar ve diğer ekranların teması", 13, Nexus.faint(theme)));
+        section.addView(themes, Nexus.at(-1, -2, 0, 0, 2, 0, 6));
+        section.addView(text("Ana ekran teması", 13, Nexus.faint(theme)));
         choice(FxSkin.NAMES, "skin", 0);
-        section.addView(text("Vurgu rengi", 13, theme.text));
+        section.addView(text("Vurgu rengi", 13, Nexus.faint(theme)));
         choice(FxSkin.ACCENT_NAMES, "accent", 0);
         button(section, "Arka plan resmi seç", new View.OnClickListener() {
             public void onClick(View v) {
@@ -109,8 +118,9 @@ public class SettingsActivity extends Activity {
             }
         });
         check("Görsel efektler ve animasyonlar", "fx", true, null);
+        check("Ana ekranda robot (kapalıyken küre)", "robot", true, null);
         check("Yüksek kontrast", "contrast", false, null);
-        section.addView(text("Efekt yoğunluğu", 13, theme.text));
+        section.addView(text("Efekt yoğunluğu", 13, Nexus.faint(theme)));
         Spinner strength = new Spinner(this);
         strength.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, FxLevel.NAMES));
         strength.setSelection(prefs.getInt("fxLevel", 1));
@@ -120,20 +130,20 @@ public class SettingsActivity extends Activity {
             }
             public void onNothingSelected(AdapterView<?> a) { }
         });
-        section.addView(strength);
+        section.addView(strength, Nexus.at(-1, -2, 0, 0, 2, 0, 6));
         effects();
 
-        section("Ses");
+        section("Ses", "sound", "Ses");
         check("Sesli yanıt", "voice", true, null);
         check("Sürekli sohbet (yanıttan sonra tekrar dinle)", "loop", false, null);
         check("Dinleme bip sesi", "sfx", true, null);
         check("Açılış sesi", "sndBoot", true, null);
         check("Buton sesleri", "sndKeys", true, null);
         check("Hafif uzay ambiyansı", "sndAmbient", false, null);
-        section.addView(text("Telefon sessizde veya titreşimdeyken efekt sesleri çalmaz.", 12, theme.text));
-        section.addView(text("Konuşma hızı, ton ve ses seçimi ana ekrandaki \"Ses\" bölümündedir.", 13, theme.text));
+        section.addView(text("Telefon sessizde veya titreşimdeyken efekt sesleri çalmaz.", 12, Nexus.faint(theme)));
+        section.addView(text("Konuşma hızı, ton ve ses seçimi Keşfet bölümündeki \"Ses ayarları\"ndadır.", 13, Nexus.faint(theme)));
 
-        section("Asistan");
+        section("Asistan", "users", "Asistan");
         button(section, "Asistan modelleri (Atlas, Bekçi, Titan…)", new View.OnClickListener() {
             public void onClick(View v) { startActivity(new Intent(SettingsActivity.this, PersonaActivity.class)); }
         });
@@ -141,12 +151,12 @@ public class SettingsActivity extends Activity {
         nebula();
         check("Yalnızca \"Yıldız\" demek de uyandırsın (yanlışlıkla daha sık tetiklenebilir)", "tekYildiz", false, null);
         check("\"Hey Yıldız\" yalnızca şarjdayken dinlesin", "uyanSarj", true, null);
-        section.addView(text("Arka planda dinleme pili tüketir (henüz ölçülmedi). Ses, telefonun ses tanıma servisine gider ve internete gönderilebilir. Uygulama kapalıyken söz duyulursa bildirime dokunmanız gerekir.", 12, theme.text));
+        section.addView(text("Arka planda dinleme pili tüketir (henüz ölçülmedi). Ses, telefonun ses tanıma servisine gider ve internete gönderilebilir. Uygulama kapalıyken söz duyulursa bildirime dokunmanız gerekir.", 12, Nexus.faint(theme)));
         googleAndPc();
         check("İngilizce sesli mod (English voice mode)", "english", false, null);
-        section.addView(text("Uyandırma modu mikrofonu sürekli dinletir; pil tüketimi artar ve bazı telefonlar her seferinde bip sesi çıkarır. Sesiniz telefonun ses tanıma servisine gider.", 12, theme.text));
+        section.addView(text("Uyandırma modu mikrofonu sürekli dinletir; pil tüketimi artar ve bazı telefonlar her seferinde bip sesi çıkarır. Sesiniz telefonun ses tanıma servisine gider.", 12, Nexus.faint(theme)));
 
-        section("Sabah bildirimi");
+        section("Sabah bildirimi", "sun", "Sabah bildirimi");
         final Button time = new Button(this);
         time.setText(clock());
         check("Her gün günlük özet gönder", null, false, null);
@@ -174,7 +184,7 @@ public class SettingsActivity extends Activity {
         });
         section.addView(time);
 
-        section("Namaz vakti bildirimi");
+        section("Namaz vakti bildirimi", "moon", "Namaz");
         check("Vakit girince bildir", null, false, null);
         CheckBox prayer = (CheckBox) section.getChildAt(section.getChildCount() - 1);
         prayer.setChecked(prefs.getBoolean("prayer", false));
@@ -187,15 +197,15 @@ public class SettingsActivity extends Activity {
                 Prayer.syncLater(SettingsActivity.this);
             }
         });
-        section.addView(text("Konum, Hava bölümünde en son belirlenen yerdir. Bildirim birkaç dakika gecikebilir.", 12, theme.text));
+        section.addView(text("Konum, Hava bölümünde en son belirlenen yerdir. Bildirim birkaç dakika gecikebilir.", 12, Nexus.faint(theme)));
 
-        section("Güncelleme");
+        section("Güncelleme", "download", "Güncelleme");
         url = field("https://…/version.json", Updater.address(prefs));
         button(section, "Güncellemeyi kontrol et", new View.OnClickListener() {
             public void onClick(View v) { save(); Updater.check(SettingsActivity.this, Updater.address(prefs), true); }
         });
 
-        section("Veriler");
+        section("Veriler", "data", "Veriler");
         check("Sohbet geçmişini sakla", "gecmis", true, null);
         check("Notlar ve yapılacaklar", "notlar", true, null);
         check("Serbest cümleyle komut (yapay zekâ eylem seçer)", "serbest", true, null);
@@ -249,11 +259,11 @@ public class SettingsActivity extends Activity {
             }
         });
 
-        section("Hakkında");
-        section.addView(text("Yıldız Asistan · Sürüm " + Updater.versionName(this) + "\nKurucu: Volkan Yıldız\n"
-                + "Android robotu Google'ın çalışmasından uyarlanmıştır (CC BY 3.0).\nHava verisi: Open-Meteo.com (CC BY 4.0).\nDöviz: fawazahmed0 exchange-api. Namaz: AlAdhan. Haber: TRT Haber.", 14, theme.text));
-        setContentView(scroll);
-        Insets.apply(this, theme.background);
+        section("Hakkında", "info", "Hakkında");
+        section.addView(text("NEXUS AI, sürüm " + Updater.versionName(this) + "\nKurucu: Volkan Yıldız\n"
+                + "Yazı tipi: Rubik (SIL OFL 1.1).\nHava verisi: Open-Meteo.com (CC BY 4.0).\nDöviz: fawazahmed0 exchange-api. Namaz: AlAdhan. Haber: TRT Haber.", 14, theme.text));
+        setContentView(root);
+        Insets.apply(this, theme);
     }
 
     private String clock() {
@@ -287,6 +297,44 @@ public class SettingsActivity extends Activity {
         }).start();
     }
 
+    /** Anahtarla kullanılabilen sohbet modelleri Google'dan alınır. */
+    private void pickModel(final View anchor) {
+        final String k = key.getText().toString().trim();
+        if (k.isEmpty()) { result.setText("Önce API anahtarını girin."); return; }
+        anchor.setEnabled(false);
+        result.setText("Modeller alınıyor…");
+        new Thread(new Runnable() {
+            public void run() {
+                List<String> found = new ArrayList<String>();
+                String message = "";
+                try {
+                    found = Gemini.models(Gemini.BASE, k);
+                    if (found.isEmpty()) message = "Kullanılabilir model bulunamadı.";
+                } catch (Gemini.ApiException e) { message = e.getMessage(); }
+                catch (Exception e) { message = Gemini.explain(e, k); }
+                final List<String> ids = found;
+                final String done = message;
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        if (isDestroyed() || isFinishing()) return;
+                        anchor.setEnabled(true);
+                        result.setText(done);
+                        if (ids.isEmpty()) return;
+                        String[] names = new String[ids.size()];
+                        for (int i = 0; i < names.length; i++) names[i] = Gemini.label(ids.get(i));
+                        new AlertDialog.Builder(SettingsActivity.this).setTitle("Yapay zekâ modeli")
+                                .setSingleChoiceItems(names, ids.indexOf(model.getText().toString().trim()), new DialogInterface.OnClickListener() {
+                                    public void onClick(DialogInterface d, int which) {
+                                        model.setText(ids.get(which));
+                                        d.dismiss();
+                                    }
+                                }).setNegativeButton("Vazgeç", null).show();
+                    }
+                });
+            }
+        }).start();
+    }
+
     private void save() {
         String m = model.getText().toString().trim();
         prefs.edit().putString("key", key.getText().toString().trim())
@@ -313,7 +361,7 @@ public class SettingsActivity extends Activity {
             }
             public void onNothingSelected(AdapterView<?> a) { }
         });
-        section.addView(s);
+        section.addView(s, Nexus.at(-1, -2, 0, 0, 2, 0, 6));
     }
 
     @Override protected void onActivityResult(int request, int result, final Intent data) {
@@ -336,18 +384,32 @@ public class SettingsActivity extends Activity {
         }).start();
     }
 
-    private void section(String title) {
+    private void section(String title, String icon, String chip) {
         section = new LinearLayout(this);
         section.setOrientation(LinearLayout.VERTICAL);
-        section.setPadding(dp(14), dp(10), dp(14), dp(14));
-        GradientDrawable card = new GradientDrawable();
-        card.setColor(theme.card);
-        card.setCornerRadius(dp(18));
-        section.setBackground(card);
-        section.addView(text(title, 18, theme.accent));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = dp(12);
-        page.addView(section, lp);
+        section.setPadding(dp(16), dp(14), dp(16), dp(16));
+        section.setBackground(Nexus.card(theme, 22));
+        TextView name = Nexus.text(this, title, 18, theme.text, 2);
+        name.setCompoundDrawablesWithIntrinsicBounds(new NexusIcon(icon, theme.accent, 22), null, null, null);
+        name.setCompoundDrawablePadding(dp(10));
+        name.setPadding(0, 0, 0, dp(8));
+        Nexus.extra(name, "setAccessibilityHeading", boolean.class, true);
+        section.addView(name);
+        page.addView(section, Nexus.at(-1, -2, 0, 0, page.getChildCount() == 0 ? 0 : 12, 0, 0));
+        final View target = section;
+        TextView jump = Nexus.text(this, chip, 13.5f, theme.text, 1);
+        jump.setGravity(android.view.Gravity.CENTER);
+        jump.setPadding(dp(14), 0, dp(14), 0);
+        jump.setBackground(Nexus.card(theme, 19));
+        jump.setClickable(true);
+        jump.setFocusable(true);
+        jump.setContentDescription(chip + " bölümüne git");
+        jump.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                if (Access.still) scroll.scrollTo(0, target.getTop()); else scroll.smoothScrollTo(0, target.getTop());
+            }
+        });
+        jumps.addView(jump, Nexus.at(-2, 38, 0, 4, 0, 4, 0));
     }
 
     private TextView text(String s, int size, int color) {
@@ -363,12 +425,7 @@ public class SettingsActivity extends Activity {
         Button b = new Button(this);
         b.setText(label);
         b.setAllCaps(false);
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor((theme.accent & 0x00FFFFFF) | 0x22000000);
-        shape.setStroke(dp(1), theme.accent);
-        shape.setCornerRadius(dp(4));
-        b.setBackground(shape);
-        b.setTextColor(theme.text);
+        if (label.endsWith("sil") || label.endsWith("temizle") || label.endsWith("kes") || label.endsWith("kaldır")) Nexus.danger(b, theme);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(8);
         b.setLayoutParams(lp);
@@ -382,7 +439,7 @@ public class SettingsActivity extends Activity {
         e.setSingleLine(true);
         e.setText(value);
         e.setTextColor(theme.text);
-        section.addView(e);
+        section.addView(e, Nexus.at(-1, -2, 0, 0, 4, 0, 4));
         return e;
     }
 
@@ -410,7 +467,7 @@ public class SettingsActivity extends Activity {
 
     /** Her efekt ayrı; sürekli efektlerden en fazla 4'ü açılabilir. */
     private void effects() {
-        section.addView(text("Efektler (sürekli olanlardan en fazla 4'ü açık olabilir). Ana ekran için geçerlidir.", 13, theme.text));
+        section.addView(text("Efektler (sürekli olanlardan en fazla 4'ü açık olabilir). Ana ekran için geçerlidir.", 13, Nexus.faint(theme)));
         boolean[] wanted = FxPrefs.wanted(prefs);
         for (int i = 0; i < Fx.NAMES.length; i++) {
             final int n = i;
@@ -449,7 +506,7 @@ public class SettingsActivity extends Activity {
                 toast("Kesildi. İzni tamamen kaldırmak için: myaccount.google.com/permissions");
             }
         });
-        section.addView(text("Bilgisayar eşleştirme (isteğe bağlı): bilgisayarda yildiz_bilgisayar.py programını açın, gösterdiği adresi ve kodu yazın. Ağ şifrelenmez; yalnızca kendi ev ağınızda kullanın.", 12, theme.text));
+        section.addView(text("Bilgisayar eşleştirme (isteğe bağlı): bilgisayarda yildiz_bilgisayar.py programını açın, gösterdiği adresi ve kodu yazın. Ağ şifrelenmez; yalnızca kendi ev ağınızda kullanın.", 12, Nexus.faint(theme)));
         pcField("Bilgisayar adresi (192.168.…)", "pcAdres");
         pcField("Eşleştirme kodu", "pcKod");
     }
@@ -465,7 +522,7 @@ public class SettingsActivity extends Activity {
             public void onTextChanged(CharSequence s, int a, int b, int c) { }
             public void afterTextChanged(android.text.Editable s) { prefs.edit().putString(name, s.toString().trim()).apply(); }
         });
-        section.addView(e);
+        section.addView(e, Nexus.at(-1, -2, 0, 0, 4, 0, 4));
     }
 
     private void pickedAccount(int result, Intent data) {
@@ -530,9 +587,9 @@ public class SettingsActivity extends Activity {
                 prefs.edit().putBoolean("eposta", on).apply();
                 if (!on || MailListener.allowed(SettingsActivity.this)) return;
                 new AlertDialog.Builder(SettingsActivity.this).setTitle("Bildirim erişimi")
-                        .setMessage("Bu izin teknik olarak telefondaki tüm bildirimleri gösterir. Yıldız Asistan yalnızca Gmail bildirimlerinin "
-                                + "gönderen ve konusunu, siz özet istediğinizde okur; saklamaz ve göndermez. Açılan listede Yıldız Asistan'ı açın.\n\n"
-                                + "Android \"kısıtlanmış ayar\" derse: Ayarlar > Uygulamalar > Yıldız Asistan > sağ üstteki menü > Kısıtlanmış ayarlara izin ver.")
+                        .setMessage("Bu izin teknik olarak telefondaki tüm bildirimleri gösterir. NEXUS AI yalnızca Gmail bildirimlerinin "
+                                + "gönderen ve konusunu, siz özet istediğinizde okur; saklamaz ve göndermez. Açılan listede NEXUS AI'ı açın.\n\n"
+                                + "Android \"kısıtlanmış ayar\" derse: Ayarlar > Uygulamalar > NEXUS AI > sağ üstteki menü > Kısıtlanmış ayarlara izin ver.")
                         .setPositiveButton("Ayarı aç", new DialogInterface.OnClickListener() {
                             public void onClick(DialogInterface d, int w) {
                                 try { startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")); }

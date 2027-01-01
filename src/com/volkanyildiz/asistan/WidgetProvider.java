@@ -51,7 +51,7 @@ public class WidgetProvider extends AppWidgetProvider {
         v.setInt(R.id.root, "setBackgroundResource", backgrounds[skin]);
         v.setTextColor(R.id.clock, accent);
         v.setTextColor(R.id.status, accent);
-        v.setTextViewText(R.id.status, "YILDIZ ASİSTAN · " + (p.getString("key", "").isEmpty() ? "ANAHTAR YOK" : "HAZIR"));
+        v.setTextViewText(R.id.status, "NEXUS AI, " + (p.getString("key", "").isEmpty() ? "anahtar yok" : "hazır"));
         String weather = p.getString("widget", "Hava için uygulamada Hava'yı açın");
         if (System.currentTimeMillis() - p.getLong("wxTime", 0) < 3 * 3600000L) {
             String[] icons = {"☀️", "☁️", "🌫", "🌧", "❄️", "⛈"};

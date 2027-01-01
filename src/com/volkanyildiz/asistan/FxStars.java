@@ -19,14 +19,15 @@ final class FxStars {
 
     void draw(Canvas c, float w, float h, float t, float tiltX, float tiltY, float density) {
         int count = FxSkin.skin == FxSkin.SPACE || FxSkin.skin == FxSkin.RETRO ? FxLevel.stars() : FxLevel.stars() / 3;
+        if (FxSkin.skin == FxSkin.SPACE) count = count * 2 / 3;
         for (int l = 0; l < 3; l++) {
             float speed = .004f * (l + 1) * (l + 1), shift = 9 * density * (l + 1);
             for (int i = 0; i < count; i++) {
                 points[l][i * 2] = base[l][i * 2] * (w + shift * 2) - shift - tiltX * shift;
                 points[l][i * 2 + 1] = FxDraw.frac(base[l][i * 2 + 1] + t * speed) * h + tiltY * shift;
             }
-            paint.setStrokeWidth((1 + l * .8f) * density);
-            paint.setColor(l == 0 ? 0x66FFFFFF : l == 1 ? 0x99BFE8FF : 0xDDFFFFFF);
+            paint.setStrokeWidth((.8f + l * .5f) * density);
+            paint.setColor(l == 0 ? 0x4DFFFFFF : l == 1 ? 0x66BFD4FF : 0x8CFFFFFF);
             c.drawPoints(points[l], 0, count * 2, paint);
         }
     }

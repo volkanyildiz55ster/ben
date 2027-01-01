@@ -18,7 +18,10 @@ public final class Theme {
         new Theme("Altın", 0xFFFFC83C, 0xFFFFC83C, 0xC01C1405, 0xFFFFF1CC, 0xFF140E03, 0xFF2B2008, false),
         new Theme("Açık", 0xFF00695C, 0xFF5CFFE1, 0xF0F4F8FB, 0xFF10202B, 0xFFEEF4F8, 0xFFFFFFFF, true),
         new Theme("Kızıl Çekirdek", 0xFFFF4A3D, 0xFFFF4A3D, 0xD0140A10, 0xFFF2E9EC, 0xFF07080E, 0xFF15121C, false),
+        new Theme("NEXUS", 0xFF6F9BFF, 0xFF8A5CFF, 0xC00A1033, 0xFFF1F4FF, 0xFF04061A, 0xFF10163C, false),
     };
+    /** Varsayılan görünümün listedeki yeri; eski seçimler bozulmasın diye sonda durur. */
+    static final int NEXUS = 6;
 
     /** Ana ekranın sabit görünümü; tema listesinde yer almaz. */
     static final Theme NEBULA = new Theme("Yıldız", 0xFF2CF5E0, 0xFF2CF5E0, 0xC0081231, 0xFFE2F1FF, 0xFF01020A, 0x99091633, false);

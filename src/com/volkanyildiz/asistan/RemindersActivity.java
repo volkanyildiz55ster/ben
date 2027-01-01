@@ -18,16 +18,16 @@ public class RemindersActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         theme = Theme.get(getSharedPreferences("ayarlar", MODE_PRIVATE).getInt("theme", 0));
-        setTheme(theme.light ? android.R.style.Theme_Material_Light_NoActionBar : android.R.style.Theme_Material_NoActionBar);
+        setTheme(Nexus.style(theme));
         super.onCreate(state);
         rows = new LinearLayout(this);
         rows.setOrientation(LinearLayout.VERTICAL);
-        rows.setPadding(32, 32, 32, 32);
+        Nexus.init(this);
+        rows.setPadding(Nexus.dp(14), Nexus.dp(10), Nexus.dp(14), Nexus.dp(20));
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(theme.background);
         scroll.addView(rows);
         setContentView(scroll);
-        Insets.apply(this, theme.background);
+        Insets.apply(this, theme);
     }
 
     @Override protected void onResume() {
@@ -41,21 +41,23 @@ public class RemindersActivity extends Activity {
         t.setText(s);
         t.setTextSize(size);
         t.setTextColor(color);
-        t.setPadding(0, 16, 0, 16);
-        rows.addView(t);
+        t.setLineSpacing(0, 1.2f);
+        t.setBackground(Nexus.card(theme, 16));
+        t.setPadding(Nexus.dp(15), Nexus.dp(12), Nexus.dp(15), Nexus.dp(12));
+        rows.addView(t, Nexus.at(-1, -2, 0, 0, 0, 0, 8));
         return t;
     }
 
     private void draw() {
         rows.removeAllViews();
-        text("Hatırlatıcılar", 22, theme.accent);
+        rows.addView(Nexus.header(this, "Hatırlatıcılar"));
         if (!Reminders.notifications(this)) warn("Bildirimler kapalı: hatırlatmalar görünmez. Açmak için dokunun.",
                 new Intent("android.settings.APP_NOTIFICATION_SETTINGS").putExtra("android.provider.extra.APP_PACKAGE", getPackageName()));
         if (!Reminders.exact(this)) warn("Tam saat izni yok: hatırlatmalar gecikebilir. İzin vermek için dokunun.", exactSettings(this));
         List<Reminders.Item> items = Reminders.all(this);
-        if (items.isEmpty()) text("Kurulu hatırlatıcı yok.", 16, Color.GRAY);
+        if (items.isEmpty()) text("Kurulu hatırlatıcı yok. Sohbete \"Yarın 9'da su içmeyi hatırlat\" yazarak kurabilirsiniz.", 15, Nexus.faint(theme));
         for (final Reminders.Item i : items) {
-            TextView row = text(i.text + "\n" + ReminderParser.describe(i.when, i.days), 18, theme.text);
+            TextView row = text(i.text + "\n" + ReminderParser.describe(i.when, i.days) + "\nİptal için dokunun", 16, theme.text);
             row.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
                     new AlertDialog.Builder(RemindersActivity.this).setMessage("\"" + i.text + "\" iptal edilsin mi?")
@@ -75,7 +77,7 @@ public class RemindersActivity extends Activity {
     }
 
     private void warn(String s, final Intent open) {
-        text(s, 15, 0xFFFFB74D).setOnClickListener(new View.OnClickListener() {
+        text(s, 15, theme.light ? 0xFF8A5200 : 0xFFFFC46B).setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 try { startActivity(open); }
                 catch (Exception e) { Toast.makeText(RemindersActivity.this, "Ayar açılamadı.", Toast.LENGTH_SHORT).show(); }

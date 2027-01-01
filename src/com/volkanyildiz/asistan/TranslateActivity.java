@@ -29,7 +29,7 @@ public class TranslateActivity extends Activity implements TextToSpeech.OnInitLi
     @Override protected void onCreate(Bundle state) {
         prefs = getSharedPreferences("ayarlar", MODE_PRIVATE);
         theme = Theme.get(prefs.getInt("theme", 0));
-        setTheme(theme.light ? android.R.style.Theme_Material_Light_NoActionBar : android.R.style.Theme_Material_NoActionBar);
+        setTheme(Nexus.style(theme));
         super.onCreate(state);
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         language = Translation.index(getIntent().getStringExtra("dil") == null ? "" : getIntent().getStringExtra("dil"));
@@ -37,8 +37,8 @@ public class TranslateActivity extends Activity implements TextToSpeech.OnInitLi
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(theme.background);
-        root.setPadding(dp(10), dp(10), dp(10), dp(10));
+        root.setPadding(dp(14), dp(10), dp(14), dp(12));
+        root.addView(Nexus.header(this, "Çeviri"));
         Spinner pick = new Spinner(this);
         ArrayAdapter<String> list = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, Translation.NAMES);
         list.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
@@ -56,7 +56,7 @@ public class TranslateActivity extends Activity implements TextToSpeech.OnInitLi
         });
         root.addView(pick);
         status = new TextView(this);
-        status.setTextSize(18);
+        status.setTextSize(15);
         status.setGravity(Gravity.CENTER);
         status.setPadding(0, dp(8), 0, dp(8));
         root.addView(status);
@@ -65,14 +65,16 @@ public class TranslateActivity extends Activity implements TextToSpeech.OnInitLi
             final int n = i;
             LinearLayout column = new LinearLayout(this);
             column.setOrientation(LinearLayout.VERTICAL);
-            column.setPadding(dp(6), 0, dp(6), 0);
+            column.setBackground(Nexus.card(theme, 20));
+            column.setPadding(dp(12), dp(12), dp(12), dp(12));
             names[i] = new TextView(this);
-            names[i].setTextSize(20);
+            names[i].setTextSize(16);
+            names[i].setTypeface(Nexus.font(this, 1));
             names[i].setTextColor(theme.accent);
             names[i].setGravity(Gravity.CENTER);
             column.addView(names[i]);
             texts[i] = new TextView(this);
-            texts[i].setTextSize(28);
+            texts[i].setTextSize(24);
             texts[i].setTextColor(theme.text);
             texts[i].setTextIsSelectable(true);
             ScrollView scroll = new ScrollView(this);
@@ -88,11 +90,11 @@ public class TranslateActivity extends Activity implements TextToSpeech.OnInitLi
                 }
             });
             column.addView(buttons[i]);
-            columns.addView(column, new LinearLayout.LayoutParams(0, -1, 1));
+            columns.addView(column, Nexus.at(0, -1, 1, i == 0 ? 0 : 10, 0, 0, 0));
         }
         root.addView(columns, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
-        Insets.apply(this, theme.background);
+        Insets.apply(this, theme);
         label();
         idle("Konuşacak tarafın düğmesine basın.");
         tts = new TextToSpeech(this, this);
@@ -104,8 +106,8 @@ public class TranslateActivity extends Activity implements TextToSpeech.OnInitLi
         names[0].setText("Türkçe");
         names[1].setText(Translation.NAMES[language]);
         if (!mic.listening()) {
-            buttons[0].setText("🎤 Konuş");
-            buttons[1].setText("🎤 Konuş");
+            buttons[0].setText("Konuş");
+            buttons[1].setText("Konuş");
         }
     }
 
@@ -140,9 +142,9 @@ public class TranslateActivity extends Activity implements TextToSpeech.OnInitLi
             idle("Ses tanıma başlatılamadı.");
             return;
         }
-        status.setTextColor(0xFFFF5252);
-        status.setText("● DİNLİYORUM: " + (from == 0 ? "Türkçe" : Translation.NAMES[language]));
-        buttons[from].setText("■ Durdur");
+        status.setTextColor(theme.light ? 0xFF00695C : 0xFF35DEFF);
+        status.setText("Dinliyorum: " + (from == 0 ? "Türkçe" : Translation.NAMES[language]));
+        buttons[from].setText("Durdur");
     }
 
     private void stop() {
@@ -167,6 +169,7 @@ public class TranslateActivity extends Activity implements TextToSpeech.OnInitLi
                     Gemini.role = "";
                     Gemini.chatty = false;
                     Gemini.spoken = false;
+                    Gemini.rich = false;
                     ArrayList<String[]> turns = new ArrayList<String[]>();
                     turns.add(new String[]{"user", Translation.prompt(text, from == 0 ? "Türkçe" : foreign, from == 0 ? foreign : "Türkçe")});
                     result = Gemini.ask(Gemini.BASE, key, model, turns, null).trim();
@@ -181,7 +184,7 @@ public class TranslateActivity extends Activity implements TextToSpeech.OnInitLi
                         texts[to].setText(done);
                         idle("Konuşacak tarafın düğmesine basın.");
                         if (prefs.getBoolean("gecmis", true))
-                            Db.get(TranslateActivity.this).addChat("Çeviri (" + (from == 0 ? "Türkçe → " + foreign : foreign + " → Türkçe") + "): " + text + "\n" + done);
+                            Db.get(TranslateActivity.this).addChat("Çeviri (" + (from == 0 ? "Türkçe → " + foreign : foreign + " → Türkçe") + "): " + text + "\n" + done, 0);
                         say(done, to == 0 ? "tr-TR" : tag);
                     }
                 });

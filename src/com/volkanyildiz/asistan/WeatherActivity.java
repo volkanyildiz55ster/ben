@@ -33,7 +33,7 @@ public class WeatherActivity extends Activity implements TextToSpeech.OnInitList
     @Override protected void onCreate(Bundle state) {
         prefs = getSharedPreferences("ayarlar", MODE_PRIVATE);
         theme = Theme.get(prefs.getInt("theme", 0));
-        setTheme(theme.light ? android.R.style.Theme_Material_Light_NoActionBar : android.R.style.Theme_Material_NoActionBar);
+        setTheme(Nexus.style(theme));
         super.onCreate(state);
         fx = prefs.getBoolean("fx", true);
         locator = new Locator(this);
@@ -42,10 +42,8 @@ public class WeatherActivity extends Activity implements TextToSpeech.OnInitList
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(theme.background);
-        root.setFitsSystemWindows(true);
-        int p = dp(12);
-        root.setPadding(p, p, p, p);
+        root.addView(Nexus.header(this, "Hava durumu"));
+        root.setPadding(dp(14), dp(10), dp(14), dp(8));
 
         LinearLayout top = new LinearLayout(this);
         final EditText city = new EditText(this);
@@ -62,14 +60,14 @@ public class WeatherActivity extends Activity implements TextToSpeech.OnInitList
         });
         top.addView(city, new LinearLayout.LayoutParams(0, -2, 1));
         Button here = new Button(this);
-        here.setText("📍 Konumum");
+        here.setText("Konumum");
         here.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 spoken = false;
                 if (locator.allowed()) locate(); else locator.ask();
             }
         });
-        top.addView(here);
+        top.addView(here, Nexus.at(-2, -2, 0, 8, 0, 0, 0));
         root.addView(top);
 
         LinearLayout bar = new LinearLayout(this);
@@ -81,7 +79,8 @@ public class WeatherActivity extends Activity implements TextToSpeech.OnInitList
             tabs[i].setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) { tab = n; render(); }
             });
-            bar.addView(tabs[i], new LinearLayout.LayoutParams(0, -2, 1));
+            tabs[i].setPadding(dp(4), 0, dp(4), 0);
+            bar.addView(tabs[i], Nexus.at(0, -2, 1, i == 0 ? 0 : 6, 8, 0, 8));
         }
         root.addView(bar);
 
@@ -96,7 +95,7 @@ public class WeatherActivity extends Activity implements TextToSpeech.OnInitList
         credit.setAlpha(.6f);
         root.addView(credit);
         setContentView(root);
-        Insets.apply(this, theme.background);
+        Insets.apply(this, theme);
 
         tts = new TextToSpeech(this, this);
         String wanted = getIntent().getStringExtra("city");
@@ -213,16 +212,19 @@ public class WeatherActivity extends Activity implements TextToSpeech.OnInitList
     }
 
     private void render() {
-        for (int i = 0; i < 4; i++) tabs[i].setTextColor(i == tab ? theme.accent : theme.text);
+        for (int i = 0; i < 4; i++) {
+            tabs[i].setTextColor(i == tab ? theme.accent : theme.text);
+            tabs[i].setSelected(i == tab);
+        }
         content.removeAllViews();
         if (data == null) return;
         status.setText(data.place);
         if (tab == 0) {
             content.addView(new WeatherArt(this, data.code, data.day, true, fx), new LinearLayout.LayoutParams(-1, dp(230)));
             TextView t = label(Math.round(data.temp) + "°", 72, theme.accent);
-            t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+            t.setTypeface(Nexus.font(this, 2));
             content.addView(t);
-            content.addView(label(Weather.describe(data.code) + " · hissedilen " + Math.round(data.feels) + "°", 18, theme.text));
+            content.addView(label(Weather.describe(data.code) + ", hissedilen " + Math.round(data.feels) + "°", 18, theme.text));
             content.addView(label(data.advice(), 15, theme.accent));
         } else if (tab == 1) {
             for (int i = 0; i < data.hTime.length; i++) {
@@ -255,11 +257,8 @@ public class WeatherActivity extends Activity implements TextToSpeech.OnInitList
         content.animate().alpha(1).setDuration(350);
     }
 
-    private GradientDrawable card() {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(theme.card);
-        d.setCornerRadius(dp(16));
-        return d;
+    private android.graphics.drawable.Drawable card() {
+        return Nexus.card(theme, 16);
     }
 
     private void row(int code, boolean day, String when, String temp, String rain) {

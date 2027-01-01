@@ -34,6 +34,7 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Nexus.init(this);
         theme = Theme.get(getSharedPreferences("ayarlar", MODE_PRIVATE).getInt("theme", 0));
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
@@ -54,7 +55,7 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
                 ((Button) v).setText(flash ? "Flaş açık" : "Flaş");
             }
         });
-        button(live, "📷 Çek", new View.OnClickListener() {
+        button(live, "Çek", new View.OnClickListener() {
             public void onClick(View v) { take(); }
         });
         button(live, "Çevir", new View.OnClickListener() {
@@ -75,7 +76,7 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
         if (Build.VERSION.SDK_INT >= 29) button(review, "Kaydet", new View.OnClickListener() {
             public void onClick(View v) { save(); }
         });
-        button(review, "✨ Yapay zekâya sor", new View.OnClickListener() {
+        button(review, "Yapay zekâya sor", new View.OnClickListener() {
             public void onClick(View v) { send(false); }
         });
         button(review, "Türkçeye çevir", new View.OnClickListener() {
@@ -124,7 +125,7 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
         LinearLayout b = new LinearLayout(this);
         b.setGravity(Gravity.CENTER);
         b.setPadding(16, 16, 16, 48);
-        b.setBackgroundColor(0x99000000);
+        b.setBackgroundColor(0xB8060A22);
         // Alt gezinme çubuğunun altında kalmasın
         b.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             public android.view.WindowInsets onApplyWindowInsets(View v, android.view.WindowInsets i) {
@@ -141,7 +142,10 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
         Button b = new Button(this);
         b.setText(text);
         b.setOnClickListener(l);
-        bar.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
+        b.setPadding(Nexus.dp(6), 0, Nexus.dp(6), 0);
+        b.setTextSize(13.5f);
+        b.setBackgroundResource(R.drawable.nx_button);
+        bar.addView(b, Nexus.at(0, -1, 1, 3, 0, 3, 0));
     }
 
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
