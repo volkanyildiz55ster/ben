@@ -493,7 +493,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         int line = s.toString().indexOf('\n');
         s.setSpan(new android.text.style.RelativeSizeSpan(.62f), line, s.length(), 0);
         s.setSpan(new android.text.style.ForegroundColorSpan(0xFFB9A8FF), line, s.length(), 0);
-        if (!name.isEmpty()) s.setSpan(new android.text.style.ForegroundColorSpan(0xFFBBAEFF), 8, 9 + name.length() + 1, 0);
+        if (!name.isEmpty()) s.setSpan(new android.text.style.ForegroundColorSpan(0xFFBBAEFF), 8, 9 + name.length(), 0);
         greet.setText(s);
         side.profile(name.isEmpty() ? "Misafir" : name, prefs.getString("key", "").isEmpty() ? "Yapay zekâ anahtarı yok" : "Yapay zekâ bağlı");
         stage.cards.user(name);
