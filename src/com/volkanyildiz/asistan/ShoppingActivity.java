@@ -18,23 +18,19 @@ public class ShoppingActivity extends Activity {
     private LinearLayout rows;
 
     @Override protected void onCreate(Bundle state) {
-        super.onCreate(state);
         prefs = getSharedPreferences("ayarlar", MODE_PRIVATE);
         theme = Theme.get(prefs.getInt("theme", 0));
+        setTheme(Nexus.style(theme));
+        super.onCreate(state);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(theme.background);
-        root.setPadding(dp(14), dp(14), dp(14), dp(14));
-        TextView title = new TextView(this);
-        title.setText("Alışveriş listesi");
-        title.setTextSize(22);
-        title.setTextColor(theme.accent);
-        root.addView(title);
+        root.setPadding(dp(14), dp(10), dp(14), dp(12));
+        root.addView(Nexus.header(this, "Alışveriş listesi"));
         final EditText field = new EditText(this);
         field.setHint("Ürün yazıp klavyeden tamam'a basın");
         field.setSingleLine(true);
         field.setTextColor(theme.text);
-        field.setHintTextColor(Color.GRAY);
+        field.setHintTextColor(Nexus.faint(theme));
         field.setImeOptions(EditorInfo.IME_ACTION_DONE);
         field.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             public boolean onEditorAction(TextView v, int id, KeyEvent e) {
@@ -44,7 +40,7 @@ public class ShoppingActivity extends Activity {
                 return true;
             }
         });
-        root.addView(field);
+        root.addView(field, Nexus.at(-1, -2, 0, 0, 0, 0, 10));
         rows = new LinearLayout(this);
         rows.setOrientation(LinearLayout.VERTICAL);
         ScrollView scroll = new ScrollView(this);
@@ -64,7 +60,10 @@ public class ShoppingActivity extends Activity {
                         }).setNegativeButton("Vazgeç", null).show();
             }
         });
-        root.addView(clear);
+        Nexus.danger(clear, theme);
+        LinearLayout foot = Nexus.row(this);
+        foot.addView(clear, Nexus.at(0, -2, 1, 0, 8, 0, 0));
+        root.addView(foot);
         Button share = new Button(this);
         share.setText("Paylaş");
         share.setOnClickListener(new View.OnClickListener() {
@@ -76,9 +75,9 @@ public class ShoppingActivity extends Activity {
                 catch (Exception e) { Toast.makeText(ShoppingActivity.this, "Paylaşacak uygulama yok.", Toast.LENGTH_SHORT).show(); }
             }
         });
-        root.addView(share);
+        foot.addView(share, Nexus.at(0, -2, 1, 8, 8, 0, 0));
         setContentView(root);
-        Insets.apply(this, theme.background);
+        Insets.apply(this, theme);
         draw();
     }
 
@@ -96,7 +95,9 @@ public class ShoppingActivity extends Activity {
             final int n = i;
             CheckBox box = new CheckBox(this);
             box.setText(items.get(i)[1]);
-            box.setTextSize(18);
+            box.setTextSize(16);
+            box.setBackground(Nexus.card(theme, 16));
+            box.setPadding(dp(15), dp(4), dp(13), dp(4));
             box.setTextColor(theme.text);
             box.setChecked(items.get(i)[0].equals("1"));
             box.setAlpha(box.isChecked() ? .5f : 1);
@@ -106,7 +107,7 @@ public class ShoppingActivity extends Activity {
                     store(Info.join(items));
                 }
             });
-            rows.addView(box);
+            rows.addView(box, Nexus.at(-1, -2, 0, 0, 0, 0, 8));
         }
     }
 

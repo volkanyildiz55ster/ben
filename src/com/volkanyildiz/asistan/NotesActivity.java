@@ -20,17 +20,16 @@ public class NotesActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         theme = Theme.get(getSharedPreferences("ayarlar", MODE_PRIVATE).getInt("theme", 0));
-        setTheme(theme.light ? android.R.style.Theme_Material_Light_NoActionBar : android.R.style.Theme_Material_NoActionBar);
+        setTheme(Nexus.style(theme));
         super.onCreate(state);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(theme.background);
-        root.setPadding(dp(14), dp(14), dp(14), dp(14));
-        root.addView(title("Notlar", 22));
+        root.setPadding(dp(14), dp(10), dp(14), dp(12));
+        root.addView(Nexus.header(this, "Notlar"));
         final EditText field = new EditText(this);
         field.setHint("Bir şey yazın");
         field.setTextColor(theme.text);
-        field.setHintTextColor(Color.GRAY);
+        field.setHintTextColor(Nexus.faint(theme));
         root.addView(field);
         LinearLayout buttons = new LinearLayout(this);
         String[] names = {"Yapılacak ekle", "Not ekle"};
@@ -46,7 +45,7 @@ public class NotesActivity extends Activity {
                     draw();
                 }
             });
-            buttons.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
+            buttons.addView(b, Nexus.at(0, -2, 1, i == 0 ? 0 : 8, 8, 0, 4));
         }
         root.addView(buttons);
         rows = new LinearLayout(this);
@@ -66,7 +65,7 @@ public class NotesActivity extends Activity {
         });
         root.addView(undo);
         setContentView(root);
-        Insets.apply(this, theme.background);
+        Insets.apply(this, theme);
         draw();
     }
 
@@ -75,7 +74,8 @@ public class NotesActivity extends Activity {
         t.setText(s);
         t.setTextSize(size);
         t.setTextColor(theme.accent);
-        t.setPadding(0, dp(8), 0, dp(4));
+        t.setTypeface(Nexus.font(this, 1));
+        t.setPadding(dp(4), dp(12), 0, dp(6));
         return t;
     }
 
@@ -91,7 +91,8 @@ public class NotesActivity extends Activity {
         if (items.isEmpty()) {
             TextView none = new TextView(this);
             none.setText("Henüz yok.");
-            none.setTextColor(Color.GRAY);
+            none.setTextColor(Nexus.faint(theme));
+            none.setPadding(dp(4), 0, 0, dp(6));
             rows.addView(none);
         }
         for (final Notes.Item item : items) {
@@ -109,11 +110,13 @@ public class NotesActivity extends Activity {
                 row = box;
             } else row = new TextView(this);
             row.setText(item.text);
-            row.setTextSize(18);
+            row.setTextSize(16);
             row.setTextColor(theme.text);
             row.setAlpha(item.done ? .5f : 1);
             row.setMinHeight(dp(48));
-            row.setPadding(row.getPaddingLeft(), dp(10), dp(8), dp(10));
+            row.setBackground(Nexus.card(theme, 16));
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(15), dp(11), dp(13), dp(11));
             // Ekran okuyucu için kaydırma yerine uzun basma da siler
             row.setOnLongClickListener(new View.OnLongClickListener() {
                 public boolean onLongClick(View v) {
@@ -127,7 +130,7 @@ public class NotesActivity extends Activity {
             row.setOnTouchListener(new SwipeDelete(new Runnable() {
                 public void run() { delete(table, item); }
             }));
-            rows.addView(row, new LinearLayout.LayoutParams(-1, -2));
+            rows.addView(row, Nexus.at(-1, -2, 0, 0, 0, 0, 8));
         }
     }
 

@@ -4,14 +4,15 @@ import android.content.Context;
 import android.graphics.*;
 import android.widget.LinearLayout;
 
-/** Komut satırı: çevresinde SweepGradient döndürülerek oluşan ışık halkası. */
-final class FxCommandRing extends LinearLayout {
+/** Mesaj alanının çevresinde dönen ışık halkası; yazarken ve asistan çalışırken güçlenir. */
+class FxCommandRing extends LinearLayout {
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Matrix spin = new Matrix();
     private final RectF box = new RectF();
     private final float d;
     private SweepGradient sweep;
+    private float power, powerTo;
 
     FxCommandRing(Context c) {
         super(c);
@@ -19,6 +20,13 @@ final class FxCommandRing extends LinearLayout {
         setWillNotDraw(false);
         fill.setColor(FxSkin.bar);
         ring.setStyle(Paint.Style.STROKE);
+    }
+
+    /** Yazı alanı odaklanınca halka parlar. */
+    void focus(boolean on) {
+        powerTo = on ? 1 : 0;
+        if (Access.still) power = powerTo;
+        invalidate();
     }
 
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
@@ -31,17 +39,24 @@ final class FxCommandRing extends LinearLayout {
 
     @Override protected void onDraw(Canvas c) {
         if (sweep == null) return;
-        box.set(10 * d, 3 * d, getWidth() - 10 * d, getHeight() - 3 * d);
-        float r = box.height() / 2;
+        power += (powerTo - power) * .12f;
+        if (Math.abs(powerTo - power) > .01f) postInvalidateOnAnimation();
+        float busy = Math.max(power, FxState.state == FxState.IDLE ? 0 : .8f), inset = 3 * d, r = 26 * d;
+        box.set(inset, inset, getWidth() - inset, getHeight() - inset);
         c.drawRoundRect(box, r, r, fill);
-        spin.setRotate(Fx.on(Fx.RING) ? FxState.phase * 70 % 360 : 0, getWidth() / 2f, getHeight() / 2f);
+        // Uzun kutuda ışık köşelerde koşmasın diye açı kutunun oranına göre düzeltilir
+        float flat = Math.max(.2f, getHeight() / (float) Math.max(1, getWidth()));
+        spin.setRotate(Fx.on(Fx.RING) ? FxState.phase * 46 % 360 : 0, getWidth() / 2f, getHeight() / 2f);
+        spin.postScale(1, flat * 1.6f, getWidth() / 2f, getHeight() / 2f);
         sweep.setLocalMatrix(spin);
         if (FxLevel.softGlow()) {
-            ring.setStrokeWidth(6 * d);
-            ring.setAlpha(FxState.state == FxState.IDLE ? 50 : 110);
+            box.inset(-d, -d);
+            ring.setStrokeWidth(5 * d);
+            ring.setAlpha((int) (46 + 110 * busy));
             c.drawRoundRect(box, r, r, ring);
+            box.inset(d, d);
         }
-        ring.setStrokeWidth(1.6f * d);
+        ring.setStrokeWidth((1.3f + .7f * busy) * d);
         ring.setAlpha(255);
         c.drawRoundRect(box, r, r, ring);
     }

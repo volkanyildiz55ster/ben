@@ -13,8 +13,11 @@ import java.util.List;
 public final class Gemini {
     public static final String BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
     public static final String DEFAULT_MODEL = "gemini-flash-latest";
-    private static final String SYSTEM = "Sen Yıldız Asistan adlı bir sesli asistansın. Kurucun Volkan Yıldız. "
-            + "Kullanıcının dilinde yanıt ver. Yanıtın sesli okunacağı için Markdown, emoji ve simge kullanma.";
+    private static final String SYSTEM = "Sen NEXUS AI uygulamasının Yıldız adlı asistanısın. Kurucun Volkan Yıldız. "
+            + "Kullanıcının dilinde yanıt ver. ";
+    private static final String PLAIN = "Yanıtın sesli okunacağı için Markdown, emoji ve simge kullanma.";
+    private static final String RICH = "Yanıtın ekranda gösterilecek: yazılım kodunu her zaman dilini belirten üç ters tırnaklı blokta ver, "
+            + "gerektiğinde Markdown listesi, tablo ve kalın yazı kullan. Emoji kullanma.";
 
     /** Sohbet kişiliği; çeviri, metin yazma ve çıkarma gibi araç işlerinde eklenmez. */
     private static final String CHARACTER = " Zeki, sakin, kendine güvenen, hafif esprili ve kibar bir kişisel asistansın; "
@@ -33,8 +36,11 @@ public final class Gemini {
     /** Sohbet kişiliği ve sesli yanıt kısalığı açık mı. */
     static volatile boolean chatty = true, spoken;
 
+    /** Yanıt ekranda biçimli gösterilecekse Markdown istenir; kapalıyken kalın yazı işaretleri de atılır. */
+    static volatile boolean rich;
+
     static String instruction() {
-        return SYSTEM + (chatty ? CHARACTER + (spoken ? SPOKEN : "") : "") + (role.isEmpty() ? "" : " " + role);
+        return SYSTEM + (rich ? RICH : PLAIN) + (chatty ? CHARACTER + (spoken ? SPOKEN : "") : "") + (role.isEmpty() ? "" : " " + role);
     }
 
     /** Seçili asistan modelinin ek görevi. */
@@ -83,7 +89,7 @@ public final class Gemini {
                 if (!p.optBoolean("thought")) out.append(p.optString("text"));
             }
         }
-        String s = out.toString().replace("**", "").trim();
+        String s = (rich ? out.toString() : out.toString().replace("**", "")).trim();
         if (s.isEmpty()) throw new ApiException("Bu isteğe yanıt alınamadı.");
         return s;
     }
@@ -195,6 +201,56 @@ public final class Gemini {
         } catch (Exception e) { return ""; }
     }
 
+    /** Anahtarın sohbet için kullanabildiği modeller, Google'ın sırasıyla. */
+    public static List<String> models(String base, String key) throws Exception {
+        if (!key.matches("[!-~]+")) throw new ApiException(error(401));
+        HttpURLConnection c = (HttpURLConnection) new URL(base.substring(0, base.length() - 1) + "?pageSize=200").openConnection();
+        c.setInstanceFollowRedirects(false);
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(20000);
+        c.setRequestProperty("x-goog-api-key", key);
+        int code = c.getResponseCode();
+        if (code != 200) throw new ApiException(code, "");
+        return parseModels(read(c));
+    }
+
+    public static List<String> parseModels(String json) throws Exception {
+        List<String> out = new java.util.ArrayList<String>();
+        JSONArray all = new JSONObject(json).optJSONArray("models");
+        for (int i = 0; all != null && i < all.length(); i++) {
+            JSONObject m = all.getJSONObject(i);
+            String id = m.optString("name").replaceFirst("^models/", "");
+            if (!id.startsWith("gemini-") || !String.valueOf(m.optJSONArray("supportedGenerationMethods")).contains("\"generateContent\"")) continue;
+            // Ses, görsel ve robot modelleri yazılı sohbet için değildir
+            if (!id.matches(".*(image|tts|audio|live|embedding|robotics|computer|omni).*")) out.add(id);
+        }
+        return out;
+    }
+
+    /** Model kimliğinin okunur adı: gemini-flash-lite-latest → Gemini Flash-Lite. */
+    public static String label(String model) {
+        StringBuilder out = new StringBuilder();
+        for (String part : model.replace("flash-lite", "flash~lite").split("-")) {
+            if (part.isEmpty() || part.equals("latest")) continue;
+            if (out.length() > 0) out.append(' ');
+            for (String word : part.split("~")) {
+                if (out.length() > 0 && out.charAt(out.length() - 1) != ' ') out.append('-');
+                out.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
+            }
+        }
+        return out.length() == 0 ? model : out.toString();
+    }
+
+    private static String read(HttpURLConnection c) throws Exception {
+        InputStream in = c.getInputStream();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try {
+            byte[] buf = new byte[4096];
+            for (int n; (n = in.read(buf)) > 0;) out.write(buf, 0, n);
+        } finally { in.close(); }
+        return out.toString("UTF-8");
+    }
+
     private static String post(String base, String key, String model, JSONObject body, String mime) throws Exception {
         if (!model.matches("[A-Za-z0-9._-]+")) throw new ApiException(error(404));
         if (!key.matches("[!-~]+")) throw new ApiException(error(401));
@@ -210,12 +266,6 @@ public final class Gemini {
         try { os.write(body.toString().getBytes("UTF-8")); } finally { os.close(); }
         int code = c.getResponseCode();
         if (code != 200) throw new ApiException(code, code == 429 ? detail(c, key) : "");
-        InputStream in = c.getInputStream();
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        try {
-            byte[] buf = new byte[4096];
-            for (int n; (n = in.read(buf)) > 0;) out.write(buf, 0, n);
-        } finally { in.close(); }
-        return out.toString("UTF-8");
+        return read(c);
     }
 }

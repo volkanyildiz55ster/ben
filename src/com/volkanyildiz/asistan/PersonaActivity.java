@@ -14,35 +14,38 @@ import android.widget.TextView;
 /** Asistan modeli seçme ekranı: her modelin kartında özellikleri yazar. */
 public class PersonaActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
-        super.onCreate(state);
         final SharedPreferences prefs = getSharedPreferences("ayarlar", MODE_PRIVATE);
         Theme theme = Theme.get(prefs.getInt("theme", 0));
+        setTheme(Nexus.style(theme));
+        super.onCreate(state);
         float d = getResources().getDisplayMetrics().density;
         LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding((int) (14 * d), (int) (14 * d), (int) (14 * d), (int) (14 * d));
-        TextView title = new TextView(this);
-        title.setText("Asistan modelleri");
-        title.setTextSize(22);
-        title.setTextColor(theme.accent);
-        list.addView(title);
+        list.addView(Nexus.header(this, "Asistanlar"));
         int chosen = prefs.getInt("persona", 0);
         for (int i = 0; i < Persona.ALL.length; i++) {
             final int n = i;
             Persona m = Persona.ALL[i];
             int color = m.color == 0 ? theme.accent : m.color;
             StringBuilder features = new StringBuilder();
-            for (String[] a : m.actions) features.append(features.length() == 0 ? "" : " · ").append(a[0]);
+            for (String[] a : m.actions) features.append(features.length() == 0 ? "" : ", ").append(a[0]);
             TextView card = new TextView(this);
-            card.setText(m.icon + "  " + m.name + (i == chosen ? "  ✓" : "") + "\n" + m.about + "\n" + features);
-            card.setTextSize(15);
+            String head = m.icon + "  " + m.name + (i == chosen ? "  ✓" : "");
+            android.text.SpannableString words = new android.text.SpannableString(head + "\n" + m.about + "\n" + features);
+            words.setSpan(new android.text.style.RelativeSizeSpan(1.25f), 0, head.length(), 0);
+            words.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), 0, head.length(), 0);
+            words.setSpan(new android.text.style.ForegroundColorSpan(Nexus.faint(theme)), words.length() - features.length(), words.length(), 0);
+            card.setText(words);
+            card.setContentDescription(m.name + (i == chosen ? ", seçili. " : ". ") + m.about);
+            card.setLineSpacing(0, 1.2f);
+            card.setTextSize(14.5f);
             card.setTextColor(theme.text);
-            card.setTypeface(Typeface.DEFAULT, i == chosen ? Typeface.BOLD : Typeface.NORMAL);
             card.setPadding((int) (16 * d), (int) (14 * d), (int) (16 * d), (int) (14 * d));
             GradientDrawable shape = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                    new int[]{(color & 0x00FFFFFF) | 0x55000000, theme.card});
+                    new int[]{(color & 0x00FFFFFF) | 0x48000000, theme.card});
             shape.setCornerRadius(18 * d);
-            shape.setStroke((int) ((i == chosen ? 3 : 1) * d), color);
+            shape.setStroke((int) ((i == chosen ? 2 : 1) * d), i == chosen ? color : (color & 0xFFFFFF) | 0x66000000);
             card.setBackground(shape);
             card.setClickable(true);
             card.setOnClickListener(new View.OnClickListener() {
@@ -63,10 +66,9 @@ public class PersonaActivity extends Activity {
             }
         }
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(theme.background);
         scroll.addView(list);
         setContentView(scroll);
-        Insets.apply(this, theme.background);
+        Insets.apply(this, theme);
     }
 
     @Override protected void onPostCreate(android.os.Bundle saved) {

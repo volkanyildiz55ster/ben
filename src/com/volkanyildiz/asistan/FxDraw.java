@@ -4,8 +4,8 @@ import android.graphics.*;
 
 /** Efektlerin ortak çizim yardımcıları: renkler ve bir kez hazırlanan ışık lekeleri. */
 final class FxDraw {
-    static int TEAL = 0x2CF5E0, BLUE = 0x2F8CFF, VIOLET = 0x8A4DFF, FUCHSIA = 0xFF3FC8, ICE = 0xE6FCFF;
-    private static final int[] HOLO = {0x2CF5E0, 0x2F8CFF, 0x8A4DFF, 0xFF3FC8};
+    static int TEAL = 0x4A8FFF, BLUE = 0x2F63FF, VIOLET = 0x8A4DFF, FUCHSIA = 0xB65CFF, ICE = 0xEAF0FF;
+    private static final int[] HOLO = {0x4A8FFF, 0x2F63FF, 0x8A4DFF, 0xB65CFF};
     private static final Bitmap[] GLOW = new Bitmap[5];
     private static final RectF box = new RectF();
 
@@ -57,7 +57,7 @@ final class FxDraw {
         return b;
     }
 
-    /** which: 0 turkuaz, 1 mavi, 2 mor, 3 pembe, 4 buz beyazı. */
+    /** which: 0 elektrik mavi, 1 koyu mavi, 2 mor, 3 açık mor, 4 buz beyazı. */
     static void light(Canvas c, Paint add, int which, float x, float y, float rx, float ry, float alpha) {
         if (GLOW[which] == null) GLOW[which] = sprite(which == 4 ? ICE : HOLO[which], 96);
         add.setAlpha(Math.max(0, Math.min(255, (int) alpha)));

@@ -12,7 +12,7 @@ public final class Fx {
             "Komut halkası (sürekli)", "Aurora perdesi (sürekli)", "Holografik tarama", "Hologram bozulması", "3D kart eğilmesi",
             "Derinlik bulanıklığı", "Neon çerçeve akışı", "Sıvı buton", "Elektrik arkı", "Yörünge menüsü (mikrofona basılı tut)",
             "Yükleniyor iskeleti", "Dokunma parlaması", "Kozmik toz izi", "Glitch, portal, kara delik geçişleri", "Enerji dalgası",
-            "Ses spektrumu", "Matrix yazıları", "Başarı ve hata efekti", "Dokunma titreşimi", "Günün saatine göre renk (Uzay)",
+            "Ses spektrumu", "Matrix yazıları", "Başarı ve hata efekti", "Dokunma titreşimi", "Günün saatine göre renk (Nexus)",
             "Sayı sayacı", "Saat animasyonu", "Bildirim baloncukları", "Logo sürprizi: havai fişek", "Açılışta tarama"};
     private static final boolean[] on = new boolean[28];
     static { load(defaults()); }

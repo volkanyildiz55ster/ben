@@ -5,7 +5,7 @@ import android.graphics.*;
 import android.view.View;
 import android.view.ViewGroup;
 
-/** Açılış (2 sn, dokununca geçilir): parçacıklar "YILDIZ ASİSTAN" yazısında toplanır, sonra panel çizgileri çizilir. */
+/** Açılış (2 sn, dokununca geçilir): parçacıklar "NEXUS AI" yazısında toplanır, sonra panel çizgileri çizilir. */
 final class BootView extends View {
     private static final float LENGTH = 2f;
     private static final int MAX = 900;
@@ -45,11 +45,11 @@ final class BootView extends View {
         int bh = w / 4;
         Bitmap b = Bitmap.createBitmap(w, bh, Bitmap.Config.ARGB_8888);
         Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
-        text.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
+        text.setTypeface(Nexus.font(getContext(), 2));
         text.setTextAlign(Paint.Align.CENTER);
         text.setColor(0xFFFFFFFF);
-        text.setTextSize(w * .11f);
-        new Canvas(b).drawText("YILDIZ ASİSTAN", w / 2f, bh * .7f, text);
+        text.setTextSize(Math.min(w * .15f, Nexus.dp(90)));
+        new Canvas(b).drawText("NEXUS AI", w / 2f, bh * .7f, text);
         int[] px = new int[w * bh];
         b.getPixels(px, 0, w, 0, 0, w, bh);
         int gap = Math.max(3, w / (FxLevel.level == 0 ? 110 : 170)), filled = 0;
@@ -117,8 +117,8 @@ final class BootView extends View {
         }
         p.setStyle(Paint.Style.FILL);
         p.setTextAlign(Paint.Align.CENTER);
-        p.setTypeface(Typeface.MONOSPACE);
-        p.setTextSize(w * .03f);
+        p.setTypeface(Nexus.font(getContext(), 0));
+        p.setTextSize(Nexus.dp(13));
         p.setColor(FxDraw.argb(255 * Math.max(0, Math.min(1, (t - .8f) / .4f)), FxDraw.ICE));
         c.drawText("Kurucu: Volkan Yıldız", w / 2, getHeight() * .52f, p);
         if (Fx.on(Fx.BOOT)) { // yalnızca görsel; kimlik doğrulama değildir

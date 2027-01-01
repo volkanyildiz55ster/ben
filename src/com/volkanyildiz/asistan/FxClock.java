@@ -35,7 +35,7 @@ final class FxClock implements Choreographer.FrameCallback {
         FxState.advance(dt);
         for (int i = 0; i < views.size(); i++) {
             View v = views.get(i);
-            if (v.getVisibility() == View.VISIBLE) v.invalidate();
+            if (v.isShown()) v.invalidate();
         }
     }
 }

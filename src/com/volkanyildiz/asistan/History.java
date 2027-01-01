@@ -74,6 +74,35 @@ public final class History {
         return new int[]{from, to};
     }
 
+    /**
+     * Kayıtların konuşma sıraları (eskiden yeniye). talks: konuşma kimliği; 0 olan eski kayıtlar yarım saatlik boşluklara
+     * göre ayrılır. Aynı kimlik, araya başka konuşma girse de tek konuşmadır.
+     */
+    public static int[] groups(long[] times, long[] talks) {
+        int[] out = new int[times.length];
+        java.util.HashMap<Long, Integer> known = new java.util.HashMap<Long, Integer>();
+        int next = 0, old = -1;
+        for (int i = 0; i < times.length; i++) {
+            if (talks[i] == 0) {
+                if (old < 0 || times[i] - times[old] > 30 * 60000L) out[i] = next++;
+                else out[i] = out[old];
+                old = i;
+                continue;
+            }
+            Integer at = known.get(talks[i]);
+            if (at == null) known.put(talks[i], at = next++);
+            out[i] = at;
+        }
+        return out;
+    }
+
+    /** Konuşmanın listedeki adı: ilk kullanıcı mesajı. */
+    public static String title(String line) {
+        String s = (line.startsWith("Siz: ") ? line.substring(5) : line.startsWith("Asistan: ") ? line.substring(9) : line)
+                .replaceAll("\\s+", " ").trim();
+        return s.length() > 60 ? s.substring(0, 59).trim() + "…" : s;
+    }
+
     private static String unescape(String s) {
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < s.length(); i++) {

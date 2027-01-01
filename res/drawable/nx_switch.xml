@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android" android:enterFadeDuration="160" android:exitFadeDuration="160">
+    <item android:state_checked="true" android:drawable="@drawable/nx_switch_on" /><item android:drawable="@drawable/nx_switch_off" />
+</selector>
