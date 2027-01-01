@@ -324,16 +324,6 @@ def konum():
     curve((0, 0, .12), heart_pin(1), 'rd', .36, .1)
     cyl((0, -.31, .37), .3, .1, 'wh')
 
-def simulasyon():
-    ball((0, 0, 0), .32, 'pk')
-    for i, m in enumerate(('cy', 'vi', 'li')):
-        o = ring((0, 0, 0), .98, .05, m, (90, 0, 0))
-        o.scale = (1, .42, 1)
-        o.rotation_euler = (rad(90), rad(i * 60), 0)
-        a, t = rad(40), rad(i * 60)
-        x, z = .98 * cos(a), .42 * sin(a)
-        ball((x * cos(t) + z * sin(t), -.08, -x * sin(t) + z * cos(t)), .14, m)
-
 # --- asistan ---
 def modeller():
     box((0, 0, -.05), (1.6, .95, 1.2), 'li', .34)
@@ -347,11 +337,6 @@ def ses():
     box((-.72, 0, 0), (.5, .5, .66), 'vi', .12)
     cyl((-.22, 0, 0), .3, .62, 'cy', (0, 90, 0), .05, .72)
     for r in (.42, .74): curve((.18, 0, 0), arc(0, 0, r, -48, 48), 'pk', 0, .09, False)
-
-def tema():
-    pts = [(x * 1.1, z * .95) for x, z in arc(0, 0, 1, -40, 290, 44)] + [(.3, -.55), (.55, -.35)]
-    curve((0, 0, 0), pts, 'wh', .2, .07)
-    for a, m in ((20, 'cy'), (70, 'vi'), (120, 'pk'), (170, 'ye'), (222, 'gr')): ball((.68 * cos(rad(a)), -.2, .58 * sin(rad(a))), .17, m, (1, .6, 1))
 
 def ayarlar():
     teeth = []

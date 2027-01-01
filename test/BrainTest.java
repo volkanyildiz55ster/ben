@@ -59,14 +59,14 @@ public class BrainTest {
         eq("fenerbahçe maçı", Brain.Type.AI, null);
         eq("pilav tarifi", Brain.Type.AI, null);
         eq("0555 123 45 67 ara", Brain.Type.DIAL, "05551234567");
-        eq("güneş sistemi", Brain.Type.SIM, null);
+        eq("güneş sistemi", Brain.Type.AI, null);
         eq("hava durumu", Brain.Type.WEATHER, "");
         eq("Ankara'da hava nasıl?", Brain.Type.WEATHER, "ankara");
         eq("yarın İzmir hava durumu", Brain.Type.WEATHER, "izmir");
         if (Brain.handle("yarın hava nasıl").hour != 2) throw new AssertionError("yarın");
         eq("yağmur yağacak mı", Brain.Type.WEATHER, "");
         eq("su kaç derecede kaynar", Brain.Type.AI, null);
-        eq("temayı mavi yap", Brain.Type.THEME, null);
+        eq("temayı mavi yap", Brain.Type.AI, null);
         eq("sesi aç", Brain.Type.VOLUME, null);
         eq("günaydın", Brain.Type.BRIEF, null);
         eq("saat 18:00 ilaç hatırlat", Brain.Type.REMIND, "saat 18:00 ilaç hatırlat");

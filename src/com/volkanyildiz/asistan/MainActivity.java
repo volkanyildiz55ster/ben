@@ -133,12 +133,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     @Override protected void onCreate(Bundle state) {
         prefs = getSharedPreferences("ayarlar", MODE_PRIVATE);
-        // 13. sürümün yeni görünümü bir kez varsayılan yapılır; kullanıcı sonra değiştirebilir
-        if (!prefs.getBoolean("look13", false)) prefs.edit().putInt("theme", 5).putBoolean("look13", true).apply();
-        // 22. sürümün bilim kurgu görünümü için mavi hologram teması bir kez seçilir
-        if (!prefs.getBoolean("look22", false)) prefs.edit().putInt("theme", 1).putBoolean("look22", true).apply();
-        // 48. sürümün ses küresi görünümü bir kez seçilir; kullanıcı Ayarlar'dan değiştirebilir
-        if (!prefs.getBoolean("lookKure", false)) prefs.edit().putInt("skin", FxSkin.ORB).putBoolean("lookKure", true).apply();
+        // Tema seçimi kaldırıldı: önceden başka tema seçen de ses küresi görünümüne geçer
+        if (prefs.getInt("theme", 0) != 1 || prefs.getInt("skin", 0) != FxSkin.ORB) prefs.edit().putInt("theme", 1).putInt("skin", FxSkin.ORB).apply();
         theme = Theme.get(prefs.getInt("theme", 0));
         setTheme(theme.light ? android.R.style.Theme_Material_Light_NoActionBar : android.R.style.Theme_Material_NoActionBar);
         super.onCreate(state);
@@ -894,10 +890,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         return false;
     }
 
-    private void simulate(int mode) {
-        startActivity(new Intent(this, SimActivity.class).putExtra("mode", mode));
-    }
-
     private void weather(String city, int tab) {
         startActivity(new Intent(this, WeatherActivity.class).putExtra("city", city).putExtra("tab", tab));
     }
@@ -933,10 +925,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             case "duvar": wallpaper(); break;
             case "akilli_ev": startActivity(new Intent(this, HomeActivity.class)); break;
             case "konum": locate(false); break;
-            case "simulasyon": simulate(0); break;
             case "modeller": models(); break;
             case "ses": voiceSettings(); break;
-            case "tema": themes(); break;
             case "ayarlar": settings(); break;
             default: throw new IllegalArgumentException(item);
         }
@@ -1039,15 +1029,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 if (!voice.isChecked() && tts != null) tts.stop();
             }
         });
-    }
-
-    private void themes() {
-        startActivity(new Intent(this, ThemeActivity.class));
-    }
-
-    private void setThemeIndex(int i) {
-        prefs.edit().putInt("theme", i).apply();
-        recreate();
     }
 
     private void settings() {
@@ -1687,7 +1668,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             case NOTE_ADD: case NOTE_LIST: case NOTE_CLEAR: case NOTE_OPEN: case TODO_ADD: case TODO_LIST:
                 notes(r);
                 break;
-            case SIM: answer(r.text); simulate(r.hour); break;
             case UPDATE: Updater.check(this, Updater.address(prefs), true); break;
             case APP:
                 if (!openApp(r.text)) answer("Bu adda bir uygulama bulamadım.");
@@ -1698,7 +1678,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 break;
             case LOCATION: locate(r.hour == 1); break;
             case WEATHER: append("Asistan: Hava durumu açılıyor."); byVoice = false; weather(r.text, r.hour); break;
-            case THEME: if (r.hour < 0) themes(); else setThemeIndex(r.hour); break;
             case VOLUME:
                 AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
                 am.adjustStreamVolume(AudioManager.STREAM_MUSIC,

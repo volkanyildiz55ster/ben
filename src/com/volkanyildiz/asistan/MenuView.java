@@ -22,8 +22,8 @@ final class MenuView extends ScrollView {
         {"Bilgi", "k_bilgi", "Özet", "ozet", "Hava", "hava", "Haberler", "haber", "Döviz", "doviz", "Namaz", "namaz", "Depremler", "deprem"},
         {"Planlama", "k_plan", "Hatırlatıcı", "hatirlatici", "Notlar", "notlar", "Liste", "liste", "Takip", "takip", "Harcama", "harcama", "Odak", "odak", "Ses kaydı", "kayit", "Geçmiş", "gecmis"},
         {"Görüntü", "k_goruntu", "Kamera", "kamera", "Belge tara", "belge", "Görsel sor", "gorsel", "Duvar kâğıdı", "duvar"},
-        {"Ev ve konum", "k_ev", "Akıllı ev", "akilli_ev", "Konum", "konum", "Nöbetçi eczane", "eczane", "Simülasyon", "simulasyon"},
-        {"Asistan", "k_asistan", "Rutinler", "rutin", "Modeller", "modeller", "Ses", "ses", "Tema", "tema", "Ayarlar", "ayarlar"}};
+        {"Ev ve konum", "k_ev", "Akıllı ev", "akilli_ev", "Konum", "konum", "Nöbetçi eczane", "eczane"},
+        {"Asistan", "k_asistan", "Rutinler", "rutin", "Modeller", "modeller", "Ses", "ses", "Ayarlar", "ayarlar"}};
 
     private final LinearLayout box;
     private final Pick pick;

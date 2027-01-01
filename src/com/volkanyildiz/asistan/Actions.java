@@ -30,9 +30,7 @@ public final class Actions {
     private static final Locale TR = new Locale("tr", "TR");
     private static final String TIME_FORMAT = "yyyy-MM-dd HH:mm";
     private static final String[] WEATHER = {"simdi", "saatlik", "gunluk", "ayrinti"};
-    private static final String[] THEMES = {"yesil", "mavi", "mor", "altin", "acik"};
     private static final String[] MEDIA = {"duraklat", "oynat", "sonraki", "onceki"};
-    private static final String[] SIMS = {"havai_fisek", "gunes_sistemi", "yercekimi", "kar"};
     private static final String[] MONEY = {"usd", "eur", "gbp", "gold", "all"};
     private static final String[] PERSONAS = {"yildiz", "ogretmen", "sef", "koc", "cevirmen", "masalci", "yazar", "atlas", "bekci", "titan"};
     private static final String[] DAYS = {"bugun", "yarin"};
@@ -104,9 +102,7 @@ public final class Actions {
         add(f, "son_yaniti_tekrarla", "Asistanın son yanıtını yeniden okur.");
         add(f, "konusmayi_durdur", "Asistanın sesli okumasını durdurur.");
         add(f, "asistan_modeli", "Asistanın kişiliğini değiştirir; model verilmezse seçim ekranını açar.", "model", choice("Kişilik", PERSONAS));
-        add(f, "tema_degistir", "Uygulamanın renk temasını değiştirir; tema verilmezse seçim ekranını açar.", "tema", choice("Renk", THEMES));
         add(f, "duvar_kagidi", "Canlı duvar kâğıdı ayarını açar.");
-        add(f, "simulasyon", "Ekranda görsel gösteri başlatır.", "tur", choice("Gösteri türü", SIMS));
         add(f, "durum_raporu", "Pil, hava, hatırlatıcı ve iş sayısıyla telefon durum raporu verir.");
         add(f, "guncelleme_denetle", "Bu asistanın yeni sürümü olup olmadığına bakar.");
         add(f, "harcama_ekle", "Yapılan bir harcamayı kaydeder.", "tutar*", new JSONObject().put("type", "number").put("description", "Lira olarak tutar"),
@@ -217,9 +213,7 @@ public final class Actions {
         else if (name.equals("son_yaniti_tekrarla")) c.reply = act(Brain.Type.REPEAT, "");
         else if (name.equals("konusmayi_durdur")) c.reply = act(Brain.Type.STOP, "");
         else if (name.equals("asistan_modeli")) c.reply = num(Brain.Type.PERSONA, pick(a, "model", -1, PERSONAS));
-        else if (name.equals("tema_degistir")) c.reply = num(Brain.Type.THEME, pick(a, "tema", -1, THEMES));
         else if (name.equals("duvar_kagidi")) c.reply = act(Brain.Type.WALLPAPER, "");
-        else if (name.equals("simulasyon")) c.reply = num(Brain.Type.SIM, "Gösteri başlıyor.", pick(a, "tur", 0, SIMS));
         else if (name.equals("durum_raporu")) c.reply = act(Brain.Type.REPORT, "");
         else if (name.equals("guncelleme_denetle")) c.reply = act(Brain.Type.UPDATE, "");
         else if (name.equals("harcama_ekle")) {

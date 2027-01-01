@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 /** Komut çözümleme: Android'e bağımlı değildir, ayrı test edilir. */
 public final class Brain {
     public enum Type { SAY, TIME, DATE, YOUTUBE, MAPS, SEARCH, ALARM, TIMER, TORCH_ON, TORCH_OFF, DIAL, CAMERA, BATTERY,
-        NOTE_ADD, NOTE_LIST, NOTE_CLEAR, NOTE_OPEN, TODO_ADD, TODO_LIST, SIM, UPDATE, APP, AI, LOCATION, WEATHER, THEME, VOLUME, RATE, STOP, REPEAT,
+        NOTE_ADD, NOTE_LIST, NOTE_CLEAR, NOTE_OPEN, TODO_ADD, TODO_LIST, UPDATE, APP, AI, LOCATION, WEATHER, VOLUME, RATE, STOP, REPEAT,
         MEDIA, BRIEF, REMIND, REMIND_LIST, MAIL, TRANSLATE, AGENDA, ADD_EVENT, CALL_CONTACT, MESSAGE, HISTORY,
         MONEY, PRAYER, NEWS, SHOP_ADD, SHOP_LIST, SHOP_CLEAR, TALK, RECORD, SCAN, WALLPAPER, PERSONA, REPORT, SMALLTALK,
         SPEND, SPEND_LIST, HABIT_ADD, HABIT_DONE, HABIT_LIST, QUAKE, PHARMACY, FOCUS, FOCUS_STOP, ROUTINE }
@@ -152,11 +152,6 @@ public final class Brain {
         if (has(c, "(en )?yakın(ım)?daki|en yakın")) return act(Type.MAPS, c);
         if (!c.endsWith(" ara") && has(c, "hava (durumu|nasıl|kaç)|havalar nasıl|(yarın|haftalık|saatlik) hava|hava$|yağmur yağ|kaç derece$|hava .*kaç derece"))
             return weather(c);
-        if (has(c, "tema")) {
-            String[] names = {"neon|yeşil|koyu", "mavi", "mor", "altın|sarı", "açık|beyaz"};
-            for (int i = 0; i < names.length; i++) if (has(c, names[i])) return num(Type.THEME, i);
-            return num(Type.THEME, -1);
-        }
         if (has(c, "ses(i)? (aç|yükselt|artır)")) return num(Type.VOLUME, 1);
         if (has(c, "ses(i)? (kıs|azalt|düşür)")) return num(Type.VOLUME, -1);
         if (has(c, "daha hızlı konuş")) return num(Type.RATE, 1);
@@ -206,15 +201,10 @@ public final class Brain {
         if (has(c, "kamera(yı)? aç|fotoğraf çek")) return act(Type.CAMERA, "");
         if (has(c, "pil(im)?(?=\\s|$)|şarj")) return act(Type.BATTERY, "");
         if (has(c, "güncelle")) return act(Type.UPDATE, "");
-        if (has(c, "havai fişek")) return new Reply(Type.SIM, "Havai fişek gösterisi.", 0, 0);
-        if (has(c, "güneş sistemi|gezegen simülasyonu")) return new Reply(Type.SIM, "Güneş sistemi.", 1, 0);
-        if (has(c, "top simülasyonu|yerçekimi")) return new Reply(Type.SIM, "Yerçekimi simülasyonu.", 2, 0);
-        if (has(c, "kar yağ|kar simülasyonu")) return new Reply(Type.SIM, "Kar yağıyor.", 3, 0);
-        if (has(c, "simülasyon")) return new Reply(Type.SIM, "Simülasyonlar açılıyor.", 0, 0);
         if (has(c, "zar at")) return say("Zar: " + (1 + new java.util.Random().nextInt(6)));
         if (has(c, "yazı tura")) return say(new java.util.Random().nextBoolean() ? "Yazı" : "Tura");
         if (has(c, "yardım|neler yapabilirsin")) return say("Hava durumu, konum, günlük özet, saat, tarih, alarm, hatırlatma, zamanlayıcı, "
-                + "hesap, not, fener, kamera, pil, numara arama, ses ve müzik kontrolü, tema, döviz ve altın, namaz vakitleri, haberler, alışveriş listesi, sohbet modu, "
+                + "hesap, not, fener, kamera, pil, numara arama, ses ve müzik kontrolü, döviz ve altın, namaz vakitleri, haberler, alışveriş listesi, sohbet modu, "
                 + "ses kaydı özeti, belge tarama, rutinler, harcama ve ilaç takibi, son depremler, nöbetçi eczane, odak sayacı, canlı duvar kâğıdı, YouTube, harita, arama, zar, yazı tura, "
                 + "ve yapay zekâ sohbeti.");
         if (has(c, "alarm")) {

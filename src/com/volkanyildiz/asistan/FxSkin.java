@@ -6,7 +6,7 @@ import android.content.SharedPreferences;
 final class FxSkin {
     static final int SPACE = 0, CYBER = 1, MINIMAL = 2, RETRO = 3, JARVIS = 4, ORB = 5;
     static final String[] NAMES = {"Uzay", "Siberpunk", "Minimal", "Retro oyun", "Jarvis", "Ses küresi"};
-    static final String[] ACCENT_NAMES = {"Temanın rengi", "Camgöbeği", "Mor", "Pembe", "Sarı", "Yeşil", "Turuncu", "Mavi"};
+    static final String[] ACCENT_NAMES = {"Varsayılan", "Camgöbeği", "Mor", "Pembe", "Sarı", "Yeşil", "Turuncu", "Mavi"};
     private static final int[] ACCENTS = {0, 0x2CF5E0, 0xA46BFF, 0xFF4FC8, 0xFFE14D, 0x4DFF8A, 0xFF9A3C, 0x4AA8FF};
 
     static int skin = SPACE;

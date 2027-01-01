@@ -48,8 +48,6 @@ public class ActionsTest {
         eq("not_ekle", "{\"metin\":\"Süt, Ekmek al\"}", Brain.Type.NOTE_ADD, "Süt, Ekmek al", 0, 0);
         eq("ses_ayarla", "{\"yon\":\"kis\"}", Brain.Type.VOLUME, null, -1, 0);
         eq("muzik", "{\"islem\":\"sonraki\"}", Brain.Type.MEDIA, null, 2, 0);
-        eq("tema_degistir", "{\"tema\":\"mor\"}", Brain.Type.THEME, null, 2, 0);
-        eq("tema_degistir", "{}", Brain.Type.THEME, null, -1, 0);
         eq("asistan_modeli", "{\"model\":\"titan\"}", Brain.Type.PERSONA, null, 9, 0);
         eq("takvimi_oku", "{\"gun\":\"yarin\"}", Brain.Type.AGENDA, null, 1, 0);
         eq("doviz_kuru", "{\"birim\":\"usd\",\"miktar\":100}", Brain.Type.MONEY, "usd 100", 0, 0);

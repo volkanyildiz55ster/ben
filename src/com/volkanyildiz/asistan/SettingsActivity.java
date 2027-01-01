@@ -72,23 +72,6 @@ public class SettingsActivity extends Activity {
         section.addView(result);
 
         section("Görünüm");
-        List<String> names = new ArrayList<String>();
-        for (Theme t : Theme.ALL) names.add(t.name);
-        Spinner themes = new Spinner(this);
-        themes.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, names));
-        themes.setSelection(prefs.getInt("theme", 0));
-        themes.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            public void onItemSelected(AdapterView<?> a, View v, int position, long id) {
-                if (position == prefs.getInt("theme", 0)) return;
-                prefs.edit().putInt("theme", position).apply();
-                recreate();
-            }
-            public void onNothingSelected(AdapterView<?> a) { }
-        });
-        section.addView(text("Tema", 13, theme.text));
-        section.addView(themes);
-        section.addView(text("Ana ekran teması", 13, theme.text));
-        choice(FxSkin.NAMES, "skin", 0);
         section.addView(text("Vurgu rengi", 13, theme.text));
         choice(FxSkin.ACCENT_NAMES, "accent", 0);
         button(section, "Arka plan resmi seç", new View.OnClickListener() {
@@ -306,7 +289,7 @@ public class SettingsActivity extends Activity {
         Spinner s = new Spinner(this);
         s.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, names));
         s.setSelection(prefs.getInt(key, fallback));
-        s.setContentDescription(key.equals("skin") ? "Ana ekran teması" : "Vurgu rengi");
+        s.setContentDescription("Vurgu rengi");
         s.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             public void onItemSelected(AdapterView<?> a, View v, int position, long id) {
                 prefs.edit().putInt(key, position).apply();
