@@ -2,7 +2,7 @@ package com.volkanyildiz.asistan;
 
 import android.graphics.*;
 
-/** "Robot" temasının ince çizgili simgeleri. Türler TileView ile aynıdır; menüye özgü olanlar 100'den başlar. */
+/** Ana ekranın ince çizgili simgeleri. Türler TileView ile aynıdır; menüye özgü olanlar 100'den başlar. */
 final class LineIcons {
     static final int HOME = 100, REMINDER = 101, HISTORY = 102, GRID = 103, SEND = 104;
     private final Path path = new Path();

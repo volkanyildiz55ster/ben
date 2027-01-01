@@ -34,7 +34,7 @@ public class Morning extends BroadcastReceiver {
         schedule(context);
         if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())
                 && context.getSharedPreferences("ayarlar", Context.MODE_PRIVATE).getBoolean("nebula", false))
-            show(context, "uyandirma_bilgi", "Hey Nebula bilgisi", 92, "Hey Nebula duraklatıldı",
+            show(context, "uyandirma_bilgi", "Hey Yıldız bilgisi", 92, "Hey Yıldız duraklatıldı",
                     "Telefon yeniden başladı. Dinlemeyi açmak için uygulamaya dokunun.");
         if (!SHOW.equals(intent.getAction())) Reminders.scheduleAll(context);
         if (!SHOW.equals(intent.getAction())) context.sendBroadcast(new Intent(context, Prayer.class).setAction(Prayer.REFRESH));

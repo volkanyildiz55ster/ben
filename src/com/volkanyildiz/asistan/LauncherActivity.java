@@ -72,7 +72,7 @@ public class LauncherActivity extends Activity {
             }
         });
         founder = text("Kurucu: Volkan Yıldız", 12, 0xFF8FA6D0);
-        title = text("NEBULA X", 18, 0xFF2CF5E0);
+        title = text("YILDIZ ASİSTAN", 18, 0xFF2CF5E0);
         title.setLetterSpacing(.3f);
         days = new DayStripView(this);
         info = new InfoPanelView(this);
@@ -331,7 +331,7 @@ public class LauncherActivity extends Activity {
         int chosen = prefs.getInt("persona", 0);
         Persona model = Persona.get(chosen);
         core.persona(PersonaArt.style(chosen), model.color);
-        title.setText(PersonaArt.style(chosen) > 0 ? "NEBULA X · " + model.name.toUpperCase(new java.util.Locale("tr", "TR")) : "NEBULA X");
+        title.setText(PersonaArt.style(chosen) > 0 ? "YILDIZ ASİSTAN · " + model.name.toUpperCase(new java.util.Locale("tr", "TR")) : "YILDIZ ASİSTAN");
         title.setTextColor(PersonaArt.style(chosen) > 0 ? model.color : ArkTheme.ALL[themeShown].ring);
         launching = false;
         int strength = strength();
@@ -402,7 +402,7 @@ public class LauncherActivity extends Activity {
     private void updateWakeBar() {
         int state = WakeService.state();
         boolean on = state == WakeService.LISTENING;
-        wakeBar.setText(on ? "● HEY NEBULA DİNLİYOR · kapatmak için dokunun" : "HEY NEBULA BEKLEMEDE · kapatmak için dokunun");
+        wakeBar.setText(on ? "● HEY YILDIZ DİNLİYOR · kapatmak için dokunun" : "HEY YILDIZ BEKLEMEDE · kapatmak için dokunun");
         wakeBar.setBackgroundColor(on ? 0xFFB3203A : 0xFF4A4F6A);
         wakeBar.setVisibility(state == WakeService.OFF ? View.GONE : View.VISIBLE);
     }

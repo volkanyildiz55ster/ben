@@ -3,7 +3,7 @@ package com.volkanyildiz.asistan;
 import android.content.res.Resources;
 import android.graphics.*;
 
-/** "Robot" temasının sahnesi: ışıklı kaide üstünde zırhlı robot, arkasında dönen dünya, solda küçük hologram küre. */
+/** Ana ekranın sahnesi: ışıklı kaide üstünde zırhlı robot, arkasında dönen dünya, solda küçük hologram küre. */
 final class ArmorScene {
     /** Robotun ve yazının yeri; StageLayout belirler (piksel). */
     final RectF room = new RectF(), orb = new RectF();

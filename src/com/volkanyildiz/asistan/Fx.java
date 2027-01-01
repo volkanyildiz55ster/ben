@@ -8,7 +8,7 @@ public final class Fx {
             FIREWORKS = 26, BOOT = 27;
     /** İlk CONTINUOUS efekt sürekli çalışır. */
     public static final int CONTINUOUS = 5, LIMIT = 4;
-    public static final String[] NAMES = {"Yıldız alanı (sürekli)", "Nebula (sürekli)", "Hava durumu arka planı (sürekli)",
+    public static final String[] NAMES = {"Yıldız alanı (sürekli)", "Bulutsu (sürekli)", "Hava durumu arka planı (sürekli)",
             "Komut halkası (sürekli)", "Aurora perdesi (sürekli)", "Holografik tarama", "Hologram bozulması", "3D kart eğilmesi",
             "Derinlik bulanıklığı", "Neon çerçeve akışı", "Sıvı buton", "Elektrik arkı", "Yörünge menüsü (mikrofona basılı tut)",
             "Yükleniyor iskeleti", "Dokunma parlaması", "Kozmik toz izi", "Glitch, portal, kara delik geçişleri", "Enerji dalgası",

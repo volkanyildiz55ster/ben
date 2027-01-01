@@ -5,7 +5,7 @@ import android.graphics.*;
 import android.view.View;
 import android.widget.LinearLayout;
 
-/** "Robot" temasının menü düğmeleri: solda dikey menü (yan yana simge ve yazı), altta gezinme çubuğu (üst üste). */
+/** Ana ekran menüsü: solda dikey menü (yan yana simge ve yazı), altta gezinme çubuğu (üst üste). */
 final class SideMenu extends LinearLayout {
     interface Pick { void pick(int kind); }
 
@@ -24,12 +24,13 @@ final class SideMenu extends LinearLayout {
         if (bar) setPadding((int) (12 * d), 0, (int) (12 * d), 0);
     }
 
-    void add(final int kind, String name, boolean current, final Pick pick) {
+    View add(final int kind, String name, boolean current, final Pick pick) {
         Item item = new Item(getContext(), kind, name, current, bar);
         item.setOnClickListener(new OnClickListener() {
             public void onClick(View v) { FxTouch.tick(v); pick.pick(kind); }
         });
         addView(item, bar ? new LayoutParams(0, -1, 1) : new LayoutParams(-1, 0, 1));
+        return item;
     }
 
     /** Çubuğun ortasındaki mikrofon. */
@@ -84,16 +85,16 @@ final class SideMenu extends LinearLayout {
         private final float d;
         private final int kind;
         private final String name;
-        private final boolean current, bar;
+        private final boolean bar;
         private LinearGradient shade;
 
         Item(Context c, int kind, String name, boolean current, boolean bar) {
             super(c);
             this.kind = kind;
             this.name = name;
-            this.current = current;
             this.bar = bar;
             d = c.getResources().getDisplayMetrics().density;
+            setSelected(current);
             setClickable(true);
             setFocusable(true);
             setContentDescription(name);
@@ -110,7 +111,7 @@ final class SideMenu extends LinearLayout {
 
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight();
-            boolean lit = current || isPressed() || isFocused();
+            boolean current = isSelected(), lit = current || isPressed() || isFocused();
             if (!bar && lit) {
                 float cut = h * .28f, i = 1.5f * d;
                 path.rewind();

@@ -4,9 +4,9 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** "Hey Nebula" ve "Hey Yıldız" uyandırma sözleri. */
+/** "Hey Yıldız" uyandırma sözü. */
 public final class Wake {
-    private static final Pattern WORD = Pattern.compile("(^|\\s)(hey|hei|ey|merhaba) (yıldız|yildiz|nebula|nebulla|ne bula)(?=\\s|$|[,.!?])");
+    private static final Pattern WORD = Pattern.compile("(^|\\s)(hey|hei|ey|merhaba) (yıldız|yildiz)(?=\\s|$|[,.!?])");
 
     private static final Pattern ALONE = Pattern.compile("^\\s*(yıldız|yildiz)(?=\\s|$|[,.!?])");
 

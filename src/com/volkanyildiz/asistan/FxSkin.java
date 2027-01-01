@@ -2,10 +2,10 @@ package com.volkanyildiz.asistan;
 
 import android.content.SharedPreferences;
 
-/** Ana ekran temaları: Uzay, Siberpunk, Minimal, Retro oyun, Robot. Ekran kurulmadan önce apply() çağrılır. */
+/** Ana ekran temaları: Uzay, Siberpunk, Minimal, Retro oyun, Robot mavisi (varsayılan). Ekran kurulmadan önce apply() çağrılır. */
 final class FxSkin {
     static final int SPACE = 0, CYBER = 1, MINIMAL = 2, RETRO = 3, ARMOR = 4;
-    static final String[] NAMES = {"Uzay", "Siberpunk", "Minimal", "Retro oyun", "Robot"};
+    static final String[] NAMES = {"Uzay", "Siberpunk", "Minimal", "Retro oyun", "Robot mavisi"};
     static final String[] ACCENT_NAMES = {"Temanın rengi", "Camgöbeği", "Mor", "Pembe", "Sarı", "Yeşil", "Turuncu", "Mavi"};
     private static final int[] ACCENTS = {0, 0x2CF5E0, 0xA46BFF, 0xFF4FC8, 0xFFE14D, 0x4DFF8A, 0xFF9A3C, 0x4AA8FF};
 
@@ -61,7 +61,7 @@ final class FxSkin {
 
     static int accent(int choice) { return ACCENTS[Math.max(0, Math.min(ACCENTS.length - 1, choice))]; }
 
-    /** Parlak geniş ışık yalnızca Uzay, Siberpunk ve Robot'ta. */
+    /** Parlak geniş ışık yalnızca Uzay, Siberpunk ve Robot mavisinde. */
     static boolean glows() { return skin == SPACE || skin == CYBER || skin == ARMOR; }
 
     /** Sohbet balonları ve sekme tuşları için renk kümesi. */

@@ -72,13 +72,13 @@ public class ChatView extends ScrollView {
         c.save();
         c.clipRect(getScrollX(), getScrollY(), getScrollX() + getWidth(), getScrollY() + getHeight());
         super.draw(c);
-        if (FxSkin.skin == FxSkin.ARMOR && box.getChildCount() == 0) hello(c);
+        if (box.getChildCount() == 0) hello(c);
         c.restore();
     }
 
     private final android.graphics.Paint ink = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
 
-    /** Robot temasında sohbet boşken karşılama satırı ve ses dalgası. */
+    /** Sohbet boşken karşılama satırı ve ses dalgası. */
     private void hello(Canvas c) {
         float d = getResources().getDisplayMetrics().density, h = Math.min(getHeight() - 8 * d, 64 * d), w = getWidth();
         float top = (getHeight() - h) / 2, mid = top + h / 2, l = 8 * d, x = l + 16 * d;

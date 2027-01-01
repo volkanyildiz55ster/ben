@@ -11,7 +11,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-/** "Robot" temasının panellerinde gösterilen gerçek bilgiler. Değerler telefondan okunur, hiçbir yere gönderilmez. */
+/** Ana ekran panellerinde gösterilen gerçek bilgiler. Değerler telefondan okunur, hiçbir yere gönderilmez. */
 final class ArmorData {
     static String greeting = "", next = "", place = "", sky = "", empty = "";
     static boolean mic, notify, located;
@@ -78,7 +78,7 @@ final class ArmorData {
     }
 
     static String greet(int hour) {
-        return hour < 5 || hour >= 23 ? "İyi geceler" : hour < 12 ? "Günaydın" : hour < 18 ? "İyi günler" : "İyi akşamlar";
+        return hour < 5 || hour >= 23 ? "İyi geceler," : hour < 12 ? "Günaydın," : hour < 18 ? "İyi günler," : "İyi akşamlar,";
     }
 
     static String since(long ms) {

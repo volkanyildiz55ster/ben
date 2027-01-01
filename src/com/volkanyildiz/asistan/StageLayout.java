@@ -4,14 +4,11 @@ import android.content.Context;
 import android.view.View;
 import android.view.ViewGroup;
 
-/** Kristali ortaya, panelleri köşelere, enerji çubuğunu alta yerleştirir; dar alanda panelleri gizler. */
+/** Robot ortada; solda menü, üstte karşılama, sağda durum panelleri. Dar alanda yalnızca robot kalır. */
 final class StageLayout extends ViewGroup {
     final CrystalView crystal;
     final HoloPanel[] panels;
-    final EnergyBar energy;
-    /** Robot temasında soldaki menü; diğer temalarda yok. */
     final SideMenu menu;
-    private final boolean armor = FxSkin.skin == FxSkin.ARMOR;
 
     StageLayout(Context c, SideMenu menu) {
         super(c);
@@ -19,11 +16,9 @@ final class StageLayout extends ViewGroup {
         setClipChildren(false);
         HoloPanel.open = null; // ekran yeniden kurulunca eski panel başvurusu kalmasın
         crystal = new CrystalView(c);
-        energy = new EnergyBar(c);
-        panels = armor ? ArmorPanels.all(c) : new HoloPanel[]{new StatusPanel(c), new NeuralPanel(c), new DataPanel(c), new LinkPanel(c)};
+        panels = ArmorPanels.all(c);
         addView(crystal);
-        addView(energy);
-        if (menu != null) addView(menu);
+        addView(menu);
         for (HoloPanel p : panels) addView(p);
     }
 
@@ -40,15 +35,15 @@ final class StageLayout extends ViewGroup {
         v.layout((int) x, (int) y, (int) x + (int) w, (int) y + (int) h);
     }
 
-    /** Robot teması: solda menü, sağda panel sütunu, ortada selamlama ve robot. Yer azsa harita paneli gizlenir. */
-    private void armor(float w, float h, float d) {
+    /** Solda menü, sağda panel sütunu, ortada selamlama ve robot. Yer azsa harita paneli gizlenir. */
+    @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        float w = r - l, h = b - t, d = getResources().getDisplayMetrics().density;
         float gap = 5 * d, edge = 8 * d;
         boolean room = h > 190 * d;
         place(crystal, 0, 0, w, h);
-        energy.setVisibility(GONE);
         for (HoloPanel p : panels) p.setVisibility(room ? VISIBLE : GONE);
         menu.setVisibility(room ? VISIBLE : GONE);
-        ArmorScene scene = crystal.armor;
+        ArmorScene scene = crystal.scene;
         scene.orb.setEmpty();
         if (!room) {
             HoloPanel.closeOpen();
@@ -80,34 +75,5 @@ final class StageLayout extends ViewGroup {
         float left = edge + mw + gap, right = x - gap, gw = Math.min(right - left, 200 * d);
         place(panels[0], (left + right - gw) / 2, 0, gw, panels[0].units() * gw / 100);
         scene.room.set(left, panels[0].units() * gw / 100 + 4 * d, right, h);
-    }
-
-    /** Dikeyde paneller köşelerde; yatay ekran ve geniş tablette kristalin iki yanında sütun olur. */
-    @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
-        float w = r - l, h = b - t, density = getResources().getDisplayMetrics().density;
-        if (armor) { armor(w, h, density); return; }
-        boolean tall = h > w * .7f, sides = !tall && h > 170 * density && w > h;
-        place(crystal, 0, 0, w, h);
-        for (HoloPanel p : panels) p.setVisibility(tall || sides ? VISIBLE : GONE);
-        energy.setVisibility(tall || sides ? VISIBLE : GONE);
-        if (tall) {
-            float pw = Math.min(w * .285f, h * .55f) * (1 + (Access.text - 1) * .5f), u = pw / 100;
-            place(panels[0], w * .02f, h * .02f, pw, panels[0].units() * u);
-            place(panels[1], w - w * .02f - pw, h * .01f, pw, panels[1].units() * u);
-            place(panels[2], w * .015f, h - 84 * u, pw, panels[2].units() * u);
-            place(panels[3], w - w * .015f - pw, h - 80 * u, pw, panels[3].units() * u);
-            // Büyük yazıda paneller genişlese de enerji çubuğu aralarında kalır
-            float ex = Math.max(w * .315f, w * .015f + pw), ew = w - 2 * ex;
-            place(energy, ex, h - ew * .25f, ew, ew * .22f);
-        } else if (sides) {
-            // Sütun yüksekliği 162 birim: iki panel ve aradaki boşluk
-            float pw = Math.min(w * .24f, h / 1.66f), u = pw / 100;
-            place(panels[0], w * .01f, h * .01f, pw, panels[0].units() * u);
-            place(panels[2], w * .01f, h - 84 * u, pw, panels[2].units() * u);
-            place(panels[1], w * .99f - pw, h * .01f, pw, panels[1].units() * u);
-            place(panels[3], w * .99f - pw, h - 80 * u, pw, panels[3].units() * u);
-            float ew = Math.min(w * .4f, w - 2.2f * pw);
-            place(energy, (w - ew) / 2, h - ew * .17f, ew, ew * .17f);
-        } else HoloPanel.closeOpen();
     }
 }

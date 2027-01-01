@@ -20,22 +20,17 @@ abstract class HoloPanel extends View {
     private final Path path = new Path();
     private final String title;
     protected final int color;
-    private final int shape;
-    private final float turn;
     private boolean expanded;
     private final FxNeonFrame neon = new FxNeonFrame();
     private float fingerX, fingerY, settled;
     private String[][] rows;
     private float rowsAt;
 
-    HoloPanel(Context c, String title, int color, int shape, float turn) {
+    HoloPanel(Context c, String title, int color) {
         super(c);
         this.title = title;
         this.color = color;
-        this.shape = shape;
-        if (shape == 4) p.setFlags(p.getFlags() | Paint.SUBPIXEL_TEXT_FLAG | Paint.LINEAR_TEXT_FLAG); // küçük birimde harf araları bozulmasın
-        this.turn = turn;
-        setRotationY(turn);
+        p.setFlags(p.getFlags() | Paint.SUBPIXEL_TEXT_FLAG | Paint.LINEAR_TEXT_FLAG); // küçük birimde harf araları bozulmasın
         setContentDescription(title);
         setOnClickListener(new OnClickListener() {
             public void onClick(View v) { FxSound.key(); toggle(); }
@@ -51,7 +46,7 @@ abstract class HoloPanel extends View {
 
     void arrive(long delay) {
         setAlpha(0);
-        setTranslationX(turn > 0 ? -300 : 300);
+        setTranslationX(300);
         animate().alpha(1).translationX(0).setStartDelay(delay).setDuration(550).setInterpolator(new DecelerateInterpolator());
     }
 
@@ -73,7 +68,7 @@ abstract class HoloPanel extends View {
         float x = expanded ? parent.getWidth() / 2f - (getLeft() + getWidth() / 2f) : 0;
         float y = expanded ? parent.getHeight() / 2f - (getTop() + getHeight() / 2f) : 0;
         if (expanded) bringToFront();
-        animate().scaleX(scale).scaleY(scale).translationX(x).translationY(y).rotationY(expanded ? 0 : turn)
+        animate().scaleX(scale).scaleY(scale).translationX(x).translationY(y).rotationY(0)
                 .setStartDelay(0).setDuration(300).setInterpolator(new DecelerateInterpolator());
         if (scrim != null) scrim.set(this, expanded, true);
         invalidate();
@@ -91,7 +86,7 @@ abstract class HoloPanel extends View {
     private void tilt() {
         if (expanded || getAlpha() < 1 || Math.abs(FxState.t - settled) < .7f) return;
         boolean on = Fx.on(Fx.TILT) && FxLevel.level > 0 && !Access.still;
-        float y = turn + (on ? Math.max(-1, Math.min(1, FxState.tiltX)) * 7 + fingerX : 0);
+        float y = (on ? Math.max(-1, Math.min(1, FxState.tiltX)) * 7 + fingerX : 0);
         float x = on ? fingerY - Math.max(-1, Math.min(1, FxState.tiltY)) * 7 : 0;
         if (Math.abs(getRotationY() - y) > .4f) setRotationY(y);
         if (Math.abs(getRotationX() - x) > .4f) setRotationX(x);
@@ -99,19 +94,16 @@ abstract class HoloPanel extends View {
 
     private void outline(float h) {
         path.rewind();
-        if (shape == 0) { path.moveTo(1, 1); path.lineTo(78, 1); path.lineTo(99, 19); path.lineTo(99, h - 1); path.lineTo(10, h - 1); path.lineTo(1, h - 10); }
-        else if (shape == 1) { path.moveTo(14, 1); path.lineTo(99, 1); path.lineTo(99, h - 20); path.lineTo(82, h - 1); path.lineTo(1, h - 1); path.lineTo(1, 13); }
-        else if (shape == 4) { path.moveTo(1, 1); path.lineTo(93, 1); path.lineTo(99, 7); path.lineTo(99, h - 1); path.lineTo(7, h - 1); path.lineTo(1, h - 7); }
-        else if (shape == 2) { path.moveTo(1, 8); path.lineTo(8, 1); path.lineTo(42, 1); path.lineTo(50, 8); path.lineTo(99, 8); path.lineTo(99, h - 8); path.lineTo(92, h - 1); path.lineTo(1, h - 1); }
-        else { path.moveTo(1, 1); path.lineTo(99, 1); path.lineTo(99, h * .55f); path.lineTo(92, h * .66f); path.lineTo(92, h - 1); path.lineTo(8, h - 1); path.lineTo(1, h - 9); }
+        path.moveTo(1, 1);
+        path.lineTo(93, 1);
+        path.lineTo(99, 7);
+        path.lineTo(99, h - 1);
+        path.lineTo(7, h - 1);
+        path.lineTo(1, h - 7);
         path.close();
     }
 
-    /** Robot temasında düz yazı, diğerlerinde eş aralıklı. */
-    private void face(boolean bold) {
-        if (shape == 4) p.setTypeface(bold ? FxDraw.SANS_BOLD : Typeface.DEFAULT);
-        else p.setTypeface(bold ? FxDraw.MONO_BOLD : FxDraw.MONO);
-    }
+    private void face(boolean bold) { p.setTypeface(bold ? FxDraw.SANS_BOLD : Typeface.DEFAULT); }
 
     /** Sığmayan yazıyı üç noktayla kısaltır. */
     protected String fit(String s, float size, float room, boolean bold) {
@@ -154,22 +146,20 @@ abstract class HoloPanel extends View {
         else if (FxSkin.skin == FxSkin.RETRO) {
             p.setColor(0xFF000000 | color);
             float pixel = Math.min(1.1f, 88f / (title.length() * 6));
-            FxRetro.text(c, p, title, 7, shape == 2 ? 19 : 14, pixel);
-        } else if (shape == 4) text(c, title, 7, 13.5f, 7.4f, 0xFF000000 | color, true);
-        else text(c, title, 7, shape == 2 ? 19 : 14, 8.4f, 0xFF000000 | color, true);
-        float line = shape == 2 ? 23 : 18;
-        if (!title.isEmpty() && shape != 4) FxDraw.line(c, add, 7, line, 40, line, 1.2f, FxDraw.argb(220, color));
-        if (!title.isEmpty()) FxDraw.line(c, add, shape == 4 ? 7 : 43, line, 93, line, .5f, FxDraw.argb(90, color));
+            FxRetro.text(c, p, title, 7, 14, pixel);
+        } else text(c, title, 7, 13.5f, 7.4f, 0xFF000000 | color, true);
+        float line = 18;
+        if (!title.isEmpty()) FxDraw.line(c, add, 7, line, 93, line, .5f, FxDraw.argb(90, color));
         if (expanded) {
             // Ayrıntılar saniyede bir yenilenir
             if (rows == null || Math.abs(FxState.t - rowsAt) > 1) {
                 rows = detail();
-                if (shape == 4) for (String[] row : rows) row[1] = fit(row[1], 6, 60, true);
+                for (String[] row : rows) row[1] = fit(row[1], 6, 60, true);
                 rowsAt = FxState.t;
             }
             for (int i = 0; i < rows.length && i < 5; i++) {
                 text(c, rows[i][0], 7, line + 11 + i * 10.5f, 5.6f, FxSkin.dim, false);
-                text(c, rows[i][1], shape == 4 ? 35 : 47, line + 11 + i * 10.5f, 6f, 0xFFF2FAFF, true);
+                text(c, rows[i][1], 35, line + 11 + i * 10.5f, 6f, 0xFFF2FAFF, true);
             }
         } else {
             body(c);

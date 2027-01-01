@@ -5,7 +5,7 @@ import android.content.Intent;
 import android.graphics.*;
 import android.view.View;
 
-/** "Robot" temasının panelleri. */
+/** Ana ekranın panelleri. */
 final class ArmorPanels {
     private static final int GOOD = 0xFF35E39A, WARN = 0xFFFFC04D;
 
@@ -18,7 +18,7 @@ final class ArmorPanels {
         private String line = "";
 
         Greeting(final Context c) {
-            super(c, "", FxDraw.TEAL, 4, 0);
+            super(c, "", FxDraw.TEAL);
             setContentDescription("Hatırlatıcılar");
             setOnClickListener(new OnClickListener() {
                 public void onClick(View v) { FxSound.key(); c.startActivity(new Intent(c, RemindersActivity.class)); }
@@ -33,7 +33,8 @@ final class ArmorPanels {
                 line = fit(ArmorData.next, 6.6f, 84, false);
             }
             emblem(c, p, shield, 15, 15.5f, 9.5f);
-            text(c, ArmorData.greeting, 29, 19, 10.5f, 0xFFF4FAFF, true);
+            text(c, ArmorData.greeting, 29, 12.5f, 6.4f, FxSkin.dim, false);
+            text(c, "Volkan", 29, 23, 11, 0xFFF4FAFF, true);
             text(c, "Sıradaki hatırlatıcı", 8, 32.5f, 5.6f, FxSkin.dim, false);
             text(c, line, 8, 41, 6.6f, 0xFFE2F1FF, false);
         }
@@ -46,7 +47,7 @@ final class ArmorPanels {
         private static final String[] LABELS = {"İnternet", "Gemini", "Mikrofon", "Bildirim"};
         private final RectF box = new RectF(36, 23, 64, 51);
 
-        Status(Context c) { super(c, "SİSTEM DURUMU", FxDraw.TEAL, 4, 0); }
+        Status(Context c) { super(c, "SİSTEM DURUMU", FxDraw.TEAL); }
 
         float units() { return 101; }
 
@@ -106,7 +107,7 @@ final class ArmorPanels {
         private String place = "", sky = "";
         private final WorldMap map = new WorldMap();
 
-        Place(Context c) { super(c, "KONUM VE HAVA", FxDraw.TEAL, 4, 0); }
+        Place(Context c) { super(c, "KONUM VE HAVA", FxDraw.TEAL); }
 
         float units() { return 80; }
 
@@ -146,7 +147,7 @@ final class ArmorPanels {
         private int seen = -1;
         private String[] lines = new String[0];
 
-        Recent(Context c) { super(c, "SON KOMUTLAR", FxDraw.TEAL, 4, 0); }
+        Recent(Context c) { super(c, "SON KOMUTLAR", FxDraw.TEAL); }
 
         float units() { return 82; }
 

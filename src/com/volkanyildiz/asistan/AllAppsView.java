@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Tüm uygulamalar ve Nebula X komutları; aramalı liste. */
+/** Tüm uygulamalar ve asistan komutları; aramalı liste. */
 final class AllAppsView extends LinearLayout {
     interface Listener {
         void open(AppRepo.App app);

@@ -22,7 +22,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * "Hey Nebula" için bildirimli ön plan servisi. Android'in ses tanımasını arka arkaya çalıştırır.
+ * "Hey Yıldız" için bildirimli ön plan servisi. Android'in ses tanımasını arka arkaya çalıştırır.
  * Yalnızca uygulama görünürken başlatılır (Android mikrofon servisini arka planda başlatmaya izin vermez).
  */
 public class WakeService extends Service {
@@ -149,7 +149,7 @@ public class WakeService extends Service {
             handler.postDelayed(next, 5000);
             return;
         }
-        show(LISTENING, "🎤 \"Hey Nebula\" için mikrofon açık");
+        show(LISTENING, "🎤 \"Hey Yıldız\" için mikrofon açık");
         started = System.currentTimeMillis();
         try {
             mic.start(this, "tr-TR", new Mic.Callback() {
@@ -179,7 +179,7 @@ public class WakeService extends Service {
         // Android arka plandan ekran açtırmaz; kullanıcı bildirime dokunur
         pending = command;
         pendingAt = System.currentTimeMillis();
-        Notification.Builder b = Morning.builder(this, "uyandi", "Hey Nebula duyuldu", 4);
+        Notification.Builder b = Morning.builder(this, "uyandi", "Hey Yıldız duyuldu", 4);
         if (b == null) return;
         b.setSmallIcon(R.drawable.ic_star).setContentTitle("Sizi duydum")
                 .setContentText(command.isEmpty() ? "Konuşmak için dokunun" : "\"" + command + "\" için dokunun")
@@ -201,11 +201,11 @@ public class WakeService extends Service {
     }
 
     private Notification note(String text) {
-        Notification.Builder b = Morning.builder(this, "uyandirma", "Hey Nebula dinleme", 2);
+        Notification.Builder b = Morning.builder(this, "uyandirma", "Hey Yıldız dinleme", 2);
         if (b == null) b = new Notification.Builder(this);
         PendingIntent stop = PendingIntent.getService(this, 4, new Intent(this, WakeService.class).setAction(STOP),
                 PendingIntent.FLAG_IMMUTABLE);
-        return b.setSmallIcon(R.drawable.ic_star).setContentTitle("Hey Nebula").setContentText(text)
+        return b.setSmallIcon(R.drawable.ic_star).setContentTitle("Hey Yıldız").setContentText(text)
                 .setContentIntent(PendingIntent.getActivity(this, 2, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE))
                 .setOngoing(true).setOnlyAlertOnce(true)
                 .addAction(new Notification.Action.Builder(R.drawable.ic_star, "Kapat", stop).build()).build();
