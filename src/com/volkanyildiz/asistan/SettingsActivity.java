@@ -251,7 +251,7 @@ public class SettingsActivity extends Activity {
 
         section("Hakkında");
         section.addView(text("Yıldız Asistan · Sürüm " + Updater.versionName(this) + "\nKurucu: Volkan Yıldız\n"
-                + "Android robotu Google'ın çalışmasından uyarlanmıştır (CC BY 3.0).\nHava verisi: Open-Meteo.com (CC BY 4.0).\nDöviz: fawazahmed0 exchange-api. Namaz: AlAdhan. Haber: TRT Haber.", 14, theme.text));
+                + "Android robotu Google'ın çalışmasından uyarlanmıştır (CC BY 3.0).\nHava verisi: Open-Meteo.com (CC BY 4.0).\nDöviz: fawazahmed0 exchange-api. Namaz: AlAdhan. Haber: TRT Haber. Deprem: AFAD.", 14, theme.text));
         setContentView(scroll);
         Insets.apply(this, theme.background);
     }

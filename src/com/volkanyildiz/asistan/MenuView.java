@@ -19,11 +19,11 @@ final class MenuView extends ScrollView {
     /** Kategori: ad, ikon; ardından özellikler: ad, ikon. İkon adı aynı zamanda özelliğin kimliğidir. */
     static final String[][] ALL = {
         {"İletişim", "k_iletisim", "Sohbet", "sohbet", "Telefon", "telefon", "Çeviri", "ceviri", "Konum paylaş", "konum_paylas"},
-        {"Bilgi", "k_bilgi", "Özet", "ozet", "Hava", "hava", "Haberler", "haber", "Döviz", "doviz", "Namaz", "namaz"},
-        {"Planlama", "k_plan", "Hatırlatıcı", "hatirlatici", "Notlar", "notlar", "Liste", "liste", "Ses kaydı", "kayit", "Geçmiş", "gecmis"},
+        {"Bilgi", "k_bilgi", "Özet", "ozet", "Hava", "hava", "Haberler", "haber", "Döviz", "doviz", "Namaz", "namaz", "Depremler", "deprem"},
+        {"Planlama", "k_plan", "Hatırlatıcı", "hatirlatici", "Notlar", "notlar", "Liste", "liste", "Takip", "takip", "Harcama", "harcama", "Odak", "odak", "Ses kaydı", "kayit", "Geçmiş", "gecmis"},
         {"Görüntü", "k_goruntu", "Kamera", "kamera", "Belge tara", "belge", "Görsel sor", "gorsel", "Duvar kâğıdı", "duvar"},
-        {"Ev ve konum", "k_ev", "Akıllı ev", "akilli_ev", "Konum", "konum", "Simülasyon", "simulasyon"},
-        {"Asistan", "k_asistan", "Modeller", "modeller", "Ses", "ses", "Tema", "tema", "Ayarlar", "ayarlar"}};
+        {"Ev ve konum", "k_ev", "Akıllı ev", "akilli_ev", "Konum", "konum", "Nöbetçi eczane", "eczane", "Simülasyon", "simulasyon"},
+        {"Asistan", "k_asistan", "Rutinler", "rutin", "Modeller", "modeller", "Ses", "ses", "Tema", "tema", "Ayarlar", "ayarlar"}};
 
     private final LinearLayout box;
     private final Pick pick;

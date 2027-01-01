@@ -50,6 +50,13 @@
         <activity android:name=".NotesActivity" android:exported="false" />
         <activity android:name=".RemindersActivity" android:exported="false" />
         <activity android:name=".HomeActivity" android:exported="false" />
+        <activity android:name=".RoutinesActivity" android:exported="false" />
+        <activity android:name=".SpendingActivity" android:exported="false" />
+        <activity android:name=".HabitsActivity" android:exported="false" />
+        <activity android:name=".QuakeActivity" android:exported="false" />
+        <receiver android:name=".Habits" android:exported="false" />
+        <receiver android:name=".Focus" android:exported="false" />
+        <service android:name=".QuakeJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
         <activity android:name=".TranslateActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
         <receiver android:name=".Reminders" android:exported="false">
             <intent-filter>

@@ -109,6 +109,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     /** Onay bekleyen güvenlik cihazı işlemi. */
     private HomeApi.Command pendingHome;
     private final ArrayList<String> chain = new ArrayList<String>();
+    /** Rutin çalışırken doğru; adım olarak yeniden rutin başlatılamaz. */
+    private boolean inRoutine, fromChain;
+    private static final int ROUTINE = 71;
     /** Yapay zekânın seçtiği, onay bekleyen işlem; ekrandaki düğmeyle ya da sesle onaylanır. */
     private Runnable pendingAction;
     private AlertDialog actionDialog;
@@ -142,6 +145,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         locator = new Locator(this);
         if (state == null) listenRequested = "com.volkanyildiz.asistan.LISTEN".equals(getIntent().getAction());
         Morning.schedule(this);
+        Habits.scheduleAll(this);
+        Focus.arm(this);
+        QuakeJob.schedule(this);
         stale = false;
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -176,8 +182,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
         wakeBar = label("", 13, 0xFFFFFFFF);
         wakeBar.setGravity(Gravity.CENTER);
-        wakeBar.setPadding(dp(8), dp(7), dp(8), dp(7));
-        wakeBar.setBackgroundColor(0xFFB3203A);
+        wakeBar.setTypeface(FxDraw.SANS);
+        wakeBar.setMinHeight(dp(40));
+        wakeBar.setPadding(dp(18), dp(6), dp(18), dp(6));
         wakeBar.setVisibility(View.GONE);
         wakeBar.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -187,7 +194,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 updateWakeBar();
             }
         });
-        root.addView(wakeBar, 1);
 
         chat = new ChatView(this, FxSkin.theme());
         chat.animated = prefs.getBoolean("fx", true);
@@ -524,6 +530,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         screenRoot.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         LinearLayout upper = wide ? leftColumn : screenRoot, lower = wide ? rightColumn : screenRoot;
         upper.addView(topBar, new LinearLayout.LayoutParams(-1, (int) (dp(70) * Access.text)));
+        LinearLayout.LayoutParams bar = new LinearLayout.LayoutParams(-2, -2);
+        bar.gravity = Gravity.CENTER_HORIZONTAL;
+        upper.addView(wakeBar, bar);
         upper.addView(stage, new LinearLayout.LayoutParams(-1, 0, wide ? 1 : 58));
         lower.addView(rateCard, new LinearLayout.LayoutParams(-1, (int) (dp(58) * Access.text)));
         lower.addView(talkArea, new LinearLayout.LayoutParams(-1, 0, wide ? 1 : 42));
@@ -582,13 +591,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private CaptionView caption;
     private WaveView wave;
 
-    /** Menüyü kategorilerden başlayarak açar ya da kapatır. */
     /** Telefonun arama ekranını açar; aramayı kullanıcı başlatır. */
     private void dial() {
         try { startActivity(new Intent(Intent.ACTION_DIAL)); }
         catch (RuntimeException e) { android.widget.Toast.makeText(this, "Bu cihazda arama uygulaması yok.", android.widget.Toast.LENGTH_SHORT).show(); }
     }
 
+    /** Menüyü kategorilerden başlayarak açar ya da kapatır. */
     private void drawer(boolean show) {
         menu.setVisibility(show ? View.VISIBLE : View.GONE);
         talkArea.setVisibility(show ? View.GONE : View.VISIBLE);
@@ -904,6 +913,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             case "haber": command("haberler"); break;
             case "doviz": command("döviz"); break;
             case "namaz": command("namaz vakitleri"); break;
+            case "deprem": startActivity(new Intent(this, QuakeActivity.class)); break;
+            case "takip": startActivity(new Intent(this, HabitsActivity.class)); break;
+            case "harcama": startActivity(new Intent(this, SpendingActivity.class)); break;
+            case "odak": focus(0); break;
+            case "eczane": pharmacy(); break;
+            case "rutin": startActivityForResult(new Intent(this, RoutinesActivity.class), ROUTINE); break;
             case "hatirlatici": startActivity(new Intent(this, RemindersActivity.class)); break;
             case "notlar":
                 if (Notes.enabled(this)) startActivity(new Intent(this, NotesActivity.class));
@@ -1086,6 +1101,124 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 });
             }
         }).start();
+    }
+
+    /** Uzaktaki işlemler bitmeden sıradaki adıma geçilmez; adımlar chainStep ile ilerler. */
+    private void routine(Daily.Routine r) {
+        chain.clear();
+        chain.addAll(r.steps);
+        inRoutine = true;
+        handler.removeCallbacks(chainStep);
+        handler.post(chainStep);
+    }
+
+    private void spend(String said) {
+        Daily.Spend s = Daily.spend(said);
+        if (s == null) { answer("Tutarı anlayamadım. Örnek: markete 450 lira verdim."); return; }
+        Spending.add(this, s);
+        long sum = 0;
+        for (long t : Spending.totals(Spending.between(this, Spending.month(0), Long.MAX_VALUE))) sum += t;
+        answer(Daily.money(s.cents) + " " + Daily.KINDS[s.kind] + " harcaması kaydedildi. Bu ay toplam " + Daily.money(sum) + ".");
+    }
+
+    /** span: 0 bu ay, 1 bugün, 2 geçen ay. */
+    private void spendings(int span) {
+        long from = Spending.month(span == 2 ? 1 : 0), to = span == 2 ? Spending.month(0) : Long.MAX_VALUE;
+        if (span == 1) {
+            Calendar c = Calendar.getInstance();
+            for (int f : new int[]{Calendar.HOUR_OF_DAY, Calendar.MINUTE, Calendar.SECOND, Calendar.MILLISECOND}) c.set(f, 0);
+            from = c.getTimeInMillis();
+        }
+        answer(Daily.spendText(Spending.totals(Spending.between(this, from, to)), span == 1 ? "Bugün" : span == 2 ? "Geçen ay" : "Bu ay"));
+    }
+
+    private void habit(Brain.Reply r) {
+        String name = r.text;
+        int minute = r.hour * 60 + r.minute, days = 127;
+        if (r.hour < 0) { // sesli komut: "her gün 9'da tansiyon ilacını takip et"
+            ReminderParser.Result p = ReminderParser.parse(r.text.replaceAll("(?iu)\\s*takip et\\S*", ""), System.currentTimeMillis());
+            if (p == null || p.question != null || p.days == 0) { answer("Saatini de söyleyin. Örnek: her gün 9'da tansiyon ilacını takip et."); return; }
+            Calendar c = Calendar.getInstance();
+            c.setTimeInMillis(p.when);
+            minute = c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE);
+            days = p.days;
+            name = Daily.habitName(p.text);
+        }
+        Habits.add(this, name, minute, days);
+        answer("Tamam, " + ReminderParser.describe(ReminderParser.next(System.currentTimeMillis(), minute / 60, minute % 60, days), days) + " soracağım: " + name);
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, NOTIFY);
+        else exactPermission();
+    }
+
+    /** Takipte olmayan bir şey söylendiyse sıradan sohbet sayılır. */
+    private void habitDone(Brain.Reply r) {
+        List<Habits.Item> items = Habits.all(this);
+        ArrayList<String> names = new ArrayList<String>();
+        for (Habits.Item i : items) names.add(i.name);
+        int at = Daily.match(r.text, names);
+        if (at == -2) { answer("Hangi ilaç? Adıyla söyleyin, örneğin tansiyon ilacımı aldım."); return; }
+        if (at < 0) {
+            if (r.text.toLowerCase(TR).matches(".*(ilaç|ilac|vitamin).*")) answer("Bu, takip listenizde yok. Örnek: her gün 9'da tansiyon ilacını takip et.");
+            else perform(new Brain.Reply(Brain.Type.AI, r.text, 0, 0));
+            return;
+        }
+        Habits.Item i = items.get(at);
+        Habits.mark(this, i.id, true);
+        i.done.add(Daily.day(System.currentTimeMillis()));
+        int streak = Daily.streak(i.done, i.days, System.currentTimeMillis());
+        answer(i.name + " işaretlendi." + (streak > 1 ? " " + streak + " gündür aksatmadınız." : ""));
+    }
+
+    private void quakes() {
+        fetch(new Job() {
+            public String run() throws Exception {
+                long now = System.currentTimeMillis();
+                boolean located = prefs.contains("lat");
+                List<Daily.Quake> all = QuakeJob.fetch(prefs, 24, 2.5), list = Daily.near(all, 200, 2.5);
+                if (located && list.isEmpty()) {
+                    list = Daily.near(all, 20000, 3.5);
+                    if (list.isEmpty()) return "Son 24 saatte yakınınızda 2,5 ve üzeri, Türkiye'de 3,5 ve üzeri deprem kaydı yok. Kaynak: AFAD.";
+                }
+                if (list.isEmpty()) return "Son 24 saatte 2,5 ve üzeri deprem kaydı yok. Kaynak: AFAD.";
+                StringBuilder s = new StringBuilder("Son 24 saat:\n");
+                for (int i = 0; i < Math.min(4, list.size()); i++) s.append(Daily.describe(list.get(i), now)).append('\n');
+                return s.append("Kaynak: AFAD.").toString();
+            }
+        });
+    }
+
+    /** Anahtarsız açık bir nöbetçi eczane servisi yok; resmî liste ya da harita açılır. */
+    private void pharmacy() {
+        new AlertDialog.Builder(this).setTitle("Nöbetçi eczane").setItems(new String[]{"Resmî liste (e-Devlet)", "Haritada yakınımdakiler"}, new DialogInterface.OnClickListener() {
+            public void onClick(DialogInterface d, int i) {
+                if (i == 0) open(web("https://www.turkiye.gov.tr/saglik-titck-nobetci-eczane-sorgulama"), "Resmî nöbetçi eczane sayfası açılıyor. İlinizi seçin.");
+                else open(web("https://www.google.com/maps/search/?api=1&query=" + Uri.encode("nöbetçi eczane")), "Harita açılıyor. Gitmeden önce arayıp açık olduğunu sorun.");
+            }
+        }).setNegativeButton("Vazgeç", null).show();
+    }
+
+    /** minutes 0 ise 25 dakika; sayaç çalışıyorsa durdurmayı sorar. */
+    private void focus(int minutes) {
+        if (Focus.running()) {
+            new AlertDialog.Builder(this).setMessage((Focus.rest ? "Mola sürüyor, kalan " : "Odak sayacı çalışıyor, kalan ") + Focus.left() + ".")
+                    .setPositiveButton("Durdur", new DialogInterface.OnClickListener() {
+                        public void onClick(DialogInterface d, int w) { stopFocus(); }
+                    }).setNegativeButton("Devam et", null).show();
+            return;
+        }
+        if (minutes > 180) { answer("En çok 180 dakika olabilir."); return; }
+        int n = minutes > 0 ? minutes : Focus.WORK;
+        Focus.begin(this, n, false);
+        answer(n + " dakikalık odak süresi başladı. Bitince " + Focus.REST + " dakika mola vereceğiz.");
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, NOTIFY);
+    }
+
+    private void stopFocus() {
+        boolean on = Focus.running();
+        Focus.stop(this);
+        answer(on ? "Odak sayacı durduruldu." : "Çalışan bir odak sayacı yok.");
     }
 
     private interface Job { String run() throws Exception; }
@@ -1319,6 +1452,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             ask(q, data.getData());
             return;
         }
+        if (request == ROUTINE) {
+            Daily.Routine r = result == RESULT_OK && data != null ? Daily.routine(data.getStringExtra("rutin"), Daily.routines(prefs.getString("rutinler", ""))) : null;
+            if (r != null) routine(r);
+            return;
+        }
         if (request == SOUND && result == RESULT_OK && data != null && data.getStringExtra("path") != null) {
             if (busy) return;
             append("Siz: 🎙 Ses kaydını özetle");
@@ -1347,6 +1485,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
 
     private void run(String command) {
+        if (inRoutine && !fromChain) { chain.clear(); inRoutine = false; } // yeni komut rutini keser
+        if (inRoutine && command.matches("(?iu)söyle[\\s:,]+.+")) { answer(command.replaceFirst("(?iu)^söyle[\\s:,]+", "")); return; }
         append("Siz: " + command);
         overlay.wave();
         if (english()) { runEnglish(command); return; }
@@ -1385,6 +1525,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 remind(first + " " + command);
                 return;
             }
+        }
+        if (!inRoutine && persona != Persona.TRANSLATOR) {
+            Daily.Routine routine = Daily.routine(command, Daily.routines(prefs.getString("rutinler", "")));
+            if (routine != null) { routine(routine); return; }
         }
         Brain.Reply r = Brain.handle(command);
         // Çevirmen modelinde söylenen her şey çevrilir; yalnızca model değiştirme ve durdurma komutları çalışır
@@ -1566,7 +1710,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 if (ttsReady) Voices.apply(tts, prefs);
                 answer("Konuşma hızı ayarlandı.");
                 break;
-            case STOP: byVoice = false; if (tts != null) tts.stop(); hud.setState(FxState.IDLE); break;
+            case STOP: chain.clear(); inRoutine = false; byVoice = false; if (tts != null) tts.stop(); hud.setState(FxState.IDLE); break;
             case REPEAT: answer(lastAnswer.isEmpty() ? "Henüz bir yanıt vermedim." : lastAnswer); break;
             case MEDIA: media(r.hour); break;
             case MONEY: money(r.text); break;
@@ -1598,6 +1742,20 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 if (PersonaArt.style(r.hour) > 0) startActivity(new Intent(this, PersonaIntroActivity.class));
                 break;
             case REPORT: answer(report()); break;
+            case SPEND: spend(r.text); break;
+            case SPEND_LIST: spendings(r.hour); break;
+            case HABIT_ADD: habit(r); break;
+            case HABIT_DONE: habitDone(r); break;
+            case HABIT_LIST: startActivity(new Intent(this, HabitsActivity.class)); break;
+            case QUAKE: quakes(); break;
+            case PHARMACY: pharmacy(); break;
+            case FOCUS: focus(r.hour); break;
+            case FOCUS_STOP: stopFocus(); break;
+            case ROUTINE:
+                Daily.Routine named = inRoutine ? null : Daily.routine(r.text, Daily.routines(prefs.getString("rutinler", "")));
+                if (named != null) routine(named);
+                else startActivityForResult(new Intent(this, RoutinesActivity.class), ROUTINE);
+                break;
             case RECORD: record(); break;
             case SCAN: scan(); break;
             case WALLPAPER: wallpaper(); break;
@@ -1775,15 +1933,15 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private boolean english() { return prefs.getBoolean("english", false); }
 
-    /** Mikrofon arka planda veya sürekli açıkken ekranda görünür; dokununca kapanır. */
     /** Zincirin sıradaki komutu, öncekinin yanıtı bitince çalışır; onay sorulursa zincir durur. */
     private final Runnable chainStep = new Runnable() {
         public void run() {
-            if (!resumed || pendingHome != null || pendingAction != null || pendingReminder != null) { chain.clear(); return; }
-            if (chain.isEmpty()) return;
+            if (!resumed || pendingHome != null || pendingAction != null || pendingReminder != null) { chain.clear(); inRoutine = false; return; }
+            if (chain.isEmpty()) { inRoutine = false; return; }
             if (busy || tts != null && tts.isSpeaking()) { handler.postDelayed(this, 500); return; }
-            MainActivity.this.run(chain.remove(0));
-            if (!chain.isEmpty()) handler.postDelayed(this, 1200);
+            fromChain = true;
+            try { MainActivity.this.run(chain.remove(0)); } finally { fromChain = false; }
+            if (chain.isEmpty()) inRoutine = false; else handler.postDelayed(this, 1200);
         }
     };
 
@@ -1804,15 +1962,19 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         return out.toString();
     }
 
+    /** Mikrofon arka planda veya sürekli açıkken ekranda görünür; dokununca kapanır. */
     private void updateWakeBar() {
         if (wakeBar == null) return;
         int state = WakeService.state();
         boolean inApp = prefs.getBoolean("wake", false)
                 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
-        wakeBar.setText(state == WakeService.LISTENING ? "● HEY YILDIZ DİNLİYOR · kapatmak için dokunun"
-                : inApp ? "● MİKROFON AÇIK (Hey Yıldız) · kapatmak için dokunun"
-                : "HEY YILDIZ BEKLEMEDE · kapatmak için dokunun");
-        wakeBar.setBackgroundColor(state == WakeService.LISTENING || inApp ? 0xFFB3203A : 0xFF4A4F6A);
+        wakeBar.setText(state == WakeService.LISTENING ? "●  Hey Yıldız dinliyor, kapatmak için dokun"
+                : inApp ? "●  Mikrofon açık (Hey Yıldız), kapatmak için dokun"
+                : "Hey Yıldız beklemede, kapatmak için dokun");
+        GradientDrawable pill = new GradientDrawable();
+        pill.setCornerRadius(dp(20));
+        pill.setColor(state == WakeService.LISTENING || inApp ? 0xFFB3203A : 0xFF4A4F6A);
+        wakeBar.setBackground(pill);
         wakeBar.setVisibility(state != WakeService.OFF || inApp ? View.VISIBLE : View.GONE);
     }
 

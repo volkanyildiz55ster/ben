@@ -12,6 +12,8 @@ import android.view.View;
 final class SphereView extends View {
     private static final int HUES = 6, DEPTHS = 4;
     private final Paint add = FxDraw.additive();
+    private final Paint plain = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF around = new RectF();
     private final FxRings rings = new FxRings();
     private final float d;
     /** Birim küre üzerindeki noktalar ve çizimde kullanılan renk/derinlik kümeleri. */
@@ -90,6 +92,32 @@ final class SphereView extends View {
         for (int i = 0; i < bucket.length; i++) bucket[i] = new float[n * 2];
     }
 
+    /** Odak sayacı: çevrede dolan halka, ortada kalan süre. */
+    private void focus(Canvas c) {
+        float out = Math.min(r * 1.24f, Math.min(Math.min(cx, getWidth() - cx), Math.min(cy, getHeight() - cy)) - 5 * d);
+        float part = (System.currentTimeMillis() - Focus.start) / (float) Math.max(1, Focus.end - Focus.start);
+        int rgb = Focus.rest ? FxDraw.TEAL : FxDraw.FUCHSIA;
+        plain.setStyle(Paint.Style.STROKE);
+        plain.setStrokeCap(Paint.Cap.ROUND);
+        plain.setStrokeWidth(5 * d);
+        plain.setColor(FxDraw.argb(45, FxDraw.ICE));
+        c.drawCircle(cx, cy, out, plain);
+        plain.setColor(0xFF000000 | rgb);
+        around.set(cx - out, cy - out, cx + out, cy + out);
+        c.drawArc(around, -90, 360 * Math.max(0, Math.min(1, part)), false, plain);
+        plain.setStyle(Paint.Style.FILL);
+        plain.setTextAlign(Paint.Align.CENTER);
+        plain.setTypeface(FxDraw.SANS_BOLD);
+        plain.setTextSize(r * .42f);
+        plain.setColor(0xFFFFFFFF);
+        plain.setShadowLayer(r * .16f, 0, 0, 0xFF05030F);
+        c.drawText(Focus.left(), cx, cy + r * .1f, plain);
+        plain.setTypeface(FxDraw.SANS);
+        plain.setTextSize(r * .15f);
+        c.drawText(Focus.rest ? "Mola" : "Odak", cx, cy + r * .34f, plain);
+        plain.clearShadowLayer();
+    }
+
     @Override protected void onDraw(Canvas c) {
         if (r <= 0) return;
         int n = FxLevel.level == 0 ? 700 : FxLevel.level == 1 ? 1700 : 2600;
@@ -141,6 +169,7 @@ final class SphereView extends View {
                 c.drawPoints(bucket[h * DEPTHS + z], 0, filled[h * DEPTHS + z], add);
             }
         }
+        if (Focus.running()) focus(c);
         // Çevrede ağır ağır dönen toz
         add.setStrokeWidth(1.5f * d);
         for (int i = 0, dust = FxLevel.dust() * 2; i < dust; i++) {
