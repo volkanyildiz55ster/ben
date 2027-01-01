@@ -30,12 +30,11 @@ public final class Actions {
     private static final Locale TR = new Locale("tr", "TR");
     private static final String TIME_FORMAT = "yyyy-MM-dd HH:mm";
     private static final String[] WEATHER = {"simdi", "saatlik", "gunluk", "ayrinti"};
-    private static final String[] THEMES = {"yesil", "mavi", "mor", "altin", "acik"};
     private static final String[] MEDIA = {"duraklat", "oynat", "sonraki", "onceki"};
-    private static final String[] SIMS = {"havai_fisek", "gunes_sistemi", "yercekimi", "kar"};
     private static final String[] MONEY = {"usd", "eur", "gbp", "gold", "all"};
     private static final String[] PERSONAS = {"yildiz", "ogretmen", "sef", "koc", "cevirmen", "masalci", "yazar", "atlas", "bekci", "titan"};
     private static final String[] DAYS = {"bugun", "yarin"};
+    private static final String[] SPANS = {"bu_ay", "bugun", "gecen_ay"};
     private static final String[] PC = {"kilitle", "ac", "kopyala", "dene"};
 
     /** Eylemlerle birlikte giden yönerge. Göreli zamanlar ("yarın") şimdiki zamana göre çözülür. */
@@ -103,11 +102,21 @@ public final class Actions {
         add(f, "son_yaniti_tekrarla", "Asistanın son yanıtını yeniden okur.");
         add(f, "konusmayi_durdur", "Asistanın sesli okumasını durdurur.");
         add(f, "asistan_modeli", "Asistanın kişiliğini değiştirir; model verilmezse seçim ekranını açar.", "model", choice("Kişilik", PERSONAS));
-        add(f, "tema_degistir", "Uygulamanın renk temasını değiştirir; tema verilmezse seçim ekranını açar.", "tema", choice("Renk", THEMES));
         add(f, "duvar_kagidi", "Canlı duvar kâğıdı ayarını açar.");
-        add(f, "simulasyon", "Ekranda görsel gösteri başlatır.", "tur", choice("Gösteri türü", SIMS));
         add(f, "durum_raporu", "Pil, hava, hatırlatıcı ve iş sayısıyla telefon durum raporu verir.");
         add(f, "guncelleme_denetle", "Bu asistanın yeni sürümü olup olmadığına bakar.");
+        add(f, "harcama_ekle", "Yapılan bir harcamayı kaydeder.", "tutar*", new JSONObject().put("type", "number").put("description", "Lira olarak tutar"),
+                "aciklama*", text("Neye harcandığı, kısa; örneğin market"));
+        add(f, "harcama_ozeti", "Kayıtlı harcamaların toplamını söyler.", "donem", choice("Dönem", SPANS));
+        add(f, "takip_ekle", "Her gün aynı saatte sorulan ilaç ya da alışkanlık takibi kurar.", "ad*", text("İlaç ya da alışkanlık adı"),
+                "saat*", integer("0-23 arası saat"), "dakika", integer("0-59 arası dakika"));
+        add(f, "takip_yapildi", "Takip edilen ilaç ya da alışkanlığı bugün yapıldı diye işaretler.", "ad*", text("İlaç ya da alışkanlık adı"));
+        add(f, "takip_listesi", "İlaç ve alışkanlık takibi ekranını açar.");
+        add(f, "son_depremler", "AFAD'ın son deprem listesini söyler.");
+        add(f, "nobetci_eczane", "Nöbetçi eczane bulma seçeneklerini açar.");
+        add(f, "odak_baslat", "Odaklanma sayacını başlatır.", "dakika", integer("Çalışma süresi, 1-180; söylenmediyse verme"));
+        add(f, "odak_durdur", "Odaklanma sayacını durdurur.");
+        add(f, "rutin_calistir", "Kullanıcının kurduğu rutini çalıştırır; ad verilmezse rutinler ekranını açar.", "ad", text("Rutinin adı"));
         if (home) add(f, "akilli_ev", "Evdeki bir akıllı cihazı açar veya kapatır (ışık, priz, klima, kilit, perde).",
                 "cihaz*", text("Kullanıcının söylediği cihaz adı, eksiz; örneğin salon ışığı"), "acik*", bool("Açmak için true, kapatmak ya da kilitlemek için false"));
         if (pc) add(f, "bilgisayar", "Eşleştirilmiş bilgisayarda işlem yapar.",
@@ -204,11 +213,25 @@ public final class Actions {
         else if (name.equals("son_yaniti_tekrarla")) c.reply = act(Brain.Type.REPEAT, "");
         else if (name.equals("konusmayi_durdur")) c.reply = act(Brain.Type.STOP, "");
         else if (name.equals("asistan_modeli")) c.reply = num(Brain.Type.PERSONA, pick(a, "model", -1, PERSONAS));
-        else if (name.equals("tema_degistir")) c.reply = num(Brain.Type.THEME, pick(a, "tema", -1, THEMES));
         else if (name.equals("duvar_kagidi")) c.reply = act(Brain.Type.WALLPAPER, "");
-        else if (name.equals("simulasyon")) c.reply = num(Brain.Type.SIM, "Gösteri başlıyor.", pick(a, "tur", 0, SIMS));
         else if (name.equals("durum_raporu")) c.reply = act(Brain.Type.REPORT, "");
         else if (name.equals("guncelleme_denetle")) c.reply = act(Brain.Type.UPDATE, "");
+        else if (name.equals("harcama_ekle")) {
+            double lira = a.optDouble("tutar", 0);
+            if (!(lira > 0 && lira < 1e8)) throw new Invalid("Ne kadar harcadınız?");
+            c.reply = act(Brain.Type.SPEND, line(a, "aciklama", "Bunu neye harcadınız?") + " " + new java.math.BigDecimal(String.valueOf(lira))
+                    .setScale(2, java.math.RoundingMode.HALF_UP).toPlainString().replace('.', ',') + " lira");
+        } else if (name.equals("harcama_ozeti")) c.reply = num(Brain.Type.SPEND_LIST, pick(a, "donem", 0, SPANS));
+        else if (name.equals("takip_ekle"))
+            c.reply = new Brain.Reply(Brain.Type.HABIT_ADD, line(a, "ad", "Neyi takip edeyim?"), number(a, "saat", 0, 23, null, "Her gün saat kaçta sorayım?"),
+                    number(a, "dakika", 0, 59, 0, "Her gün saat kaçta sorayım?"));
+        else if (name.equals("takip_yapildi")) c.reply = act(Brain.Type.HABIT_DONE, line(a, "ad", "Hangisini işaretleyeyim?"));
+        else if (name.equals("takip_listesi")) c.reply = act(Brain.Type.HABIT_LIST, "");
+        else if (name.equals("son_depremler")) c.reply = act(Brain.Type.QUAKE, "");
+        else if (name.equals("nobetci_eczane")) c.reply = act(Brain.Type.PHARMACY, "");
+        else if (name.equals("odak_baslat")) c.reply = num(Brain.Type.FOCUS, number(a, "dakika", 1, 180, 0, "Kaç dakika odaklanalım? En çok 180 olabilir."));
+        else if (name.equals("odak_durdur")) c.reply = act(Brain.Type.FOCUS_STOP, "");
+        else if (name.equals("rutin_calistir")) c.reply = act(Brain.Type.ROUTINE, optional(a, "ad"));
         else if (name.equals("akilli_ev")) c.home = line(a, "cihaz", "Hangi cihazı?") + (flag(a, "acik") ? " aç" : " kapat");
         else if (name.equals("bilgisayar")) computer(c, a);
         else throw new Invalid("Bunu yapacak bir komutum yok.");

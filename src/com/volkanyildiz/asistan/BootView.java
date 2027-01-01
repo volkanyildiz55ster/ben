@@ -5,7 +5,7 @@ import android.graphics.*;
 import android.view.View;
 import android.view.ViewGroup;
 
-/** Açılış (2 sn, dokununca geçilir): parçacıklar "YILDIZ ASİSTAN" yazısında toplanır, sonra panel çizgileri çizilir. */
+/** Açılış (2 sn, dokununca geçilir): parçacıklar "YILDIZ ASİSTAN" yazısında toplanır, sonra çekirdek halkaları çizilir. */
 final class BootView extends View {
     private static final float LENGTH = 2f;
     private static final int MAX = 900;
@@ -67,26 +67,12 @@ final class BootView extends View {
                     count++;
                 }
         b.recycle();
-        // Ana ekranın panel çerçeveleri
-        float pw = w * .285f;
+        // Yazının çevresinde çekirdek halkaları
+        float x = w / 2f, y = h * .42f, r = Math.min(w * .46f, h * .36f);
         path.rewind();
-        panel(w * .03f, h * .14f, pw, pw * .7f);
-        panel(w * .685f, h * .14f, pw, pw * .8f);
-        panel(w * .03f, h * .55f, pw, pw * .8f);
-        panel(w * .685f, h * .55f, pw, pw * .78f);
-        path.moveTo(w * .03f, h * .09f);
-        path.lineTo(w * .97f, h * .09f);
-        path.moveTo(w * .05f, h * .8f);
-        path.lineTo(w * .95f, h * .8f);
-    }
-
-    private void panel(float x, float y, float w, float h) {
-        path.moveTo(x, y);
-        path.lineTo(x + w * .8f, y);
-        path.lineTo(x + w, y + h * .2f);
-        path.lineTo(x + w, y + h);
-        path.lineTo(x, y + h);
-        path.close();
+        path.addCircle(x, y, r, Path.Direction.CW);
+        path.addCircle(x, y, r * 1.06f, Path.Direction.CCW);
+        for (int i = 0; i < 3; i++) path.addArc(x - r * .93f, y - r * .93f, x + r * .93f, y + r * .93f, i * 120 + 10, 62);
     }
 
     @Override protected void onDraw(Canvas c) {
@@ -101,11 +87,11 @@ final class BootView extends View {
         p.setStrokeWidth(Math.max(3, w / 190f));
         p.setColor(0xFF000000 | FxDraw.TEAL);
         c.drawPoints(now, 0, count * 2, p);
-        // Panel çizgileri sırayla çizilir
+        // Halkalar sırayla çizilir
         float draw = Math.max(0, Math.min(1, (t - 1f) / .9f));
         if (draw > 0) {
             p.setStrokeWidth(w * .004f);
-            p.setColor(0xFF000000 | FxDraw.VIOLET);
+            p.setColor(0xFF000000 | FxDraw.BLUE);
             measure.setPath(path, false);
             int n = 0;
             do {

@@ -3,7 +3,7 @@ package com.volkanyildiz.asistan;
 /** Efektlerin ortak okuduğu durum: asistan durumu, ses seviyesi ve cihaz bilgileri. */
 final class FxState {
     static final int IDLE = 0, LISTENING = 1, THINKING = 2, SPEAKING = 3, LOCATING = 4;
-    static final String[] NAMES = {"HAZIR", "DİNLİYOR", "İŞLİYOR", "YANITLIYOR", "KONUM TARAMA"};
+    static final String[] NAMES = {"Hazır", "Dinliyor", "Düşünüyor", "Yanıtlıyor", "Konum aranıyor"};
 
     static int state = IDLE;
     /** Mikrofon seviyesi 0..1; -1 ise yapay dalga. */
@@ -28,7 +28,7 @@ final class FxState {
     static int replies;
 
     static int color() {
-        return state == LISTENING ? FxSkin.listen : state == THINKING ? 0xFFC857 : state == SPEAKING ? FxDraw.FUCHSIA
+        return state == LISTENING ? FxSkin.listen : state == THINKING ? 0xFFC857 : state == SPEAKING ? FxSkin.speak
                 : state == LOCATING ? FxDraw.BLUE : FxDraw.TEAL;
     }
 

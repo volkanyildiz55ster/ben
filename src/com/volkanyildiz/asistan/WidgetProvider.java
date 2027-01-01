@@ -43,9 +43,9 @@ public class WidgetProvider extends AppWidgetProvider {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
         SharedPreferences p = c.getSharedPreferences("ayarlar", Context.MODE_PRIVATE);
         // Seçili temanın zemini ve renkleri
-        int skin = Math.max(0, Math.min(3, p.getInt("skin", 0)));
-        int[] backgrounds = {R.drawable.widget_bg, R.drawable.widget_bg_cyber, R.drawable.widget_bg_minimal, R.drawable.widget_bg_retro};
-        int[] colors = {0xFF2CF5E0, 0xFFFFE14D, 0xFF6FB1FF, 0xFF29ADFF};
+        int skin = Math.max(0, Math.min(4, p.getInt("skin", 0)));
+        int[] backgrounds = {R.drawable.widget_bg, R.drawable.widget_bg_cyber, R.drawable.widget_bg_minimal, R.drawable.widget_bg_retro, R.drawable.widget_bg};
+        int[] colors = {0xFF2CF5E0, 0xFFFFE14D, 0xFF6FB1FF, 0xFF29ADFF, 0xFF62DDFF};
         int chosen = FxSkin.accent(p.getInt("accent", 0));
         int accent = chosen != 0 ? 0xFF000000 | chosen : colors[skin];
         v.setInt(R.id.root, "setBackgroundResource", backgrounds[skin]);

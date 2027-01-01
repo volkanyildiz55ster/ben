@@ -4,18 +4,28 @@ import android.content.Context;
 import android.graphics.*;
 import android.view.View;
 
-/** Üst başlık: YILDIZ, kurucu, saat, bağlantı ve sistem durumu. */
+/** Üst başlık: ad ve saat. Kurucu yazısı menü açıkken, durum yalnızca söyleyecek bir şey varken görünür. */
 final class HeaderView extends View {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float d;
-
-    void stop() { }
-
+    private boolean full;
     private int taps;
     private long lastTap;
     Runnable secret;
 
-    /** "YILDIZ" yazısına art arda 5 dokunuş. */
+    HeaderView(Context c) {
+        super(c);
+        d = c.getResources().getDisplayMetrics().density;
+        setContentDescription("Yıldız Asistan, Kurucu: Volkan Yıldız");
+    }
+
+    /** Menü açıkken kurucu yazısı ve ayarlar düğmesinin yeri açılır. */
+    void full(boolean on) {
+        full = on;
+        invalidate();
+    }
+
+    /** Ada art arda 5 dokunuş. */
     @Override public boolean onTouchEvent(android.view.MotionEvent e) {
         if (e.getActionMasked() != android.view.MotionEvent.ACTION_DOWN) return true;
         if (e.getX() > getWidth() * .6f || e.getY() > 42 * d * Access.text) return false;
@@ -29,49 +39,26 @@ final class HeaderView extends View {
         return true;
     }
 
-    HeaderView(Context c) {
-        super(c);
-        d = c.getResources().getDisplayMetrics().density;
-        setContentDescription("Yıldız Asistan, Kurucu: Volkan Yıldız");
+    static String hello() {
+        int h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        return h < 5 ? "İyi geceler, Volkan" : h < 12 ? "Günaydın, Volkan" : h < 18 ? "İyi günler, Volkan" : "İyi akşamlar, Volkan";
     }
 
     @Override protected void onDraw(Canvas c) {
-        float w = getWidth(), h = getHeight(), k = d * Access.text, split = w * .62f;
-        Hud.frame(c, p, 6 * d, 6 * d, split - 4 * d, h - 6 * d, 12 * d, Hud.EDGE, d, false);
-        Hud.frame(c, p, split + 2 * d, 6 * d, w - 6 * d, h - 6 * d, 12 * d, Hud.EDGE, d, false);
-        // yıldız armalı kalkan
-        float x = 30 * d, y = h / 2, r = 15 * d;
-        Path shield = new Path();
-        shield.moveTo(x - r, y - r);
-        shield.lineTo(x, y - r * 1.25f);
-        shield.lineTo(x + r, y - r);
-        shield.quadTo(x + r, y + r * .6f, x, y + r * 1.25f);
-        shield.quadTo(x - r, y + r * .6f, x - r, y - r);
-        p.setColor(0xFF0F52C8);
-        c.drawPath(shield, p);
-        Path star = new Path();
-        star.moveTo(x, y - r * .75f);
-        star.quadTo(x, y, x + r * .6f, y);
-        star.quadTo(x, y, x, y + r * .75f);
-        star.quadTo(x, y, x - r * .6f, y);
-        star.quadTo(x, y, x, y - r * .75f);
-        p.setColor(0xFFFFFFFF);
-        c.drawPath(star, p);
-
-        float left = 52 * d, room = split - left - 10 * d;
+        float w = getWidth(), h = getHeight(), k = d * Access.text, split = w * .56f;
+        p.setStyle(Paint.Style.FILL);
         p.setTextAlign(Paint.Align.LEFT);
         p.setTypeface(FxDraw.SANS_BOLD);
-        line(c, "YILDIZ", left, h * .46f, 22 * k, room, 0xFFFFFFFF);
-        line(c, "SESLİ ASİSTAN", left, h * .64f, 10 * k, room, 0xFF000000 | Hud.CYAN);
-        p.setTypeface(Typeface.SANS_SERIF);
-        line(c, FxState.founder, left, h * .8f, 9 * k, room, Hud.SOFT);
+        line(c, "Yıldız", 20 * d, h * .46f, 22 * k, split - 24 * d, 0xFF000000 | FxDraw.ICE);
+        p.setTypeface(FxDraw.SANS);
+        if (full) line(c, FxState.founder, 20 * d, h * .74f, 12 * k, split - 24 * d, FxSkin.dim);
 
-        float at = split + 12 * d, width = w - at - 46 * d;
-        line(c, "Hoş geldin", at, h * .36f, 10 * k, width, Hud.SOFT);
-        p.setTypeface(FxDraw.SANS_BOLD);
-        line(c, "Volkan", at, h * .58f, 13 * k, width, Hud.TEXT);
-        p.setTypeface(Typeface.SANS_SERIF);
-        line(c, FxState.online ? "● Çevrimiçi" : "● Çevrimdışı", at, h * .78f, 9.5f * k, width, FxState.online ? 0xFF2FE6A0 : 0xFFFF5C7A);
+        float right = w - (full ? 54 : 20) * d, room = right - split - 6 * d;
+        boolean idle = FxState.state == FxState.IDLE;
+        p.setTextAlign(Paint.Align.RIGHT);
+        line(c, FxState.clock, right, h * .46f, 18 * k, room, 0xFF000000 | FxDraw.ICE);
+        if (full || !idle || !FxState.online) line(c, !FxState.online ? "Çevrimdışı" : idle ? "Çevrimiçi" : FxState.NAMES[FxState.state], right, h * .74f, 12 * k, room,
+                FxState.online ? 0xFF000000 | FxState.color() : 0xFFFF7A6B);
     }
 
     private void line(Canvas c, String s, float x, float y, float size, float max, int color) {

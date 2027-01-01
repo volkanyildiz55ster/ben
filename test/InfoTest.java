@@ -40,7 +40,7 @@ public class InfoTest {
         cmd("100 euro kaç tl", "MONEY", "eur 100");
         cmd("altın fiyatı nedir", "MONEY", "gold 1");
         cmd("döviz", "MONEY", "all 1");
-        cmd("altın tema", "THEME", null);
+        cmd("altın tema", "AI", null);
         cmd("namaz vakitleri", "PRAYER", null);
         cmd("akşam ezanı kaçta", "PRAYER", null);
         cmd("iftar ne zaman", "PRAYER", null);

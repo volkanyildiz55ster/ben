@@ -48,8 +48,6 @@ public class ActionsTest {
         eq("not_ekle", "{\"metin\":\"Süt, Ekmek al\"}", Brain.Type.NOTE_ADD, "Süt, Ekmek al", 0, 0);
         eq("ses_ayarla", "{\"yon\":\"kis\"}", Brain.Type.VOLUME, null, -1, 0);
         eq("muzik", "{\"islem\":\"sonraki\"}", Brain.Type.MEDIA, null, 2, 0);
-        eq("tema_degistir", "{\"tema\":\"mor\"}", Brain.Type.THEME, null, 2, 0);
-        eq("tema_degistir", "{}", Brain.Type.THEME, null, -1, 0);
         eq("asistan_modeli", "{\"model\":\"titan\"}", Brain.Type.PERSONA, null, 9, 0);
         eq("takvimi_oku", "{\"gun\":\"yarin\"}", Brain.Type.AGENDA, null, 1, 0);
         eq("doviz_kuru", "{\"birim\":\"usd\",\"miktar\":100}", Brain.Type.MONEY, "usd 100", 0, 0);
@@ -150,7 +148,7 @@ public class ActionsTest {
         // Brain'deki her eylemin bir karşılığı var
         Set<Brain.Type> covered = EnumSet.of(Brain.Type.SAY, Brain.Type.AI, Brain.Type.SMALLTALK, Brain.Type.REMIND);
         for (String n : names) for (String extra : new String[]{"{\"acik\":true,\"adres\":1}", "{\"acik\":false}"}) {
-            JSONObject args = new JSONObject("{\"saat\":7,\"saniye\":5,\"metin\":\"a\",\"kisi\":\"a\",\"numara\":\"05321112233\",\"urun\":\"a\",\"sorgu\":\"a\",\"yer\":\"a\",\"ad\":\"a\",\"baslik\":\"a\",\"birim\":\"usd\"}");
+            JSONObject args = new JSONObject("{\"saat\":7,\"saniye\":5,\"metin\":\"a\",\"kisi\":\"a\",\"numara\":\"05321112233\",\"urun\":\"a\",\"sorgu\":\"a\",\"yer\":\"a\",\"ad\":\"a\",\"baslik\":\"a\",\"birim\":\"usd\",\"tutar\":450,\"aciklama\":\"market\"}");
             args.put("acik", extra.contains("true"));
             if (n.equals("ses_ayarla")) args.put("yon", "ac");
             if (n.equals("konusma_hizi")) args.put("yon", "hizli");

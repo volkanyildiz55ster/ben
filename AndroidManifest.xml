@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.volkanyildiz.asistan" android:versionCode="49" android:versionName="47.0">
+    package="com.volkanyildiz.asistan" android:versionCode="50" android:versionName="48.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -41,15 +41,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity android:name=".SimActivity" android:exported="false" />
         <activity android:name=".WeatherActivity" android:exported="false" />
         <activity android:name=".CameraActivity" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
         <activity android:name=".SettingsActivity" android:exported="false" />
-        <activity android:name=".ThemeActivity" android:exported="false" android:screenOrientation="portrait" android:theme="@android:style/Theme.Material.NoActionBar" />
         <activity android:name=".HistoryActivity" android:exported="false" />
         <activity android:name=".NotesActivity" android:exported="false" />
         <activity android:name=".RemindersActivity" android:exported="false" />
         <activity android:name=".HomeActivity" android:exported="false" />
+        <activity android:name=".RoutinesActivity" android:exported="false" />
+        <activity android:name=".SpendingActivity" android:exported="false" />
+        <activity android:name=".HabitsActivity" android:exported="false" />
+        <activity android:name=".QuakeActivity" android:exported="false" />
+        <receiver android:name=".Habits" android:exported="false" />
+        <receiver android:name=".Focus" android:exported="false" />
+        <service android:name=".QuakeJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
         <activity android:name=".TranslateActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
         <receiver android:name=".Reminders" android:exported="false">
             <intent-filter>

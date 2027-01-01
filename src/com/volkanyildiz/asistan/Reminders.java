@@ -106,6 +106,7 @@ public class Reminders extends BroadcastReceiver {
 
     @Override public void onReceive(Context context, Intent intent) {
         if (!FIRE.equals(intent.getAction()) || intent.getData() == null) {
+            Habits.scheduleAll(context);
             scheduleAll(context); // izin verildi veya saat değişti
             return;
         }

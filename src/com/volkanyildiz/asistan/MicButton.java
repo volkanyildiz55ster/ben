@@ -6,15 +6,16 @@ import android.view.View;
 
 /** Mikrofon düğmesi: dinlerken nabız gibi atar ve çevresine ses dalgası halkaları yayar. */
 public class MicButton extends View {
-    private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path path = new Path();
+    private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final RectF box = new RectF();
+    private final Bitmap icon;
     private LinearGradient calm, hot;
     private boolean active;
     private float level;
 
     public MicButton(Context c) {
         super(c);
+        icon = IconView.load(c, "mikrofon");
         setClickable(true);
         setFocusable(true);
         setContentDescription("Mikrofon");
@@ -32,53 +33,30 @@ public class MicButton extends View {
     }
 
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
-        calm = new LinearGradient(0, 0, w, h, 0xFF000000 | FxDraw.TEAL, 0xFF000000 | FxDraw.VIOLET, Shader.TileMode.CLAMP);
+        calm = new LinearGradient(0, 0, w, h, new int[]{0xFF000000 | FxDraw.TEAL, 0xFF000000 | FxDraw.VIOLET,
+                0xFF000000 | FxDraw.FUCHSIA}, new float[]{.1f, .6f, 1}, Shader.TileMode.CLAMP);
         hot = new LinearGradient(0, 0, w, h, 0xFF000000 | FxDraw.FUCHSIA, 0xFFFF8A4D, Shader.TileMode.CLAMP);
-    }
-
-    private void hexagon(float x, float y, float r) {
-        path.rewind();
-        for (int i = 0; i < 6; i++) {
-            double a = i * Math.PI / 3;
-            float px = x + (float) Math.cos(a) * r, py = y + (float) Math.sin(a) * r;
-            if (i == 0) path.moveTo(px, py); else path.lineTo(px, py);
-        }
-        path.close();
     }
 
     @Override protected void onDraw(Canvas c) {
         float x = getWidth() / 2f, y = getHeight() / 2f, u = Math.min(x, y);
         if (u <= 0) return;
-        float beat = active ? 1 + .08f * (float) Math.sin(FxState.t * 9) + .1f * level : 1;
-        float b = u * (isPressed() ? .55f : .6f) * beat;
+        float beat = active ? 1 + .03f * (float) Math.sin(FxState.t * 9) + .05f * level : 1;
+        float b = u * (isPressed() ? .6f : .65f) * beat;
         p.setStyle(Paint.Style.STROKE);
+        p.setStrokeCap(Paint.Cap.BUTT);
         if (active)
             for (int i = 0; i < 3; i++) {
                 float k = (FxState.t * 1.1f + i / 3f) % 1;
                 p.setStrokeWidth(u * .05f);
                 p.setColor(((int) (220 * (1 - k)) << 24) | FxDraw.FUCHSIA);
-                c.drawCircle(x, y, u * (.6f + .38f * k + .02f * level), p);
+                c.drawCircle(x, y, u * (.78f + .2f * k), p);
             }
-        else {
-            p.setStrokeWidth(u * .035f);
-            p.setColor(0x77000000 | FxDraw.TEAL);
-            hexagon(x, y, b * 1.22f);
-            c.drawPath(path, p);
-        }
-        hexagon(x, y, b);
         p.setStyle(Paint.Style.FILL);
         p.setColor(0xFFFFFFFF);
         p.setShader(active ? hot : calm);
-        c.drawPath(path, p);
+        c.drawCircle(x, y, b, p);
         p.setShader(null);
-        p.setColor(0xFF050B22);
-        box.set(x - b * .19f, y - b * .5f, x + b * .19f, y + b * .12f);
-        c.drawRoundRect(box, b * .19f, b * .19f, p);
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(b * .1f);
-        p.setStrokeCap(Paint.Cap.ROUND);
-        box.set(x - b * .36f, y - b * .37f, x + b * .36f, y + b * .29f);
-        c.drawArc(box, 0, 180, false, p);
-        c.drawLine(x, y + b * .29f, x, y + b * .5f, p);
+        IconView.draw(c, p, box, icon, x, y, b * .6f);
     }
 }

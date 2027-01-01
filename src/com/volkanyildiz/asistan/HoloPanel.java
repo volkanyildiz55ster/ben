@@ -18,7 +18,6 @@ abstract class HoloPanel extends View {
     protected final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     protected final Paint add = FxDraw.additive();
     private final Path path = new Path();
-    private final RectF box = new RectF();
     private final String title;
     protected final int color;
     private final int shape;
@@ -49,9 +48,10 @@ abstract class HoloPanel extends View {
     /** Büyümüş görünümde gösterilecek en fazla 5 satır: etiket, değer. */
     abstract String[][] detail();
 
-    void arrive(long delay) {
+    /** side: -1 soldan, 1 sağdan gelir. */
+    void arrive(long delay, int side) {
         setAlpha(0);
-        setTranslationX(300);
+        setTranslationX(side * 120);
         animate().alpha(1).translationX(0).setStartDelay(delay).setDuration(550).setInterpolator(new DecelerateInterpolator());
     }
 
@@ -99,13 +99,18 @@ abstract class HoloPanel extends View {
 
     private void outline(float h) {
         path.rewind();
-        box.set(1, 1, 99, h - 1);
-        path.addRoundRect(box, 7, 7, Path.Direction.CW);
+        path.moveTo(1, 1);
+        path.lineTo(91, 1);
+        path.lineTo(99, 9);
+        path.lineTo(99, h - 1);
+        path.lineTo(9, h - 1);
+        path.lineTo(1, h - 9);
+        path.close();
     }
 
     protected void text(Canvas c, String s, float x, float y, float size, int argb, boolean bold) {
         p.setStyle(Paint.Style.FILL);
-        p.setTypeface(bold ? FxDraw.SANS_BOLD : Typeface.SANS_SERIF);
+        p.setTypeface(bold ? FxDraw.SANS_BOLD : FxDraw.SANS);
         p.setTextSize(size);
         p.setColor(argb);
         c.drawText(s, x, y, p);
@@ -121,21 +126,24 @@ abstract class HoloPanel extends View {
         if (broken) c.translate(FxDraw.sin(FxState.t * 140) * 2.5f, 0);
         outline(h);
         p.setStyle(Paint.Style.FILL);
-        p.setColor(expanded ? 0xF6061634 : Hud.FILL);
+        p.setColor(expanded ? 0xF6000000 | (FxSkin.bar & 0xFFFFFF) : FxSkin.panel);
         c.drawPath(path, p);
         add.setStyle(Paint.Style.STROKE);
         if (FxLevel.softGlow()) {
             add.setStrokeWidth(2.6f);
-            add.setColor(FxDraw.argb(45, color));
+            add.setColor(FxDraw.argb(26, color));
             c.drawPath(path, add);
         }
-        add.setStrokeWidth(.8f);
-        add.setColor(FxDraw.argb(210, color));
+        add.setStrokeWidth(.7f);
+        add.setColor(FxDraw.argb(110, color));
         c.drawPath(path, add);
+        // Kesik köşeler parlak
+        FxDraw.line(c, add, 91, 1, 99, 9, 1.5f, FxDraw.argb(255, color));
+        FxDraw.line(c, add, 1, h - 9, 9, h - 1, 1.5f, FxDraw.argb(255, color));
         if (FxSkin.skin == FxSkin.RETRO) {
             p.setColor(0xFF000000 | color);
             float pixel = Math.min(1.1f, 88f / (title.length() * 6));
-            FxRetro.text(c, p, title, 7, shape == 2 ? 19 : 14, pixel);
+            FxRetro.text(c, p, FxRetro.plain(title), 7, shape == 2 ? 19 : 14, pixel);
         } else text(c, title, 7, 13, 8.4f, 0xFF000000 | color, true);
         float line = 18;
         if (title.length() > 0) FxDraw.line(c, add, 7, line, 93, line, .5f, FxDraw.argb(110, color));
@@ -145,9 +153,10 @@ abstract class HoloPanel extends View {
                 rows = detail();
                 rowsAt = FxState.t;
             }
+            float pitch = Math.min(10.5f, (h - line - 3) / Math.min(5, rows.length));
             for (int i = 0; i < rows.length && i < 5; i++) {
-                text(c, rows[i][0], 7, line + 11 + i * 10.5f, 5.6f, FxSkin.dim, false);
-                text(c, rows[i][1], 47, line + 11 + i * 10.5f, 6f, 0xFFF2FAFF, true);
+                text(c, rows[i][0], 7, line + pitch * (i + .8f), 5.6f, FxSkin.dim, false);
+                text(c, rows[i][1], 47, line + pitch * (i + .8f), 6f, 0xFFF2FAFF, true);
             }
         } else {
             body(c);

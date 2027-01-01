@@ -9,8 +9,20 @@ final class FxDraw {
     private static final Bitmap[] GLOW = new Bitmap[5];
     private static final RectF box = new RectF();
 
-    static final Typeface MONO = Typeface.MONOSPACE, MONO_BOLD = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD),
-            SANS_BOLD = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD);
+    static final Typeface MONO = Typeface.MONOSPACE, MONO_BOLD = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD);
+    static Typeface SANS = Typeface.SANS_SERIF, SANS_BOLD = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD);
+    private static boolean fonts;
+
+    /** Ana ekranın yazı tipi (Outfit, assets); okunamazsa telefonun yazı tipi kalır. */
+    static void fonts(android.content.Context c) {
+        if (fonts) return;
+        fonts = true;
+        try {
+            Typeface plain = Typeface.createFromAsset(c.getAssets(), "Outfit_400Regular.ttf");
+            SANS_BOLD = Typeface.createFromAsset(c.getAssets(), "Outfit_500Medium.ttf");
+            SANS = plain;
+        } catch (RuntimeException e) { /* telefonun yazı tipi */ }
+    }
 
     /** Tema renklerini kurar; hazır ışık lekeleri yeni renklerle yeniden üretilir. */
     static void palette(int a, int b, int c, int d, int ice) {

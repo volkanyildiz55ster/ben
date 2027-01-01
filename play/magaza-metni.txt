@@ -8,7 +8,7 @@ Yıldız Asistan, konuşarak ya da yazarak kullanabileceğiniz Türkçe bir asis
 • Hava durumu, konum, takvim ve rehber komutları
 • Alarm, hatırlatma, zamanlayıcı, not, fener
 • Ana ekran aracı ve sabah özeti bildirimi
-• Temalar, animasyonlar ve simülasyonlar
+• Animasyonlar
 • İngilizce sesli mod
 Yapay zekâ özellikleri için Google AI Studio'dan alınan bir API anahtarı gerekir.
 Yapay zekâ yanıtları hatalı olabilir.

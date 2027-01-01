@@ -52,11 +52,15 @@ th, td { border: 1px solid #999; padding: .4rem .6rem; text-align: left; vertica
 <li><b>Open-Meteo:</b> Hava durumu için konum koordinatı (yaklaşık 100 metreye yuvarlanmış) veya aradığınız şehir adı gönderilir.</li>
 <li><b>AlAdhan:</b> Namaz vakitleri için kayıtlı konumun koordinatı yuvarlanmadan gönderilir.</li>
 <li><b>jsDelivr ve Cloudflare Pages (döviz), TRT Haber (haberler):</b> İstediğinizde veriler buradan indirilir; sorunuz gönderilmez.</li>
+<li><b>AFAD (deprem listesi):</b> Depremleri sorduğunuzda veya deprem bildirimini açtığınızda Türkiye geneli liste buradan indirilir. Konumunuz gönderilmez; yakınlık telefonda hesaplanır. Bildirim açıksa liste uygulama kapalıyken de yaklaşık 15 dakikada bir indirilir.</li>
 <li><b>GitHub:</b> Play Store dışından kurulan sürümler açılışta güncelleme olup olmadığını kontrol eder. Ayarlar'da başka bir güncelleme adresi yazarsanız istek oraya gider.</li>
 <li><b>Home Assistant (akıllı ev):</b> Ayarlarsanız cihaz komutları ve erişim anahtarınız yalnızca girdiğiniz adrese gönderilir. "http://" ile başlayan ev ağı adreslerinde bağlantı şifrelenmez.</li>
 <li><b>Bilgisayar eşleştirme:</b> Ayarlarsanız kopyalanacak metin, açılacak bağlantı veya kilitleme komutu ev ağınızdaki bilgisayara gönderilir. İstek eşleştirme kodunuzla imzalanır, kod gönderilmez; ancak bağlantı şifrelenmez.</li>
 <li><b>Açılan diğer uygulamalar:</b> İnternet araması, YouTube ve harita komutlarında aradığınız sözcükler tarayıcıya veya ilgili uygulamaya aktarılır. API anahtarı yoksa sorularınız Google aramasında açılır. Arama, mesaj, takvim etkinliği ve paylaşma işlemlerinde bilgiler seçtiğiniz uygulamaya aktarılır; aramayı veya gönderimi siz onaylarsınız.</li>
 </ul>
+
+<h2>Harcama, takip ve rutinler</h2>
+<p>Harcama kayıtları, ilaç ve alışkanlık takibi, rutinler ve odak sayacı yalnızca telefonunuzda saklanır. Takip ettiğiniz ilacın adı, sorulacağı saatte bildirimde görünür. Kayıtları ilgili ekrandan silebilirsiniz. Uygulamanın kendisinin çözemediği bir cümle söylerseniz, yukarıda anlatıldığı gibi o cümle Google Gemini'ye gönderilebilir.</p>
 
 <h2>Konum</h2>
 <p>Telefonun konumu yalnızca uygulama açıkken, konum veya hava durumu istediğinizde alınır. Hava bölümünde son kullanılan yerin koordinatı ve adı telefonda saklanır. Hava durumu, ana ekran aracı, sabah bildirimi ve namaz vakti bildirimi bu <b>kayıtlı</b> konumu, uygulama kapalıyken de Open-Meteo'ya veya AlAdhan'a gönderebilir.</p>
@@ -69,7 +73,7 @@ th, td { border: 1px solid #999; padding: .4rem .6rem; text-align: left; vertica
 <tr><td>Yaklaşık ve kesin konum</td><td>Konumunuzu gösterme veya paylaşma, hava durumu, namaz vakitleri</td></tr>
 <tr><td>Rehber</td><td>Arama veya mesaj istediğinizde söylediğiniz adı bulma</td></tr>
 <tr><td>Takvim (okuma)</td><td>Programınızı sorduğunuzda ve günlük özette telefondaki takvimi okuma</td></tr>
-<tr><td>Bildirim gösterme</td><td>Hatırlatıcı, sabah özeti, namaz vakti ve arka planda dinleme bildirimleri</td></tr>
+<tr><td>Bildirim gösterme</td><td>Hatırlatıcı, sabah özeti, namaz vakti, ilaç ve alışkanlık takibi, deprem, odak sayacı ve arka planda dinleme bildirimleri</td></tr>
 <tr><td>Bildirim erişimi</td><td>Gmail özeti</td></tr>
 <tr><td>İnternet ve ağ durumu</td><td>Yukarıdaki hizmetlere bağlanma, bağlantı durumunu gösterme</td></tr>
 <tr><td>Alarm kurma ve tam saatli alarm</td><td>Alarm, zamanlayıcı ve hatırlatıcılar</td></tr>

@@ -36,7 +36,12 @@ public class Morning extends BroadcastReceiver {
                 && context.getSharedPreferences("ayarlar", Context.MODE_PRIVATE).getBoolean("nebula", false))
             show(context, "uyandirma_bilgi", "Hey Yıldız bilgisi", 92, "Hey Yıldız duraklatıldı",
                     "Telefon yeniden başladı. Dinlemeyi açmak için uygulamaya dokunun.");
-        if (!SHOW.equals(intent.getAction())) Reminders.scheduleAll(context);
+        if (!SHOW.equals(intent.getAction())) {
+            Reminders.scheduleAll(context);
+            Habits.scheduleAll(context);
+            Focus.arm(context);
+            QuakeJob.schedule(context);
+        }
         if (!SHOW.equals(intent.getAction())) context.sendBroadcast(new Intent(context, Prayer.class).setAction(Prayer.REFRESH));
         if (!SHOW.equals(intent.getAction())) return;
         final PendingResult pending = goAsync();
