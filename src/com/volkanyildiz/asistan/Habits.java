@@ -63,21 +63,24 @@ public class Habits extends BroadcastReceiver {
         return out;
     }
 
-    static synchronized void mark(Context c, long id, boolean done) {
-        String[] key = {String.valueOf(id), String.valueOf(Daily.day(System.currentTimeMillis()))};
+    static void mark(Context c, long id, boolean done) { mark(c, id, Daily.day(System.currentTimeMillis()), done); }
+
+    /** day: bildirimin sorduğu gün; gece yarısından sonra işaretlense de o güne yazılır. */
+    private static synchronized void mark(Context c, long id, int day, boolean done) {
+        String[] key = {String.valueOf(id), String.valueOf(day)};
         Db.get(c).open().delete("takip_gun", "takip=? AND gun=?", key);
         if (!done) return;
         ContentValues v = new ContentValues();
         v.put("takip", id);
-        v.put("gun", Integer.parseInt(key[1]));
+        v.put("gun", day);
         Db.get(c).open().insertOrThrow("takip_gun", null, v);
         ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(number(id));
-        alarms(c).cancel(pending(c, AGAIN, id));
+        alarms(c).cancel(pending(c, AGAIN, id, 0));
     }
 
     static synchronized void delete(Context c, long id) {
-        alarms(c).cancel(pending(c, ASK, id));
-        alarms(c).cancel(pending(c, AGAIN, id));
+        alarms(c).cancel(pending(c, ASK, id, 0));
+        alarms(c).cancel(pending(c, AGAIN, id, 0));
         ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(number(id));
         Db.get(c).open().delete("takip_gun", "takip=?", new String[]{String.valueOf(id)});
         Db.get(c).open().delete("takip", "_id=?", new String[]{String.valueOf(id)});
@@ -90,13 +93,13 @@ public class Habits extends BroadcastReceiver {
 
     private static AlarmManager alarms(Context c) { return (AlarmManager) c.getSystemService(Context.ALARM_SERVICE); }
 
-    private static PendingIntent pending(Context c, String action, long id) {
-        return PendingIntent.getBroadcast(c, 0, new Intent(c, Habits.class).setAction(action).setData(Uri.parse("yildiz://takip/" + id)),
+    private static PendingIntent pending(Context c, String action, long id, int day) {
+        return PendingIntent.getBroadcast(c, 0, new Intent(c, Habits.class).setAction(action).setData(Uri.parse("yildiz://takip/" + id)).putExtra("gun", day),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     private static void set(Context c, Item i) {
-        at(c, ReminderParser.next(System.currentTimeMillis(), i.minute / 60, i.minute % 60, i.days), pending(c, ASK, i.id));
+        at(c, ReminderParser.next(System.currentTimeMillis(), i.minute / 60, i.minute % 60, i.days), pending(c, ASK, i.id, 0));
     }
 
     private static void at(Context c, long when, PendingIntent p) {
@@ -114,19 +117,22 @@ public class Habits extends BroadcastReceiver {
         Item due = null;
         for (Item i : all(c)) if (i.id == id) due = i;
         if (due == null) return;
-        if (DONE.equals(intent.getAction())) { mark(c, id, true); return; }
+        int day = intent.getIntExtra("gun", 0);
+        if (day == 0) day = Daily.day(System.currentTimeMillis());
+        boolean done = due.done.contains(day);
+        if (DONE.equals(intent.getAction())) { mark(c, id, day, true); return; }
         boolean again = AGAIN.equals(intent.getAction());
         if (!again) {
             set(c, due);
-            if (!due.today()) at(c, System.currentTimeMillis() + 30 * 60000, pending(c, AGAIN, id));
+            if (!done) at(c, System.currentTimeMillis() + 30 * 60000, pending(c, AGAIN, id, day));
         }
-        if (due.today()) return;
+        if (done) return;
         Notification.Builder b = Morning.builder(c, "takip", "İlaç ve alışkanlık takibi", 4);
         if (b == null) return;
         PendingIntent open = PendingIntent.getActivity(c, 3, new Intent(c, HabitsActivity.class), PendingIntent.FLAG_IMMUTABLE);
         b.setSmallIcon(R.drawable.ic_star).setContentTitle(due.name).setContentText(again ? "Henüz işaretlemedin. Yaptın mı?" : "Zamanı geldi. Yaptın mı?")
                 .setContentIntent(open).setAutoCancel(true)
-                .addAction(new Notification.Action.Builder(null, "Yaptım", pending(c, DONE, id)).build());
+                .addAction(new Notification.Action.Builder(null, "Yaptım", pending(c, DONE, id, day)).build());
         ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(number(id), b.build());
     }
 }

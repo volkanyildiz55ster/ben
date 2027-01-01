@@ -73,6 +73,9 @@ public class DailyTest {
         brain("harcamalarım", Brain.Type.SPEND_LIST);
         brain("her gün saat 9'da tansiyon ilacını takip et", Brain.Type.HABIT_ADD);
         brain("ilacımı aldım", Brain.Type.HABIT_DONE);
+        brain("tansiyon ilacımı aldım", Brain.Type.HABIT_DONE);
+        brain("su içtim", Brain.Type.HABIT_DONE);
+        brain("not al: ekmek aldım", Brain.Type.NOTE_ADD);
         brain("alışkanlıklarım", Brain.Type.HABIT_LIST);
         brain("deprem oldu mu", Brain.Type.QUAKE);
         brain("son depremler", Brain.Type.QUAKE);

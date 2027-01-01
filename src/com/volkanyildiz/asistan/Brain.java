@@ -100,7 +100,6 @@ public final class Brain {
             return num(Type.SPEND_LIST, has(c, "bugün") ? 1 : has(c, "geçen ay") ? 2 : 0);
         if (has(c, "harcadım|verdim|ödedim|harcama(lara|larıma)? .*ekle") && !has(c, "kaç|m[iı](?=\\s|$)") && Daily.spend(input) != null) return act(Type.SPEND, input.trim());
         if (c.matches("(alışkanlık(lar|larım|ları)?|ilaç(lar|larım)?|takip)( (takibi|takip|listesi|listem))?( aç| göster)?")) return act(Type.HABIT_LIST, "");
-        if (c.matches(".+ (aldım|içtim|yaptım|tamamladım)")) return act(Type.HABIT_DONE, input.trim());
         if (c.matches("deprem(ler|leri)?( aç| göster)?|.*deprem(ler|leri)? .*(oldu|var|liste|göster|nerede).*|.*(son|yakın\\S*) deprem(ler|leri)?( aç| göster)?")
                 && !has(c, "nasıl|neden|nedir|ne yap|anlat|açıkla|olursa|internette|google")) return act(Type.QUAKE, "");
         if (has(c, "nöbetçi ecza")) return act(Type.PHARMACY, "");
@@ -237,6 +236,8 @@ public final class Brain {
         if (c.matches("(merhaba|selam|selamlar)( yıldız)?")) return new Reply(Type.SMALLTALK, "Selam! Buradayım, seni dinliyorum.", 0, 0);
         if (c.matches("((merhaba|selam) )?(yıldız )?nasılsın( yıldız)?")) return new Reply(Type.SMALLTALK, "Gayet iyiyim, devreler yerinde. Sen nasılsın?", 0, 0);
         if (c.endsWith(" aç")) return act(Type.APP, c.substring(0, c.length() - 3).trim());
+        // En sonda: başka komuta uymayan cümle. Takipte karşılığı yoksa MainActivity yapay zekâya iletir
+        if (c.matches(".+ (aldım|içtim|yaptım|tamamladım)")) return act(Type.HABIT_DONE, input.trim());
         return act(Type.AI, input.trim());
     }
 }
