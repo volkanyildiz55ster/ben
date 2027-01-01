@@ -36,6 +36,11 @@ public class MarkdownTest {
         same("[1, x|y]", Arrays.toString(Markdown.cells("| 1 | x\\|y |")));
         same("33", kinds("1. bir\n2) iki"));
         same("12", Markdown.parse("12. on iki").get(0).label);
+        // İmden sonra boşluk yerine sekme gelebilir
+        same("1", Markdown.parse("1)\tbkz. ek x").get(0).label);
+        same("bkz. ek x", Markdown.parse("1)\tbkz. ek x").get(0).text);
+        same("bir", Markdown.parse("1.\tbir").get(0).text);
+        same("Başlık iki", Markdown.parse("##\tBaşlık iki").get(0).text);
         same("6", kinds("---"));
         same("4", kinds("> alıntı\n> devam"));
         same("bir\niki", Markdown.parse("bir\niki").get(0).text);

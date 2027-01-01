@@ -126,6 +126,10 @@ final class NexusShell extends ViewGroup {
         if (now == kind) return;
         // Katlanan telefon ya da ekran döndürme: çekmeceler kapanır, geniş ekranda paneller yerleşir
         kind = now;
+        // Yarım kalan çekmece hareketi yeni düzenin değerlerini ezmesin
+        if (sideMove != null) sideMove.cancel();
+        if (infoMove != null) infoMove.cancel();
+        sideMove = infoMove = null;
         sideWanted = infoWanted = now == DESK;
         sideOpen = infoOpen = now == DESK ? 1 : 0;
         post(new Runnable() {

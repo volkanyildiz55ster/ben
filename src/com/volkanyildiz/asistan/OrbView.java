@@ -29,7 +29,7 @@ final class OrbView extends View {
 
     private Shader body, rim, glowA, glowB, mark, sheen, ribbon;
     private SweepGradient orbit;
-    private int tint = -1, colorA, colorB, ribbonWidth;
+    private int tint = -1, tintAccent, tintListen, colorA, colorB, ribbonWidth;
     private float last = -1, yaw, pitch, spinX, spinY;
     private float x, y, r, toX, toY, toR;
     private float downX, downY, lastX, lastY, moved;
@@ -141,8 +141,10 @@ final class OrbView extends View {
         float alarm = Math.min(1, FxState.alarm * 1.6f);
         int key = Math.round(FxState.listen * 12) | Math.round(FxState.think * 12) << 5 | Math.round(FxState.speak * 12) << 10
                 | Math.round(alarm * 12) << 15;
-        if (key == tint) return;
+        if (key == tint && tintAccent == FxState.accent && tintListen == FxSkin.listen) return;
         tint = key;
+        tintAccent = FxState.accent;
+        tintListen = FxSkin.listen;
         int a = FxDraw.TEAL, b = FxDraw.VIOLET;
         if (FxState.accent != 0 && FxState.accent != FxDraw.TEAL) a = FxDraw.mix(a, FxState.accent, .7f); // seçili asistanın rengi
         a = mix(mix(a, FxSkin.listen, FxState.listen), FxDraw.mix(FxDraw.VIOLET, FxDraw.BLUE, .4f), FxState.think * .7f);

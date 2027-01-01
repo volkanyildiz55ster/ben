@@ -60,7 +60,8 @@ public final class Markdown {
             if (s.matches("(-\\s?){3,}|(\\*\\s?){3,}|_{3,}")) { flush(text, out); out.add(new Block(RULE, 0, "", "")); continue; }
             if (s.matches("#{1,6}\\s+.*")) {
                 flush(text, out);
-                int level = s.indexOf(' ');
+                int level = 0;
+                while (s.charAt(level) == '#') level++;
                 out.add(new Block(HEAD, level, s.substring(level).replaceFirst("\\s#+$", "").trim(), ""));
                 continue;
             }
@@ -76,7 +77,8 @@ public final class Markdown {
             if (s.matches("[-*+•]\\s+.*")) { flush(text, out); out.add(new Block(BULLET, level, s.substring(1).trim(), "")); continue; }
             if (s.matches("\\d{1,3}[.)]\\s+.*")) {
                 flush(text, out);
-                int end = s.indexOf(s.contains(". ") && (!s.contains(") ") || s.indexOf(". ") < s.indexOf(") ")) ? '.' : ')');
+                int end = 0;
+                while (Character.isDigit(s.charAt(end))) end++; // ayraç rakamların hemen ardındadır
                 out.add(new Block(NUMBER, level, s.substring(end + 1).trim(), s.substring(0, end)));
                 continue;
             }
