@@ -115,6 +115,15 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private Runnable pendingAction;
     private AlertDialog actionDialog;
     private long askedAction;
+    /** Sesli ya da düğmeyle onay için süre; dolunca onay penceresi kendiliğinden kapanır. */
+    private static final long CONFIRM_MS = 30000;
+    private final Runnable confirmTimeout = new Runnable() {
+        public void run() {
+            if (pendingAction == null) return;
+            closeConfirm();
+            append("Asistan: Onay süresi doldu, işlem yapılmadı.");
+        }
+    };
     private TextView wakeBar;
     private long askedHome;
     private LinearLayout chips;
@@ -1393,7 +1402,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if (pendingHome != null) {
             HomeApi.Command waiting = pendingHome;
             pendingHome = null;
-            if (System.currentTimeMillis() - askedHome < 30000) {
+            if (System.currentTimeMillis() - askedHome < CONFIRM_MS) {
                 if (HomeApi.confirmed(command)) home(waiting);
                 else answer("Onaylanmadı, işlem yapılmadı.");
                 return;
@@ -1402,7 +1411,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if (pendingAction != null) {
             Runnable waiting = pendingAction;
             closeConfirm();
-            if (System.currentTimeMillis() - askedAction < 30000) {
+            if (System.currentTimeMillis() - askedAction < CONFIRM_MS) {
                 if (HomeApi.confirmed(command)) waiting.run();
                 else answer("Onaylanmadı, işlem yapılmadı.");
                 return;
@@ -1495,7 +1504,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         } else perform(r);
     }
 
-    /** İşlem, düğmeye basılınca ya da 30 saniye içinde "onaylıyorum" denince çalışır. */
+    /** İşlem, 30 saniye içinde düğmeye basılınca ya da "onaylıyorum" denince çalışır; süre dolunca pencere kapanır. */
     private void confirm(String question, String button, final Runnable action) {
         closeConfirm();
         pendingAction = action;
@@ -1504,9 +1513,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 .setPositiveButton(button, new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int w) {
                         if (pendingAction != action) return;
+                        boolean fresh = System.currentTimeMillis() - askedAction < CONFIRM_MS;
                         closeConfirm();
                         if (mic.listening()) stopMic();
-                        action.run();
+                        if (fresh) action.run(); else answer("Onay süresi doldu, işlem yapılmadı.");
                     }
                 })
                 .setNegativeButton("Vazgeç", new DialogInterface.OnClickListener() {
@@ -1521,9 +1531,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     }
                 }).show();
         answer(question + " Onaylıyorsanız \"onaylıyorum\" deyin.");
+        handler.postDelayed(confirmTimeout, CONFIRM_MS);
     }
 
     private void closeConfirm() {
+        handler.removeCallbacks(confirmTimeout);
         AlertDialog open = actionDialog;
         pendingAction = null;
         actionDialog = null;
