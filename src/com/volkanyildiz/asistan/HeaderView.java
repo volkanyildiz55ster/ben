@@ -4,16 +4,20 @@ import android.content.Context;
 import android.graphics.*;
 import android.view.View;
 
-/** Üst başlık: YILDIZ, kurucu, saat, bağlantı ve sistem durumu. */
+/** Üst başlık: solda YILDIZ ve kurucu, sağda karşılama ve bağlantı durumu. */
 final class HeaderView extends View {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path rule = new Path();
     private final float d;
-
-    void stop() { }
-
     private int taps;
     private long lastTap;
     Runnable secret;
+
+    HeaderView(Context c) {
+        super(c);
+        d = c.getResources().getDisplayMetrics().density;
+        setContentDescription("Yıldız Asistan, Kurucu: Volkan Yıldız");
+    }
 
     /** "YILDIZ" yazısına art arda 5 dokunuş. */
     @Override public boolean onTouchEvent(android.view.MotionEvent e) {
@@ -29,49 +33,42 @@ final class HeaderView extends View {
         return true;
     }
 
-    HeaderView(Context c) {
-        super(c);
-        d = c.getResources().getDisplayMetrics().density;
-        setContentDescription("Yıldız Asistan, Kurucu: Volkan Yıldız");
+    private static String hello() {
+        int h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        return h < 5 ? "İyi geceler, Volkan" : h < 12 ? "Günaydın, Volkan" : h < 18 ? "İyi günler, Volkan" : "İyi akşamlar, Volkan";
+    }
+
+    @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+        // Alt çizgi ortada bir basamak iner
+        float y = h - 9 * d, m = w * .5f;
+        rule.rewind();
+        rule.moveTo(14 * d, y);
+        rule.lineTo(m - 34 * d, y);
+        rule.lineTo(m - 27 * d, y + 6 * d);
+        rule.lineTo(m + 27 * d, y + 6 * d);
+        rule.lineTo(m + 34 * d, y);
+        rule.lineTo(w - 14 * d, y);
     }
 
     @Override protected void onDraw(Canvas c) {
-        float w = getWidth(), h = getHeight(), k = d * Access.text, split = w * .62f;
-        Hud.frame(c, p, 6 * d, 6 * d, split - 4 * d, h - 6 * d, 12 * d, Hud.EDGE, d, false);
-        Hud.frame(c, p, split + 2 * d, 6 * d, w - 6 * d, h - 6 * d, 12 * d, Hud.EDGE, d, false);
-        // yıldız armalı kalkan
-        float x = 30 * d, y = h / 2, r = 15 * d;
-        Path shield = new Path();
-        shield.moveTo(x - r, y - r);
-        shield.lineTo(x, y - r * 1.25f);
-        shield.lineTo(x + r, y - r);
-        shield.quadTo(x + r, y + r * .6f, x, y + r * 1.25f);
-        shield.quadTo(x - r, y + r * .6f, x - r, y - r);
-        p.setColor(0xFF0F52C8);
-        c.drawPath(shield, p);
-        Path star = new Path();
-        star.moveTo(x, y - r * .75f);
-        star.quadTo(x, y, x + r * .6f, y);
-        star.quadTo(x, y, x, y + r * .75f);
-        star.quadTo(x, y, x - r * .6f, y);
-        star.quadTo(x, y, x, y - r * .75f);
-        p.setColor(0xFFFFFFFF);
-        c.drawPath(star, p);
-
-        float left = 52 * d, room = split - left - 10 * d;
+        float w = getWidth(), h = getHeight(), k = d * Access.text, split = w * .5f;
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(1.2f * d);
+        p.setColor(0x99000000 | FxDraw.TEAL);
+        c.drawPath(rule, p);
+        p.setStyle(Paint.Style.FILL);
         p.setTextAlign(Paint.Align.LEFT);
         p.setTypeface(FxDraw.SANS_BOLD);
-        line(c, "YILDIZ", left, h * .46f, 22 * k, room, 0xFFFFFFFF);
-        line(c, "SESLİ ASİSTAN", left, h * .64f, 10 * k, room, 0xFF000000 | Hud.CYAN);
+        p.setLetterSpacing(.14f);
+        line(c, "YILDIZ", 16 * d, h * .44f, 22 * k, split - 20 * d, 0xFF000000 | FxDraw.ICE);
+        p.setLetterSpacing(0);
         p.setTypeface(Typeface.SANS_SERIF);
-        line(c, FxState.founder, left, h * .8f, 9 * k, room, Hud.SOFT);
+        line(c, FxState.founder, 16 * d, h * .68f, 11 * k, split - 20 * d, FxSkin.dim);
 
-        float at = split + 12 * d, width = w - at - 46 * d;
-        line(c, "Hoş geldin", at, h * .36f, 10 * k, width, Hud.SOFT);
-        p.setTypeface(FxDraw.SANS_BOLD);
-        line(c, "Volkan", at, h * .58f, 13 * k, width, Hud.TEXT);
-        p.setTypeface(Typeface.SANS_SERIF);
-        line(c, FxState.online ? "● Çevrimiçi" : "● Çevrimdışı", at, h * .78f, 9.5f * k, width, FxState.online ? 0xFF2FE6A0 : 0xFFFF5C7A);
+        float right = w - 54 * d, room = right - split - 6 * d;
+        p.setTextAlign(Paint.Align.RIGHT);
+        line(c, hello(), right, h * .42f, 13 * k, room, Hud.TEXT);
+        line(c, FxState.online ? "Çevrimiçi" : "Çevrimdışı", right, h * .68f, 11 * k, room, FxState.online ? 0xFF000000 | FxDraw.TEAL : 0xFFFF7A6B);
     }
 
     private void line(Canvas c, String s, float x, float y, float size, float max, int color) {

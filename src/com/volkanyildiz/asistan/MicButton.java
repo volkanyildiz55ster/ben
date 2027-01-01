@@ -7,7 +7,6 @@ import android.view.View;
 /** Mikrofon düğmesi: dinlerken nabız gibi atar ve çevresine ses dalgası halkaları yayar. */
 public class MicButton extends View {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path path = new Path();
     private final RectF box = new RectF();
     private LinearGradient calm, hot;
     private boolean active;
@@ -32,18 +31,8 @@ public class MicButton extends View {
     }
 
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
-        calm = new LinearGradient(0, 0, w, h, 0xFF000000 | FxDraw.TEAL, 0xFF000000 | FxDraw.VIOLET, Shader.TileMode.CLAMP);
+        calm = new LinearGradient(0, 0, w, h, 0xFF000000 | FxDraw.ICE, 0xFF000000 | FxDraw.TEAL, Shader.TileMode.CLAMP);
         hot = new LinearGradient(0, 0, w, h, 0xFF000000 | FxDraw.FUCHSIA, 0xFFFF8A4D, Shader.TileMode.CLAMP);
-    }
-
-    private void hexagon(float x, float y, float r) {
-        path.rewind();
-        for (int i = 0; i < 6; i++) {
-            double a = i * Math.PI / 3;
-            float px = x + (float) Math.cos(a) * r, py = y + (float) Math.sin(a) * r;
-            if (i == 0) path.moveTo(px, py); else path.lineTo(px, py);
-        }
-        path.close();
     }
 
     @Override protected void onDraw(Canvas c) {
@@ -52,6 +41,7 @@ public class MicButton extends View {
         float beat = active ? 1 + .08f * (float) Math.sin(FxState.t * 9) + .1f * level : 1;
         float b = u * (isPressed() ? .55f : .6f) * beat;
         p.setStyle(Paint.Style.STROKE);
+        p.setStrokeCap(Paint.Cap.BUTT);
         if (active)
             for (int i = 0; i < 3; i++) {
                 float k = (FxState.t * 1.1f + i / 3f) % 1;
@@ -62,14 +52,16 @@ public class MicButton extends View {
         else {
             p.setStrokeWidth(u * .035f);
             p.setColor(0x77000000 | FxDraw.TEAL);
-            hexagon(x, y, b * 1.22f);
-            c.drawPath(path, p);
+            c.drawCircle(x, y, b * 1.34f, p);
+            box.set(x - b * 1.34f, y - b * 1.34f, x + b * 1.34f, y + b * 1.34f);
+            p.setStrokeWidth(u * .07f);
+            p.setColor(0xFF000000 | FxDraw.TEAL);
+            for (int i = 0; i < 3; i++) c.drawArc(box, FxState.phase * 20 % 360 + i * 120, 48, false, p);
         }
-        hexagon(x, y, b);
         p.setStyle(Paint.Style.FILL);
         p.setColor(0xFFFFFFFF);
         p.setShader(active ? hot : calm);
-        c.drawPath(path, p);
+        c.drawCircle(x, y, b, p);
         p.setShader(null);
         p.setColor(0xFF050B22);
         box.set(x - b * .19f, y - b * .5f, x + b * .19f, y + b * .12f);

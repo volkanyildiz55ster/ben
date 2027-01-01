@@ -6,9 +6,9 @@ import java.util.ArrayList;
 
 /** Son etkinlik: bu oturumda söylediğiniz son komutlar. */
 final class ActivityCard extends HoloPanel {
-    ActivityCard(Context c) { super(c, "SON ETKİNLİK", Hud.EDGE, 0, 0); }
+    ActivityCard(Context c) { super(c, "Son komutlar", FxDraw.TEAL, 0, 0); }
 
-    float units() { return 70; }
+    float units() { return 64; }
 
     private static String[] last() {
         ArrayList<String> out = new ArrayList<String>();
@@ -22,11 +22,11 @@ final class ActivityCard extends HoloPanel {
 
     void body(Canvas c) {
         String[] said = last();
-        if (said.length == 0) text(c, "Henüz komut yok", 9, 36, 8, Hud.SOFT, false);
+        if (said.length == 0) text(c, "Henüz komut yok", 7, 32, 8.4f, FxSkin.dim, false);
         for (int i = 0; i < said.length && i < 3; i++) {
-            p.setColor(0xFF000000 | Hud.CYAN);
-            c.drawCircle(10, 30 + i * 14 - 2.6f, 2.4f, p);
-            text(c, cut(said[i], 19), 16, 30 + i * 14, 7.8f, Hud.TEXT, false);
+            p.setColor(0xFF000000 | FxDraw.TEAL);
+            c.drawCircle(9, 31 + i * 13 - 2.6f, 2, p);
+            text(c, cut(said[i], 19), 15, 31 + i * 13, 7.8f, Hud.TEXT, false);
         }
     }
 

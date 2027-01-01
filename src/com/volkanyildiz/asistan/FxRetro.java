@@ -16,6 +16,12 @@ final class FxRetro {
         {2,6,10,18,31,2,2}, {31,16,30,1,1,17,14}, {6,8,16,30,17,17,14}, {31,1,2,4,8,8,8}, {14,17,17,14,17,17,14},
         {14,17,17,15,1,2,12}, {24,25,2,4,8,19,3}};
 
+    /** Piksel yazıda olmayan Türkçe harfleri en yakın harfe çevirir. */
+    static String plain(String s) {
+        return java.text.Normalizer.normalize(s.replace('ı', 'i'), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").toUpperCase(java.util.Locale.ROOT);
+    }
+
     static float width(String s, float pixel) { return s.length() * 6 * pixel - pixel; }
 
     /** y yazının taban çizgisidir; desteklenmeyen karakter boşluk olur. */
