@@ -34,6 +34,10 @@ final class FxState {
     static int tempValue, tempBefore;
     /** Son yapay zekâ yanıtının süresi (ms) ve toplam yanıt sayısı. */
     static long lastReplyMs;
+    /** Ölçülen kare hızı; 0: henüz ölçülmedi. */
+    static float fps;
+    /** Ana ekrandaki robot sahnesinin görünürlüğü, 0-1. */
+    static float robot;
     static int replies;
 
     static int color() {
@@ -49,6 +53,7 @@ final class FxState {
 
     /** Efektler kapalıyken kareler işlemez; durum ağırlıkları hemen yerine oturur. */
     static void settle() {
+        fps = -1;
         listen = state == LISTENING ? 1 : 0;
         think = state == THINKING || state == LOCATING ? 1 : 0;
         speak = state == SPEAKING ? 1 : 0;

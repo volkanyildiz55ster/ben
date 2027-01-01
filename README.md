@@ -12,7 +12,8 @@ Derleme için kendi `yildiz.keystore` dosyanız ve `KS_PASS` gerekir. **Anahtar�
 
 Ana ekran `MainActivity.build()` içinde kurulur: `NexusShell` üç bölümü (sol menü `NexusSidebar`, orta alan `NexusStage`, sağ panel
 `NexusInfo`) ekran genişliğine göre dizer. 600 dp altında yan bölümler üstten açılır, 1000 dp ve üstünde üçü birden görünür.
-Orta alanın dört görünümü vardır: karşılama, sohbet, ses ve keşfet. Küre (`OrbView`) ve arka plan kodla çizilir; kürenin beş hâli
+Orta alanın dört görünümü vardır: karşılama, sohbet, ses ve keşfet. Karşılamada robot sahnesi (`RobotScene`, `assets/robot-sahne.webp`)
+ve `NexusHome` kartları yer alır; robot Ayarlar > Görünüm'den kapatılınca yerine küre gelir. Küre (`OrbView`) ve arka plan kodla çizilir; kürenin beş hâli
 (bekleme, dinleme, düşünme, konuşma, hata) `FxState` üzerinden uygulamanın gerçek durumuna bağlıdır. Renkler `FxSkin` ve `Theme`,
 ortak yazı, düğme ve kartlar `Nexus` sınıfındadır. Yazı tipi Rubik'tir (SIL OFL, `assets/rubik-OFL.txt`).
 

@@ -12,6 +12,9 @@ import android.widget.TextView;
 final class NexusCard extends LinearLayout {
     private final ImageView mark;
     private final TextView title, note;
+    private final String icon;
+    private final int tint;
+    private ImageView go;
 
     NexusCard(Context c, String icon, int color, String name, String about, OnClickListener l) {
         super(c);
@@ -21,6 +24,8 @@ final class NexusCard extends LinearLayout {
         setFocusable(true);
         setOnClickListener(l);
         setContentDescription(name + ". " + about);
+        this.icon = icon;
+        tint = 0xFF000000 | FxDraw.mix(color, 0xFFFFFF, .2f);
         mark = new ImageView(c);
         mark.setScaleType(ImageView.ScaleType.CENTER);
         mark.setImageDrawable(new NexusIcon(icon, 0xFF000000 | FxDraw.mix(color, 0xFFFFFF, .35f), 21));
@@ -43,6 +48,31 @@ final class NexusCard extends LinearLayout {
         if (Fx.on(Fx.TILT) && !Access.still) setOnTouchListener(new OnTouchListener() {
             public boolean onTouch(View v, MotionEvent e) { tilt(e.getX(), e.getY(), e.getActionMasked()); return false; }
         });
+    }
+
+    /** Ana ekran biçimi: kutusuz renkli simge, sağda yuvarlak ok. */
+    NexusCard arrow() {
+        mark.setBackground(null);
+        mark.setLayoutParams(Nexus.at(28, 42, 0, 0, 0, 9, 0));
+        title.setTextSize(14);
+        note.setTextSize(11.5f);
+        mark.setImageDrawable(new NexusIcon(icon, tint, 25));
+        go = new ImageView(getContext());
+        go.setScaleType(ImageView.ScaleType.CENTER);
+        go.setImageDrawable(new NexusIcon("go", 0xFFD9DEFF, 14));
+        GradientDrawable disc = new GradientDrawable();
+        disc.setShape(GradientDrawable.OVAL);
+        disc.setColor(0x66000000 | FxDraw.mix(FxDraw.VIOLET, FxDraw.TEAL, .4f));
+        disc.setStroke(Nexus.dp(1), 0x66A99BFF);
+        go.setBackground(disc);
+        addView(go, Nexus.at(26, 26, 0, 6, 0, 0, 0));
+        return this;
+    }
+
+    /** Dar kartta ok yerini yazıya bırakır. */
+    @Override protected void onMeasure(int ws, int hs) {
+        if (go != null) go.setVisibility(MeasureSpec.getSize(ws) < Nexus.dp(176) * Math.max(1, Access.text) ? GONE : VISIBLE);
+        super.onMeasure(ws, hs);
     }
 
     /** Yer azsa yalnızca simge ve ad kalır. */

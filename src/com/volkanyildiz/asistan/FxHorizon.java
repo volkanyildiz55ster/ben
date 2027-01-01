@@ -24,7 +24,7 @@ final class FxHorizon {
 
     void draw(Canvas c, float w, float h, float d) {
         if (planet == null) return;
-        float show = 1 - .62f * FxState.calm, y = cy + FxState.tiltY * 5 * d;
+        float show = (1 - .62f * FxState.calm) * (1 - .45f * FxState.robot), y = cy + h * .17f * FxState.robot + FxState.tiltY * 5 * d;
         fill.setShader(planet);
         fill.setAlpha(255);
         c.drawCircle(cx, y, radius, fill);

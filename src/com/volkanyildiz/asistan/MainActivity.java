@@ -157,7 +157,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         Access.read(this, prefs);
         FxLevel.set(Access.still ? 0 : prefs.getInt("fxLevel", 1));
         FxPrefs.read(prefs);
-        skinKey = FxSkin.key(prefs) + Access.key(this, prefs);
+        skinKey = FxSkin.key(prefs) + Access.key(this, prefs) + prefs.getBoolean("robot", true);
         FxSkin.apply(prefs);
         build();
         parallax = new Tilt(this, new Tilt.Listener() {
@@ -180,6 +180,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         clock.add(composer.mic);
         clock.add(voiceMic);
         for (View v : info.live) clock.add(v);
+        for (View v : stage.cards.live) clock.add(v);
         if (state == null && prefs.getBoolean("fx", true) && !listenRequested && !Access.still) {
             boot = new BootView(this, new Runnable() {
                 public void run() { arrive(); }
@@ -232,6 +233,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             public void close() { shell.info(false); }
         });
         stage = new NexusStage(this);
+        if (prefs.getBoolean("robot", true)) stage.orb.scene = RobotScene.load(this);
         hud = stage.orb;
         hud.setContentDescription("Konuş");
         hud.setOnClickListener(new View.OnClickListener() {
@@ -374,18 +376,19 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             public void onClick(View v) { FxTouch.tick(v); shell.side(!shell.sideShown()); }
         }), Nexus.at(44, 44, 0, 0, 0, 8, 0));
         modelPill = Nexus.text(this, "", 15, Nexus.TEXT, 1);
-        modelPill.setSingleLine(true);
+        modelPill.setMaxLines(2);
+        modelPill.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 15 * Math.min(1.2f, Access.text)); // başlık yüksekliği sabittir
         modelPill.setEllipsize(android.text.TextUtils.TruncateAt.END);
         modelPill.setGravity(Gravity.CENTER_VERTICAL);
-        modelPill.setPadding(dp(14), 0, dp(10), 0);
+        modelPill.setPadding(dp(8), 0, dp(10), 0);
         modelPill.setCompoundDrawablePadding(dp(8));
-        modelPill.setCompoundDrawablesWithIntrinsicBounds(new NexusMark(22, false), null, new NexusIcon("down", 0xFFB6C2F2, 18), null);
+        modelPill.setCompoundDrawablesWithIntrinsicBounds(new NexusMark(34, false), null, new NexusIcon("down", 0xFFB6C2F2, 18), null);
         modelPill.setBackground(new NexusGlass(22, NexusGlass.ROW));
         modelPill.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { FxTouch.tick(v); modelMenu(v); }
         });
         LinearLayout middle = Nexus.row(this);
-        middle.addView(modelPill, Nexus.at(-2, 44, 0, 0, 0, 0, 0));
+        middle.addView(modelPill, Nexus.at(-2, 48, 0, 0, 0, 0, 0));
         bar.addView(middle, Nexus.at(0, -2, 1, 0, 0, 0, 0));
         bar.addView(Nexus.button(this, "panel", "Bilgi paneli", new View.OnClickListener() {
             public void onClick(View v) { FxTouch.tick(v); shell.info(!shell.infoShown()); }
@@ -398,31 +401,35 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
 
     /** Karşılamadaki dört hızlı işlem; hepsi uygulamada gerçekten olan özelliklerdir. */
-    private View cards() {
-        NexusGrid grid = new NexusGrid(this, 168, 10, 2, 4);
-        String[][] items = {{"code", "Kod yaz", "Fikrini koda dönüştür", "fill:Şu işi yapan kodu yaz: "},
-                {"image", "Görsel sor", "Resmi göster, sor", "image"},
-                {"globe", "Araştırma yap", "Konuyu araştır, özetle", "fill:Şu konuyu araştır ve özetle: "},
-                {"bulb", "Fikir üret", "Yaratıcı öneriler al", "fill:Şunun için yaratıcı fikirler üret: "}};
-        int[] tints = {0x3F9BFF, 0x9A6BFF, 0x35D0FF, 0xB65CFF};
+    private NexusHome cards() {
+        NexusHome home = new NexusHome(this, new NexusHome.Menu() {
+            public void status() { shell.info(true); }
+            public void talk() { if (!busy) MainActivity.this.talk(!talking); }
+            public void user(View anchor) { userMenu(anchor); }
+            public void models(View anchor) { modelMenu(anchor); }
+        });
+        String[][] items = {{"bolt", "Hızlı Yanıt", "Sorunuza anında cevap alın", "fill:"},
+                {"code", "Kod Yardımı", "Programlama desteği alın", "fill:Şu işi yapan kodu yaz: "},
+                {"bulb", "Fikir Üretme", "Yaratıcı fikirler keşfedin", "fill:Şunun için yaratıcı fikirler üret: "},
+                {"bars", "Analiz Yapma", "Konuyu araştırın, özetletin", "fill:Şu konuyu araştır, analiz et ve özetle: "}};
+        int[] tints = {0x38C8FF, 0x2FE3D0, 0xFFC94D, 0x4FA8FF};
         for (int i = 0; i < items.length; i++) {
             final String action = items[i][3];
-            grid.addView(new NexusCard(this, items[i][0], tints[i], items[i][1], items[i][2], new View.OnClickListener() {
+            home.grid.addView(new NexusCard(this, items[i][0], tints[i], items[i][1], items[i][2], new View.OnClickListener() {
                 public void onClick(View v) {
                     FxTouch.tick(v);
                     spark(v);
-                    if (action.equals("image")) pickImage(); else act(action);
+                    act(action);
                 }
-            }));
+            }).arrow());
         }
-        FrameLayout box = Nexus.open(new FrameLayout(this));
-        box.addView(grid, new FrameLayout.LayoutParams(-1, -2));
-        return box;
+        return home;
     }
 
     /** Ekran boyuna göre değişen küçük ayrıntılar. */
     private void fit(android.content.res.Configuration c) {
         boolean wide = NexusStage.wide(c.screenWidthDp, c.screenHeightDp, 1);
+        stage.full(!wide);
         greet.setGravity(wide ? Gravity.LEFT : Gravity.CENTER_HORIZONTAL);
         composer.model.setVisibility(c.screenWidthDp >= 560 ? View.VISIBLE : View.GONE);
     }
@@ -430,7 +437,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     /** Açılıştan sonra selam ve kartlar bir kez sırayla yerine gelir. */
     private void arrive() {
         if (Access.still || stage.mode() != NexusStage.WELCOME) return;
-        android.view.ViewGroup grid = (android.view.ViewGroup) ((android.view.ViewGroup) stage.cards).getChildAt(0);
+        NexusGrid grid = stage.cards.grid;
         View[] all = {greet, status, grid.getChildAt(0), grid.getChildAt(1), grid.getChildAt(2), grid.getChildAt(3)};
         for (int i = 0; i < all.length; i++) {
             all[i].setAlpha(0);
@@ -471,6 +478,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             dot.setSize(dp(9), dp(9));
             status.setCompoundDrawablesWithIntrinsicBounds(dot, null, null, null);
         }
+        stage.cards.update(label, tone, Gemini.label(model()));
         hud.setContentDescription(label + ". Konuşmak için dokunun.");
         info.update(Gemini.label(model()), Persona.get(persona).name,
                 checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED,
@@ -484,9 +492,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         android.text.SpannableString s = new android.text.SpannableString("Merhaba" + (name.isEmpty() ? "" : " " + name) + "! 👋\nSize nasıl yardımcı olabilirim?");
         int line = s.toString().indexOf('\n');
         s.setSpan(new android.text.style.RelativeSizeSpan(.62f), line, s.length(), 0);
-        s.setSpan(new android.text.style.ForegroundColorSpan(0xFFC3CCF5), line, s.length(), 0);
+        s.setSpan(new android.text.style.ForegroundColorSpan(0xFFB9A8FF), line, s.length(), 0);
+        if (!name.isEmpty()) s.setSpan(new android.text.style.ForegroundColorSpan(0xFFBBAEFF), 8, 9 + name.length() + 1, 0);
         greet.setText(s);
         side.profile(name.isEmpty() ? "Misafir" : name, prefs.getString("key", "").isEmpty() ? "Yapay zekâ anahtarı yok" : "Yapay zekâ bağlı");
+        stage.cards.user(name);
         userButton.setImageDrawable(new NexusAvatar(name));
     }
 
@@ -494,7 +504,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private void showModel() {
         String id = model(), label = Gemini.label(id);
-        modelPill.setText(label);
+        android.text.SpannableString brand = new android.text.SpannableString(Nexus.NAME + "\n" + label);
+        brand.setSpan(new android.text.style.RelativeSizeSpan(.78f), Nexus.NAME.length(), brand.length(), 0);
+        brand.setSpan(new android.text.style.ForegroundColorSpan(Nexus.dim()), Nexus.NAME.length(), brand.length(), 0);
+        modelPill.setText(brand);
         modelPill.setContentDescription("Model: " + label + ". Değiştirmek için dokunun.");
         composer.model.setText(label);
         composer.model.setContentDescription("Model: " + label);
@@ -791,7 +804,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
         WidgetProvider.draw(this);
         // Ayarlar ekranında tema değiştiyse veya sohbet silindiyse ekranı yenile
-        boolean renew = stale || Theme.get(prefs.getInt("theme", 0)) != theme || !(FxSkin.key(prefs) + Access.key(this, prefs)).equals(skinKey);
+        boolean renew = stale || Theme.get(prefs.getInt("theme", 0)) != theme || !(FxSkin.key(prefs) + Access.key(this, prefs) + prefs.getBoolean("robot", true)).equals(skinKey);
         if (renew) recreate();
         refreshWeather();
         boolean fx = prefs.getBoolean("fx", true);

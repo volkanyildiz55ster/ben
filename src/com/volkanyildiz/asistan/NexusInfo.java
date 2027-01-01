@@ -42,7 +42,7 @@ final class NexusInfo extends ScrollView {
         status.addView(head, Nexus.at(-1, -2, 0, 0, 0, 0, 2));
         summary = Nexus.text(c, "", 13, Nexus.GOOD, 1);
         status.addView(summary, Nexus.at(-1, -2, 0, 0, 0, 0, 6));
-        graph = new Graph(c);
+        graph = new Graph(c, false);
         live.add(graph);
         status.addView(graph, Nexus.at(-1, 62, 0, 0, 2, 0, 8));
         link = row(status, "wifi", "Bağlantı", null);
@@ -184,7 +184,7 @@ final class NexusInfo extends ScrollView {
     }
 
     /** Son saniyelerde asistanın ne kadar çalıştığı: düşünme, dinleme ve konuşma gücü. */
-    private static final class Graph extends View {
+    static final class Graph extends View {
         private static final int N = 64;
         private final float[] past = new float[N];
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -192,16 +192,19 @@ final class NexusInfo extends ScrollView {
         private Shader under, stroke;
         private float last;
         private int at;
+        private final boolean green;
 
-        Graph(Context c) {
+        /** green: ana ekrandaki küçük, yeşil hâli. */
+        Graph(Context c, boolean green) {
             super(c);
+            this.green = green;
             setContentDescription("Asistan etkinliği grafiği");
             p.setStrokeJoin(Paint.Join.ROUND);
         }
 
         @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
-            under = new LinearGradient(0, 0, 0, h, 0x55000000 | FxDraw.TEAL, FxDraw.TEAL, Shader.TileMode.CLAMP);
-            stroke = new LinearGradient(0, 0, w, 0, 0x66000000 | FxDraw.VIOLET, 0xFF2EE6A0, Shader.TileMode.CLAMP);
+            under = new LinearGradient(0, 0, 0, h, green ? 0x502EE6A0 : 0x55000000 | FxDraw.TEAL, green ? 0x2EE6A0 : FxDraw.TEAL, Shader.TileMode.CLAMP);
+            stroke = new LinearGradient(0, 0, w, 0, green ? 0xB02EE6A0 : 0x66000000 | FxDraw.VIOLET, 0xFF2EE6A0, Shader.TileMode.CLAMP);
         }
 
         @Override protected void onDraw(Canvas c) {

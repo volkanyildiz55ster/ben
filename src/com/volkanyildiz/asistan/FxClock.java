@@ -32,6 +32,7 @@ final class FxClock implements Choreographer.FrameCallback {
         if (FxLevel.level == 0 && half) return;
         float dt = last == 0 ? 0 : Math.min(.1f, (now - last) / 1e9f);
         last = now;
+        if (dt > 0) FxState.fps += (1 / dt - FxState.fps) * (FxState.fps < 1 ? 1 : .04f);
         FxState.advance(dt);
         for (int i = 0; i < views.size(); i++) {
             View v = views.get(i);

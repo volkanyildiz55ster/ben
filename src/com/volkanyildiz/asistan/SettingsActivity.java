@@ -118,6 +118,7 @@ public class SettingsActivity extends Activity {
             }
         });
         check("Görsel efektler ve animasyonlar", "fx", true, null);
+        check("Ana ekranda robot (kapalıyken küre)", "robot", true, null);
         check("Yüksek kontrast", "contrast", false, null);
         section.addView(text("Efekt yoğunluğu", 13, Nexus.faint(theme)));
         Spinner strength = new Spinner(this);

@@ -36,6 +36,9 @@ final class OrbView extends View {
     private boolean held, placed;
     /** Ses modunda dalgalar beklerken de sakince akar. */
     boolean voice;
+    /** Ana ekrandaki robot; null ise her yerde küre görünür. */
+    RobotScene scene;
+    private boolean robot;
     /** Asistan durumu değişince çağrılır. */
     Runnable changed;
 
@@ -73,6 +76,13 @@ final class OrbView extends View {
         line.setStrokeJoin(Paint.Join.ROUND);
         setClickable(true);
         setFocusable(true);
+    }
+
+    /** Karşılamada robot, diğer görünümlerde küre; geçiş birbirinin içinde solar. */
+    void robot(boolean on) {
+        robot = on && scene != null;
+        if (!placed || Access.still) FxState.robot = robot ? 1 : 0;
+        invalidate();
     }
 
     void setState(int s) {
@@ -191,6 +201,8 @@ final class OrbView extends View {
         x += (toX - x) * k;
         y += (toY - y) * k;
         r += (toR - r) * k;
+        FxState.robot += ((robot ? 1 : 0) - FxState.robot) * k;
+        if (Math.abs(FxState.robot - (robot ? 1 : 0)) < .01f) FxState.robot = robot ? 1 : 0;
         if (!held) {
             yaw += spinX;
             pitch = (pitch + spinY) * (float) Math.exp(-dt * .8f);
@@ -203,6 +215,19 @@ final class OrbView extends View {
         if (r < 2 && toR < 2) return;
         motion();
         retint();
+        float show = scene == null ? 0 : FxState.robot;
+        if (show < 1) {
+            if (show > 0) c.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (255 * (1 - show)));
+            orb(c);
+            if (show > 0) c.restore();
+        }
+        if (show > 0) {
+            scene.draw(c, x, y, r, show, colorA, glowA, isPressed());
+            rings.draw(c, add, x, y, r * .5f, d);
+        }
+    }
+
+    private void orb(Canvas c) {
         float t = FxState.t, loud = FxState.loud, big = Math.max(0, Math.min(1, (r / d - 44) / 50));
         float breath = FxDraw.sin(t * (1.15f + FxState.think)) * .018f + loud * .075f * (FxState.listen + FxState.speak);
         float radius = r * (1 + breath) * (isPressed() ? .97f : 1), lift = Access.still ? 0 : FxDraw.sin(t * .8f) * r * .022f * big;

@@ -11,7 +11,8 @@ import android.view.ViewGroup;
 final class NexusStage extends ViewGroup {
     static final int WELCOME = 0, CHAT = 1, VOICE = 2, EXPLORE = 3;
     final OrbView orb;
-    View top, alerts, rates, greet, status, cards, chips, chat, explore, composer, voiceBar, caption, down;
+    NexusHome cards;
+    View top, alerts, rates, greet, status, chips, chat, explore, composer, voiceBar, caption, down;
     private int mode = WELCOME;
     private boolean settled;
 
@@ -25,14 +26,23 @@ final class NexusStage extends ViewGroup {
 
     /** Parçalar atandıktan sonra bir kez çağrılır; sıra çizim sırasıdır. */
     void build() {
+        orb.robot(true);
         for (View v : new View[]{orb, explore, chat, greet, status, caption, cards, chips, rates, down, composer, voiceBar, alerts, top}) addView(v);
         apply(0);
+    }
+
+    /** Telefonda ve dik tablette durum kartları açılır; asistanın durumu o zaman sesli asistan kartında yazar. */
+    void full(boolean on) {
+        cards.full(on);
+        if (getChildCount() > 0) apply(0);
+        requestLayout();
     }
 
     void mode(int next) {
         if (next == mode) return;
         mode = next;
         orb.voice = next == VOICE;
+        orb.robot(next == WELCOME);
         FxState.calmTo = next == WELCOME || next == VOICE ? 0 : 1;
         apply(260);
         requestLayout();
@@ -42,7 +52,7 @@ final class NexusStage extends ViewGroup {
         boolean welcome = mode == WELCOME, talk = mode == CHAT, voice = mode == VOICE, tools = mode == EXPLORE;
         Nexus.fade(greet, welcome, time);
         Nexus.fade(cards, welcome, time);
-        Nexus.fade(status, welcome || voice, time);
+        Nexus.fade(status, welcome && !cards.full() || voice, time);
         Nexus.fade(caption, voice, time);
         Nexus.fade(chat, talk, time);
         Nexus.fade(explore, tools, time);
@@ -58,8 +68,7 @@ final class NexusStage extends ViewGroup {
     private static boolean wide(int w, int h) { return wide(w, h, Nexus.dp(1000) / 1000f); }
 
     private void compact(boolean on) {
-        ViewGroup grid = (ViewGroup) ((ViewGroup) cards).getChildAt(0);
-        for (int i = 0; i < grid.getChildCount(); i++) ((NexusCard) grid.getChildAt(i)).compact(on);
+        for (int i = 0; i < cards.grid.getChildCount(); i++) ((NexusCard) cards.grid.getChildAt(i)).compact(on);
     }
 
     private static void size(View v, int w) {
@@ -115,6 +124,7 @@ final class NexusStage extends ViewGroup {
         put(chips, 0, over);
         put(voiceBar, (w - voiceBar.getMeasuredWidth()) / 2, floor - voiceBar.getMeasuredHeight());
 
+        if (mode != WELCOME && chips.getVisibility() == INVISIBLE) chips.setVisibility(VISIBLE);
         if (mode == CHAT) {
             int dock = Nexus.dp(h < Nexus.dp(480) ? 0 : 74);
             exact(chat, col + Nexus.dp(24), over - y - dock);
@@ -138,38 +148,58 @@ final class NexusStage extends ViewGroup {
             put(status, (w - status.getMeasuredWidth()) / 2, Math.min(end - words - status.getMeasuredHeight() - gap, under));
             put(caption, (w - caption.getMeasuredWidth()) / 2, status.getBottom() + gap);
         }
-        if (mode == WELCOME) welcome(w, y, over - gap, left, col, split, animate);
+        if (mode == WELCOME) welcome(w, y, over - gap, composer.getTop() - gap, left, col, split, animate);
         settled = w > 0;
     }
 
-    /** Yer daraldıkça önce kart açıklamaları, sonra kartlar çekilir; küre her zaman kalır. */
-    private void welcome(int w, int from, int to, int left, int col, boolean split, boolean animate) {
-        int room = to - from, gap = Nexus.dp(12), words = greet.getMeasuredHeight(), chip = status.getMeasuredHeight(), deck = cards.getMeasuredHeight();
-        int need = split ? Math.max(words + chip + gap, Nexus.dp(150)) : words + chip + Nexus.dp(190);
-        if (room - deck - gap < need) {
-            compact(true);
-            size(cards, col);
-            deck = cards.getMeasuredHeight();
-        }
-        boolean shown = room - deck - gap >= need * .76f;
-        ((ViewGroup) cards).getChildAt(0).setVisibility(shown ? VISIBLE : INVISIBLE);
-        int end = shown ? to - deck - gap : to;
-        put(cards, left, to - deck);
-        room = end - from;
+    /** to: hızlı düğmelerin üstü, low: mesaj alanının üstü. Kartlar sığmazsa kendi içinde kayar, kahraman görsel hep kalır. */
+    private void welcome(int w, int from, int to, int low, int left, int col, boolean split, boolean animate) {
+        int gap = Nexus.dp(12), words = greet.getMeasuredHeight(), chip = cards.full() ? 0 : status.getMeasuredHeight() + gap, deck = cards.getMeasuredHeight();
+        boolean robot = orb.scene != null;
         if (split) {
-            float radius = Math.min(room / 3.15f, col * .5f / 3.3f);
-            float cx = left + col * .29f, cy = from + room / 2f - radius * .2f;
-            orb.place(cx, cy, Math.max(Nexus.dp(24), radius), animate);
-            int x = (int) (left + col * .56f), y = from + (room - words - chip - gap) / 2;
+            int need = Math.max(words + chip, Nexus.dp(150)), room = to - from;
+            if (room - deck - gap < need) {
+                compact(true);
+                size(cards, col);
+                deck = cards.getMeasuredHeight();
+            }
+            boolean shown = room - deck - gap >= need * .76f;
+            cards.grid.setVisibility(shown ? VISIBLE : INVISIBLE);
+            put(cards, left, to - deck);
+            room = (shown ? to - deck - gap : to) - from;
+            if (robot) {
+                float tall = Math.min(room + Nexus.dp(26), col * .8f / RobotScene.W * RobotScene.H), u = tall / RobotScene.H;
+                orb.place(left + col * .3f, from - Nexus.dp(14) + (room + Nexus.dp(26) - tall) / 2 + RobotScene.CY * u, RobotScene.REACH * u, animate);
+            } else {
+                float radius = Math.min(room / 3.15f, col * .5f / 3.3f);
+                orb.place(left + col * .29f, from + room / 2f - radius * .2f, Math.max(Nexus.dp(24), radius), animate);
+            }
+            int x = (int) (left + col * .56f), y = from + (room - words - chip) / 2;
             put(greet, x, y);
             put(status, x, y + words + gap);
             return;
         }
-        int text = words + chip + gap;
-        float radius = Math.min((room - text) / 3.05f, w * .29f), spare = Math.max(0, room - text - radius * 3.05f);
-        boolean tight = radius < Nexus.dp(26);
-        orb.place(w / 2f, from + spare * .45f + radius * 1.22f, tight ? 1 : radius, animate);
-        int y = tight ? from + Math.max(0, (room - text) / 2) : (int) (from + spare * .6f + radius * 3.05f);
+        // Robot sahnesi üstte başlığın, altta selamın arkasına taşar
+        float wide = Math.min(w * 1.3f, Nexus.dp(900)), best = robot ? wide / RobotScene.W * RobotScene.H * .82f : w * .29f * 3.05f;
+        int least = Nexus.dp(robot ? 132 : 150), text = words + chip;
+        boolean rail = to - from - text - gap - deck >= best * .78f; // hızlı düğmelere yer var mı
+        if (!cards.full()) rail = true;
+        chips.setVisibility(rail ? VISIBLE : INVISIBLE);
+        int end = rail ? to : low, room = end - from;
+        int hero = (int) Math.max(Math.min(least, room - text), Math.min(best, room - text - gap - deck));
+        deck = Math.min(deck, room - hero - text - gap);
+        boolean shown = deck >= Nexus.dp(56);
+        cards.grid.setVisibility(shown ? VISIBLE : INVISIBLE);
+        int spare = Math.max(0, room - hero - text - (shown ? deck + gap : 0));
+        exact(cards, col, shown ? deck : 0);
+        put(cards, left, end - (shown ? deck : 0));
+        from += spare * .6f;
+        boolean tight = hero < Nexus.dp(70);
+        if (robot) {
+            float u = hero / .82f / RobotScene.H;
+            orb.place(w / 2f, from - hero * .1f + RobotScene.CY * u, tight ? 1 : RobotScene.REACH * u, animate);
+        } else orb.place(w / 2f, from + hero * .4f, tight ? 1 : hero / 3.05f, animate);
+        int y = tight ? from + hero / 2 : from + hero;
         put(greet, (w - greet.getMeasuredWidth()) / 2, y);
         put(status, (w - status.getMeasuredWidth()) / 2, y + words + gap);
     }

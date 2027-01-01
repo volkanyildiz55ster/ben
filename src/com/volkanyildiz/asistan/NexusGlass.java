@@ -7,7 +7,7 @@ import android.view.View;
 
 /** Cam yüzey: saydam geçiş, üstte ince yansıma, mavi-mor kenar. Üzerine gelince, basınca ve seçilince yumuşakça aydınlanır. */
 final class NexusGlass extends Drawable {
-    static final int PANEL = 0, CARD = 1, BUTTON = 2, ROW = 3, SOLID = 4, SHEET = 5;
+    static final int PANEL = 0, CARD = 1, BUTTON = 2, ROW = 3, SOLID = 4, SHEET = 5, VIVID = 6;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF box = new RectF();
     private final Path clip = new Path();
@@ -31,6 +31,12 @@ final class NexusGlass extends Drawable {
                 (strong << 24) | FxDraw.mix(base, a, .1f)}, null, Shader.TileMode.CLAMP);
         edge = new LinearGradient(l, t, r, e, new int[]{0xB0000000 | FxDraw.mix(v, 0xFFFFFF, .25f), 0x3C000000 | a, 0x30000000 | v,
                 0xA0000000 | FxDraw.mix(a, 0xFFFFFF, .2f)}, new float[]{0, .38f, .66f, 1}, Shader.TileMode.CLAMP);
+        if (kind == VIVID) { // sesli asistan kartı: mor ağırlıklı, kenarı parlak
+            fill = new LinearGradient(l, t, r, e, new int[]{(strong << 24) | FxDraw.mix(base, v, .34f), (strong << 24) | FxDraw.mix(base, v, .16f),
+                    (strong << 24) | FxDraw.mix(base, a, .24f)}, null, Shader.TileMode.CLAMP);
+            edge = new LinearGradient(l, t, r, e, new int[]{0xFF000000 | FxDraw.mix(v, 0xFFFFFF, .2f), 0xB0000000 | v, 0xFF000000 | FxDraw.mix(a, 0x35DEFF, .4f)},
+                    null, Shader.TileMode.CLAMP);
+        }
         hot = new LinearGradient(l, t, r, e, new int[]{0xFF000000 | FxDraw.mix(v, 0x12082E, .18f), 0xFF000000 | FxDraw.mix(FxDraw.mix(v, a, .5f), 0x12082E, .3f),
                 0xFF000000 | FxDraw.mix(a, 0x060A2A, .12f)}, null, Shader.TileMode.CLAMP);
         gloss = new LinearGradient(0, t, 0, t + Math.min(e - t, Nexus.dp(46)), 0x1CFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP);
@@ -90,10 +96,10 @@ final class NexusGlass extends Drawable {
         if (kind != ROW && kind != BUTTON) paint(c, gloss, 1, r);
         if (kind == ROW && light < .02f) return;
         p.setStyle(Paint.Style.STROKE);
-        if (FxLevel.softGlow() && (light > 0 || kind == SOLID)) {
+        if (FxLevel.softGlow() && (light > 0 || kind == SOLID || kind == VIVID)) {
             p.setStrokeWidth(d * 4);
             box.inset(d * 2, d * 2);
-            paint(c, edge, kind == SOLID ? .4f : .5f * light, r - d * 2);
+            paint(c, edge, kind == SOLID ? .4f : kind == VIVID ? .3f + .3f * light : .5f * light, r - d * 2);
             box.inset(-d * 2, -d * 2);
         }
         p.setStrokeWidth(d * 1.1f);
