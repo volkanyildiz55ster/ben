@@ -2,27 +2,11 @@ package com.volkanyildiz.asistan;
 
 import android.graphics.*;
 
-/** Mavi HUD çerçevesi ve çizgi simgeler: ana ekranın ortak görünümü. */
+/** Çizgi simgeler: ana ekranın ortak görünümü. */
 final class Hud {
     static final int HOME = 0, SCAN = 1, NEWS = 2, CHAT = 3, BELL = 4, NOTE = 5, GEAR = 6, APPS = 7, CAMERA = 8, HISTORY = 9, MORE = 10, PHONE = 11;
-    static final int EDGE = 0x1E8CFF, CYAN = 0x3FD8FF, FILL = 0xD9061634, TEXT = 0xFFEAF6FF, SOFT = 0xFF9CC4EE;
+    static final int TEXT = 0xFFEAF6FF;
     private static final RectF box = new RectF();
-
-    static void frame(Canvas c, Paint p, float l, float t, float r, float b, float radius, int edge, float d, boolean strong) {
-        box.set(l, t, r, b);
-        p.setShader(null);
-        p.setStyle(Paint.Style.FILL);
-        p.setColor(strong ? 0xE60B3A86 : FILL);
-        c.drawRoundRect(box, radius, radius, p);
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(4 * d);
-        p.setColor(0x33000000 | edge);
-        c.drawRoundRect(box, radius, radius, p);
-        p.setStrokeWidth(1.2f * d);
-        p.setColor(0xFF000000 | edge);
-        c.drawRoundRect(box, radius, radius, p);
-        p.setStyle(Paint.Style.FILL);
-    }
 
     /** s: simgenin yarı boyu. */
     static void icon(Canvas c, Paint p, int kind, float x, float y, float s, int argb) {

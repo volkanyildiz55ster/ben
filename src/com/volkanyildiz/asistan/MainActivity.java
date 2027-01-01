@@ -62,7 +62,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private MicButton micButton;
     private final Mic mic = new Mic();
     private EditText input;
-    private CrystalView hud;
+    private CoreView hud;
     private SpaceView space;
     private StageLayout stage;
     private HeaderView header;
@@ -136,6 +136,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if (!prefs.getBoolean("look13", false)) prefs.edit().putInt("theme", 5).putBoolean("look13", true).apply();
         // 22. sürümün bilim kurgu görünümü için mavi hologram teması bir kez seçilir
         if (!prefs.getBoolean("look22", false)) prefs.edit().putInt("theme", 1).putBoolean("look22", true).apply();
+        // 48. sürümün Jarvis görünümü bir kez seçilir; kullanıcı Ayarlar'dan değiştirebilir
+        if (!prefs.getBoolean("look48", false)) prefs.edit().putInt("skin", FxSkin.JARVIS).putBoolean("look48", true).apply();
         theme = Theme.get(prefs.getInt("theme", 0));
         setTheme(theme.light ? android.R.style.Theme_Material_Light_NoActionBar : android.R.style.Theme_Material_NoActionBar);
         super.onCreate(state);
@@ -194,13 +196,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         chat = new ChatView(this, FxSkin.theme());
         chat.animated = prefs.getBoolean("fx", true);
         stage = new StageLayout(this);
-        hud = stage.crystal;
-        final View robot = hud;
-        robot.setContentDescription("Konuş");
-        robot.setOnClickListener(new View.OnClickListener() {
+        hud = stage.core;
+        final View core = hud;
+        core.setContentDescription("Konuş");
+        core.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { if (!busy) listen(); }
         });
-        robot.setOnTouchListener(new View.OnTouchListener() {
+        core.setOnTouchListener(new View.OnTouchListener() {
             public boolean onTouch(View v, MotionEvent e) {
                 // Sürükleyince çekirdek döner; dokunma (sürüklemeden) mikrofonu açar
                 int action = e.getActionMasked();
@@ -226,25 +228,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 return false;
             }
         });
-        stage.menu = new StageLayout.Menu() {
-            public void pick(int item) {
-                HoloPanel.closeOpen();
-                if (item == 0) drawer(false);
-                else if (item == 1) scan();
-                else if (item == 2) tile(TileView.NEWS);
-                else if (item == 3) { if (!busy) talk(true); }
-                else if (item == 4) startActivity(new Intent(MainActivity.this, RemindersActivity.class));
-                else if (item == 5) tile(TileView.NOTES);
-                else settings();
-            }
-        };
         root.addView(stage, new LinearLayout.LayoutParams(-1, 0, 68));
         root.addView(chat, new LinearLayout.LayoutParams(-1, 0, 24));
 
         input = new EditText(this);
         input.setHint("Komutunuzu girin…");
         input.setTextColor(0xFFEAF6FF);
-        input.setHintTextColor(0xFF8FA6D0);
+        input.setHintTextColor(FxSkin.dim);
         input.setTextSize(16);
         input.setBackground(null); // cam çerçeveyi FxCommandRing çizer
         input.setPadding(dp(16), dp(12), dp(8), dp(12));
@@ -330,12 +320,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
         quick = new LinearLayout(this);
         quick.setPadding(dp(4), dp(2), dp(4), dp(2));
-        String[][] actions = {{"Telefon", "Arama yap"}, {"Haberler", "Son dakika"}, {"Sohbet", "Konuş"}, {"Hatırlatıcı", "Yapılacaklar"}, {"Kamera", "Çek ve tara"}};
-        int[] icons = {Hud.PHONE, Hud.NEWS, Hud.CHAT, Hud.BELL, Hud.CAMERA};
-        int[] tints = {0x2FE6C0, 0x3FA8FF, 0xA06BFF, 0xFFB43F, 0x3FD8FF};
+        String[] actions = {"Telefon", "Haberler", "Sohbet", "Hatırlatıcı", "Notlar", "Kamera"};
+        int[] icons = {Hud.PHONE, Hud.NEWS, Hud.CHAT, Hud.BELL, Hud.NOTE, Hud.CAMERA};
         for (int i = 0; i < actions.length; i++) {
             final int item = i;
-            HudButton card = new HudButton(this, HudButton.CARD, icons[i], actions[i][0], actions[i][1], tints[i], new View.OnClickListener() {
+            HudButton card = new HudButton(this, HudButton.QUICK, icons[i], actions[i], new View.OnClickListener() {
                 public void onClick(View v) {
                     FxTouch.tick(v);
                     spark(v);
@@ -343,6 +332,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     else if (item == 1) tile(TileView.NEWS);
                     else if (item == 2) { if (!busy) talk(true); }
                     else if (item == 3) startActivity(new Intent(MainActivity.this, RemindersActivity.class));
+                    else if (item == 4) tile(TileView.NOTES);
                     else camera();
                 }
             });
@@ -351,7 +341,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
 
         nav = new LinearLayout(this);
-        nav.setBackgroundColor(0xF2040E24);
+        nav.setBackgroundColor(FxSkin.bar);
         String[] places = {"Ana", "Tara", null, "Geçmiş", "Daha"};
         int[] marks = {Hud.HOME, Hud.SCAN, 0, Hud.HISTORY, Hud.MORE};
         for (int i = 0; i < places.length; i++) {
@@ -360,7 +350,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 nav.addView(micButton, new LinearLayout.LayoutParams(0, -1, 1.25f));
                 continue;
             }
-            HudButton tab = new HudButton(this, HudButton.NAV, marks[i], places[i], "", Hud.EDGE, new View.OnClickListener() {
+            HudButton tab = new HudButton(this, HudButton.NAV, marks[i], places[i], new View.OnClickListener() {
                 public void onClick(View v) {
                     FxTouch.tick(v);
                     if (item == 0) { HoloPanel.closeOpen(); drawer(false); }
@@ -422,7 +412,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         clock.add(header);
         clock.add(hud);
         for (HoloPanel panel : stage.panels) clock.add(panel);
-        clock.add(stage.energy);
         clock.add(commandRow);
         clock.add(micButton);
         clock.add(tabStrip);
@@ -524,7 +513,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if (fx) clock.start(); else clock.stop();
         overlay.enabled = fx && !Access.still;
         sound.resume();
-        stage.energy.settle();
         tabStrip.select(homeTab);
         handler.removeCallbacks(deviceTick);
         handler.post(deviceTick);
@@ -541,11 +529,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         parallax.stop();
         clock.stop();
         handler.removeCallbacks(deviceTick);
-        stage.energy.stop();
         sound.pause();
         FxOrbitMenu.close();
         overlay.clear();
-        header.stop();
         rateCard.stop();
         HoloPanel.closeOpen();
         HoloPanel.scrim.set(null, false, false);
@@ -580,7 +566,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
         FxState.day = hour >= 7 && hour < 19;
         FxState.online = !link.equals("ÇEVRİMDIŞI");
-        stage.energy.level(FxState.battery, prefs.getBoolean("fx", true));
         // Efektler kapalıyken saat çalışmaz; bilgiler burada yenilenir
         if (!prefs.getBoolean("fx", true)) {
             space.invalidate();

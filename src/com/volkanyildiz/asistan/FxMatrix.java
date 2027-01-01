@@ -17,7 +17,7 @@ final class FxMatrix {
         for (int i = 0; i * column < w; i++) {
             float head = FxDraw.frac(i * .618034f + t * (.12f + .15f * FxDraw.frac(i * .377f))) * (h + 10 * row);
             for (int j = 0; j < 9; j++) {
-                p.setColor(FxDraw.argb(75 - j * 8, 0x4DFF8A));
+                p.setColor(FxDraw.argb(75 - j * 8, FxSkin.skin == FxSkin.JARVIS ? FxDraw.TEAL : 0x4DFF8A));
                 c.drawText(GLYPHS[(i * 7 + j * 3 + (int) (t * 8)) & 15], i * column, head - j * row, p);
             }
         }
