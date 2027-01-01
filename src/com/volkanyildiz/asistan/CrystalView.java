@@ -47,10 +47,13 @@ final class CrystalView extends View {
     private LinearGradient beam;
     private float dragX, dragY, tint, last;
     private boolean held;
+    /** Robot temasının sahnesi; diğer temalarda yok. */
+    final ArmorScene armor;
 
     CrystalView(Context c) {
         super(c);
         d = c.getResources().getDisplayMetrics().density;
+        armor = FxSkin.skin == FxSkin.ARMOR ? new ArmorScene(c.getResources()) : null;
     }
 
     /** Asistan durumu değişince çağrılır. */
@@ -102,6 +105,15 @@ final class CrystalView extends View {
 
     @Override protected void onDraw(Canvas c) {
         scene(c);
+        if (armor != null) {
+            // Çubuklar robotun ayaklarının önünde, tabelanın üstünde
+            float d = getResources().getDisplayMetrics().density, w = armor.room.width() * 1.7f;
+            c.save();
+            c.translate(armor.room.centerX() - w / 2, 0);
+            FxSpectrum.draw(c, add, w, armor.room.bottom - 34 * d, d);
+            c.restore();
+            return;
+        }
         FxSpectrum.draw(c, add, getWidth(), getHeight(), getResources().getDisplayMetrics().density);
     }
 
@@ -115,6 +127,10 @@ final class CrystalView extends View {
             float back = (float) Math.exp(-dt * .9);
             dragX *= back;
             dragY *= back;
+        }
+        if (armor != null) {
+            armor.draw(c, add, rings, dragX);
+            return;
         }
         float cx = w / 2, cy = h * (h > w * .7f ? .43f : .41f), r = Math.min(w * .27f, h * (h > w * .7f ? .29f : .27f));
         float base = cy + r * 1.42f;

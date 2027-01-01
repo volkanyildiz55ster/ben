@@ -16,6 +16,9 @@ public class TileView extends View {
     private final Path shape = new Path();
     private final Rect seen = new Rect();
     private final Icons icons = new Icons();
+    private final LineIcons lines = new LineIcons();
+    private final RectF box = new RectF();
+    private LinearGradient shade;
 
     public TileView(Context c, int kind, Theme theme) {
         super(c);
@@ -31,12 +34,45 @@ public class TileView extends View {
         invalidate();
     }
 
+    /** Robot teması: simgenin renginde camdan kart ve ince çizgili simge. */
+    private void armor(Canvas c, float w, float h, float u, int tint) {
+        float in = u * .04f, round = u * .13f;
+        if (shade == null) shade = new LinearGradient(0, 0, 0, h, 0x70000000 | tint, 0x18000000 | tint, Shader.TileMode.CLAMP);
+        box.set(in, in, w - in, h - in);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0xE6030D22);
+        c.drawRoundRect(box, round, round, p);
+        p.setColor(0xFFFFFFFF);
+        p.setShader(shade);
+        p.setAlpha(isPressed() || isSelected() ? 255 : 190);
+        c.drawRoundRect(box, round, round, p);
+        p.setShader(null);
+        p.setStyle(Paint.Style.STROKE);
+        if (FxLevel.softGlow()) {
+            p.setStrokeWidth(u * .06f);
+            p.setColor(0x38000000 | tint);
+            c.drawRoundRect(box, round, round, p);
+        }
+        p.setStrokeWidth(u * .02f);
+        p.setColor(0xFF000000 | tint);
+        c.drawRoundRect(box, round, round, p);
+        lines.draw(c, p, kind, w / 2, h * .38f, u * .19f, 0xFF000000 | FxDraw.mix(tint, 0xFFFFFF, .25f));
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0xFFF4FAFF);
+        p.setTextSize(u * .17f * Math.min(1.2f, Access.text));
+        p.setTextAlign(Paint.Align.CENTER);
+        c.drawText(NAMES[kind], w / 2, h * .85f, p);
+    }
+
+    @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) { shade = null; }
+
     @Override protected void onDraw(Canvas c) {
         float w = getWidth(), h = getHeight(), u = Math.min(w, h * .9f);
         if (u <= 0) return;
         boolean move = getContext().getSharedPreferences("ayarlar", Context.MODE_PRIVATE).getBoolean("fx", true);
         float t = move ? (System.nanoTime() / 1000000 % 3600000) / 1000f : 1.2f;
         int tint = Icons.tint(kind) & 0x00FFFFFF;
+        if (FxSkin.skin == FxSkin.ARMOR) { armor(c, w, h, u, tint); return; }
         // Köşeleri kesik cam tuş, üstte simge renginde ışık çizgisi
         float cut = u * .24f;
         shape.rewind();

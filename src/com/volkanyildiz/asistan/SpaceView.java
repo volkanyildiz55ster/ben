@@ -34,7 +34,7 @@ final class SpaceView extends View {
         boolean picture = wallpaper.draw(c, w, h);
         if (!picture) c.drawRect(0, 0, w, h, paint);
         int skin = FxSkin.skin;
-        if (!picture && Fx.on(Fx.NEBULA) && (skin == FxSkin.SPACE || skin == FxSkin.CYBER)) nebula.draw(c, w, h, t);
+        if (!picture && Fx.on(Fx.NEBULA) && (skin == FxSkin.SPACE || skin == FxSkin.CYBER || skin == FxSkin.ARMOR)) nebula.draw(c, w, h, t);
         // Günün saati: sabah açık mavi, akşam ve gece koyu mor
         if (!picture && skin == FxSkin.SPACE && Fx.on(Fx.DAYTIME)) c.drawColor(FxState.day ? 0x162F8CFF : 0x1E3A0A6E);
         aurora.draw(c, w, h, t);

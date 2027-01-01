@@ -2,10 +2,10 @@ package com.volkanyildiz.asistan;
 
 import android.content.SharedPreferences;
 
-/** Ana ekran temaları: Uzay, Siberpunk, Minimal, Retro oyun. Ekran kurulmadan önce apply() çağrılır. */
+/** Ana ekran temaları: Uzay, Siberpunk, Minimal, Retro oyun, Robot. Ekran kurulmadan önce apply() çağrılır. */
 final class FxSkin {
-    static final int SPACE = 0, CYBER = 1, MINIMAL = 2, RETRO = 3;
-    static final String[] NAMES = {"Uzay", "Siberpunk", "Minimal", "Retro oyun"};
+    static final int SPACE = 0, CYBER = 1, MINIMAL = 2, RETRO = 3, ARMOR = 4;
+    static final String[] NAMES = {"Uzay", "Siberpunk", "Minimal", "Retro oyun", "Robot"};
     static final String[] ACCENT_NAMES = {"Temanın rengi", "Camgöbeği", "Mor", "Pembe", "Sarı", "Yeşil", "Turuncu", "Mavi"};
     private static final int[] ACCENTS = {0, 0x2CF5E0, 0xA46BFF, 0xFF4FC8, 0xFFE14D, 0x4DFF8A, 0xFF9A3C, 0x4AA8FF};
 
@@ -39,6 +39,10 @@ final class FxSkin {
             a = 0x29ADFF; b = 0x00E436; c = 0xFFEC27; d = 0xFF4D6D; ice = 0xFFF1E8; listen = 0x00E436;
             background = new int[]{0xFF0B0B2A, 0xFF121240, 0xFF1D1446, 0xFF0B0B2A};
             panel = 0xE0101034; dim = 0xFFC2C3E7; bar = 0xF0101034;
+        } else if (skin == ARMOR) {
+            a = 0x3FD8FF; b = 0x1F7DFF; c = 0x3A4DFF; d = 0x8C6BFF; ice = 0xEAF6FF; listen = 0x35E39A;
+            background = new int[]{0xFF01040E, 0xFF03122E, 0xFF04163A, 0xFF01030B};
+            panel = 0xD004102A; dim = 0xFFA6C4EC; bar = 0xE6041230;
         } else {
             a = 0x2CF5E0; b = 0x2F8CFF; c = 0x8A4DFF; d = 0xFF3FC8; ice = 0xE6FCFF;
             background = new int[]{0xFF010208, 0xFF050B22, 0xFF090A20, 0xFF01020A};
@@ -57,8 +61,8 @@ final class FxSkin {
 
     static int accent(int choice) { return ACCENTS[Math.max(0, Math.min(ACCENTS.length - 1, choice))]; }
 
-    /** Parlak geniş ışık yalnızca Uzay ve Siberpunk'ta. */
-    static boolean glows() { return skin == SPACE || skin == CYBER; }
+    /** Parlak geniş ışık yalnızca Uzay, Siberpunk ve Robot'ta. */
+    static boolean glows() { return skin == SPACE || skin == CYBER || skin == ARMOR; }
 
     /** Sohbet balonları ve sekme tuşları için renk kümesi. */
     static Theme theme() {

@@ -74,6 +74,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private FxSound sound;
     private LinearLayout screenRoot, leftColumn, rightColumn;
     private View topBar, chipBar;
+    /** Robot temasının alt çubuğu; diğer temalarda yok. */
+    private SideMenu nav;
     private String skinKey;
     private long weatherAsked;
     private BootView boot;
@@ -136,6 +138,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if (!prefs.getBoolean("look13", false)) prefs.edit().putInt("theme", 5).putBoolean("look13", true).apply();
         // 22. sürümün bilim kurgu görünümü için mavi hologram teması bir kez seçilir
         if (!prefs.getBoolean("look22", false)) prefs.edit().putInt("theme", 1).putBoolean("look22", true).apply();
+        // Robotlu görünüm bir kez seçilir; kullanıcı Ayarlar'dan eski temalara dönebilir
+        if (!prefs.getBoolean("look46", false)) prefs.edit().putInt("skin", FxSkin.ARMOR).putBoolean("look46", true).apply();
         theme = Theme.get(prefs.getInt("theme", 0));
         setTheme(theme.light ? android.R.style.Theme_Material_Light_NoActionBar : android.R.style.Theme_Material_NoActionBar);
         super.onCreate(state);
@@ -154,6 +158,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         skinKey = FxSkin.key(prefs) + Access.key(this, prefs);
         FxPrefs.read(prefs);
         FxSkin.apply(prefs);
+        final boolean armor = FxSkin.skin == FxSkin.ARMOR;
         final int accent = 0xFF000000 | FxDraw.TEAL;
         FrameLayout top = new FrameLayout(this);
         header = new HeaderView(this);
@@ -165,7 +170,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         gear.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { FxTouch.tick(v); settings(); }
         });
-        top.addView(gear, new FrameLayout.LayoutParams(-2, -2, Gravity.RIGHT));
+        top.addView(gear, new FrameLayout.LayoutParams(-2, -2, armor ? Gravity.RIGHT | Gravity.CENTER_VERTICAL : Gravity.RIGHT));
         root.addView(top, new LinearLayout.LayoutParams(-1, dp(72)));
 
         chips = new LinearLayout(this);
@@ -192,7 +197,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
         chat = new ChatView(this, FxSkin.theme());
         chat.animated = prefs.getBoolean("fx", true);
-        stage = new StageLayout(this);
+        stage = new StageLayout(this, armor ? sideMenu() : null);
         hud = stage.crystal;
         final View robot = hud;
         robot.setContentDescription("Konuş");
@@ -268,7 +273,17 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             public void onClick(View v) {
                 spark(v); FxSound.key(); if (!busy) listen(); }
         });
-        row.addView(micButton, new LinearLayout.LayoutParams(dp(72), dp(64)));
+        if (armor) {
+            TextView send = label("➤", 20, accent);
+            send.setContentDescription("Gönder");
+            send.setGravity(Gravity.CENTER);
+            FxTouch.ripple(send, null, FxDraw.TEAL);
+            send.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) { FxTouch.tick(v); input.onEditorAction(EditorInfo.IME_ACTION_SEND); }
+            });
+            row.addView(send, new LinearLayout.LayoutParams(dp(48), dp(48)));
+            nav = bottomBar();
+        } else row.addView(micButton, new LinearLayout.LayoutParams(dp(72), dp(64)));
         root.addView(row);
 
         final GlowTabStrip strip = new GlowTabStrip(this);
@@ -320,7 +335,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         bar.setVisibility(View.GONE);
         root.addView(bar);
         talkBar = bar;
-        talkHidden = new View[]{row, strip, chipStrip};
+        talkHidden = armor ? new View[]{row, strip, chipStrip, nav} : new View[]{row, strip, chipStrip};
         rateCard = new RateCard(this);
         screenRoot = root;
         topBar = top;
@@ -380,7 +395,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             }
         };
         setContentView(frame);
-        HoloPanel.scrim = new FxScrim(new View[]{space, topBar, chipBar, hud, stage.energy, chat, commandRow, tabStrip, talkBar, rateCard},
+        ArrayList<View> behind = new ArrayList<View>(java.util.Arrays.asList(space, topBar, chipBar, hud, stage.energy, chat,
+                commandRow, tabStrip, talkBar, rateCard));
+        if (armor) { behind.add(stage.menu); behind.add(nav); }
+        HoloPanel.scrim = new FxScrim(behind.toArray(new View[0]),
                 stage.panels, getResources().getDisplayMetrics().density);
         // Ana ekran her temada koyu: durum çubuğu simgeleri açık renk kalır
         getWindow().getDecorView().setSystemUiVisibility(0);
@@ -472,6 +490,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         overlay.enabled = fx && !Access.still;
         sound.resume();
         stage.energy.settle();
+        if (nav != null) ArmorData.history(this, prefs);
         tabStrip.select(homeTab);
         handler.removeCallbacks(deviceTick);
         handler.post(deviceTick);
@@ -527,6 +546,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         int hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
         FxState.day = hour >= 7 && hour < 19;
         FxState.online = !link.equals("ÇEVRİMDIŞI");
+        if (nav != null) ArmorData.device(this, prefs);
         stage.energy.level(FxState.battery, prefs.getBoolean("fx", true));
         // Efektler kapalıyken saat çalışmaz; bilgiler burada yenilenir
         if (!prefs.getBoolean("fx", true)) {
@@ -547,11 +567,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         LinearLayout upper = wide ? leftColumn : screenRoot, lower = wide ? rightColumn : screenRoot;
         upper.addView(topBar, new LinearLayout.LayoutParams(-1, (int) (dp(72) * Access.text)));
         upper.addView(chipBar, new LinearLayout.LayoutParams(-1, -2));
-        upper.addView(stage, new LinearLayout.LayoutParams(-1, 0, wide ? 1 : 68));
+        upper.addView(stage, new LinearLayout.LayoutParams(-1, 0, wide ? 1 : nav != null ? 73 : 68));
         lower.addView(rateCard, new LinearLayout.LayoutParams(-1, (int) (dp(58) * Access.text)));
         lower.addView(chat, new LinearLayout.LayoutParams(-1, 0, wide ? 1 : 24));
         lower.addView(commandRow, new LinearLayout.LayoutParams(-1, -2));
         lower.addView(tabStrip, new LinearLayout.LayoutParams(-1, -2));
+        if (nav != null) lower.addView(nav, new LinearLayout.LayoutParams(-1, (int) (dp(72) * Access.text)));
         lower.addView(talkBar, new LinearLayout.LayoutParams(-1, -2));
         if (wide) {
             screenRoot.addView(leftColumn, new LinearLayout.LayoutParams(0, -1, 55));
@@ -867,6 +888,46 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private void weather(String city, int tab) {
         startActivity(new Intent(this, WeatherActivity.class).putExtra("city", city).putExtra("tab", tab));
+    }
+
+    /** Robot temasının menü ve çubuk düğmeleri. */
+    private final SideMenu.Pick menuPick = new SideMenu.Pick() {
+        public void pick(int kind) {
+            if (kind == LineIcons.HOME) {
+                closePanel();
+                input.clearFocus();
+                ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE))
+                        .hideSoftInputFromWindow(input.getWindowToken(), 0);
+            } else if (kind == LineIcons.REMINDER) startActivity(new Intent(MainActivity.this, RemindersActivity.class));
+            else if (kind == LineIcons.HISTORY) startActivity(new Intent(MainActivity.this, HistoryActivity.class));
+            else if (kind == LineIcons.GRID)
+                new AlertDialog.Builder(MainActivity.this).setTitle("Tüm özellikler").setItems(TileView.NAMES, new DialogInterface.OnClickListener() {
+                    public void onClick(DialogInterface dialog, int which) { tile(which); }
+                }).show();
+            else tile(kind);
+        }
+    };
+
+    private SideMenu sideMenu() {
+        SideMenu m = new SideMenu(this, false);
+        m.add(LineIcons.HOME, "Ana sayfa", true, menuPick);
+        m.add(TileView.SCAN, "Tara", false, menuPick);
+        m.add(TileView.NEWS, "Haberler", false, menuPick);
+        m.add(TileView.TALK, "Sohbet", false, menuPick);
+        m.add(LineIcons.REMINDER, "Hatırlatıcı", false, menuPick);
+        m.add(TileView.NOTES, "Notlar", false, menuPick);
+        m.add(TileView.SETTINGS, "Ayarlar", false, menuPick);
+        return m;
+    }
+
+    private SideMenu bottomBar() {
+        SideMenu m = new SideMenu(this, true);
+        m.add(LineIcons.HOME, "Ana sayfa", true, menuPick);
+        m.add(TileView.SCAN, "Tara", false, menuPick);
+        m.center(micButton);
+        m.add(LineIcons.HISTORY, "Geçmiş", false, menuPick);
+        m.add(LineIcons.GRID, "Tümü", false, menuPick);
+        return m;
     }
 
     private void tile(int kind) {
@@ -1970,6 +2031,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private void append(String s) {
         chat.add(s);
+        if (nav != null) ArmorData.history(this, prefs);
     }
 
     private TextView label(String s, int size, int color) {
