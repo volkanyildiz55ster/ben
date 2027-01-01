@@ -92,9 +92,10 @@ public class BrainTest {
         eq("sohbet geçmişi", Brain.Type.HISTORY, null);
         if (!"saat kaç".equals(com.volkanyildiz.asistan.Wake.command("Hey Yıldız, saat kaç"))) throw new AssertionError("wake");
         if (!"".equals(com.volkanyildiz.asistan.Wake.command("hey yıldız"))) throw new AssertionError("wake boş");
-        if (!"saat kaç".equals(com.volkanyildiz.asistan.Wake.command("hey nebula saat kaç"))) throw new AssertionError("nebula");
-        if (!"".equals(com.volkanyildiz.asistan.Wake.command("Hey Nebula."))) throw new AssertionError("nebula boş");
-        if (com.volkanyildiz.asistan.Wake.command("nebula bir gaz bulutudur") != null) throw new AssertionError("nebula yanlış");
+        if (!"saat kaç".equals(com.volkanyildiz.asistan.Wake.command("hey yıldız saat kaç"))) throw new AssertionError("yıldız");
+        if (com.volkanyildiz.asistan.Wake.command("hey nebula saat kaç") != null) throw new AssertionError("eski söz");
+        if (!"".equals(com.volkanyildiz.asistan.Wake.command("Hey Yıldız."))) throw new AssertionError("yıldız boş");
+        if (com.volkanyildiz.asistan.Wake.command("yıldız bir gök cismidir") != null) throw new AssertionError("yanlış uyanma");
         if (com.volkanyildiz.asistan.Wake.command("bu gece yıldız çok") != null) throw new AssertionError("wake yanlış");
         if (com.volkanyildiz.asistan.English.match("What time is it?") != com.volkanyildiz.asistan.English.Type.TIME) throw new AssertionError("en");
         if (com.volkanyildiz.asistan.English.match("turn off the flashlight") != com.volkanyildiz.asistan.English.Type.TORCH_OFF) throw new AssertionError("en torch");

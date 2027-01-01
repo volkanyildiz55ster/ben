@@ -1846,9 +1846,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         int state = WakeService.state();
         boolean inApp = prefs.getBoolean("wake", false)
                 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
-        wakeBar.setText(state == WakeService.LISTENING ? "● HEY NEBULA DİNLİYOR · kapatmak için dokunun"
+        wakeBar.setText(state == WakeService.LISTENING ? "● HEY YILDIZ DİNLİYOR · kapatmak için dokunun"
                 : inApp ? "● MİKROFON AÇIK (Hey Yıldız) · kapatmak için dokunun"
-                : "HEY NEBULA BEKLEMEDE · kapatmak için dokunun");
+                : "HEY YILDIZ BEKLEMEDE · kapatmak için dokunun");
         wakeBar.setBackgroundColor(state == WakeService.LISTENING || inApp ? 0xFFB3203A : 0xFF4A4F6A);
         wakeBar.setVisibility(state != WakeService.OFF || inApp ? View.VISIBLE : View.GONE);
     }

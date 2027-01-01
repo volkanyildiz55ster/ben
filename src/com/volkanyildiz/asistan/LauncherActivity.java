@@ -402,7 +402,7 @@ public class LauncherActivity extends Activity {
     private void updateWakeBar() {
         int state = WakeService.state();
         boolean on = state == WakeService.LISTENING;
-        wakeBar.setText(on ? "● HEY NEBULA DİNLİYOR · kapatmak için dokunun" : "HEY NEBULA BEKLEMEDE · kapatmak için dokunun");
+        wakeBar.setText(on ? "● HEY YILDIZ DİNLİYOR · kapatmak için dokunun" : "HEY YILDIZ BEKLEMEDE · kapatmak için dokunun");
         wakeBar.setBackgroundColor(on ? 0xFFB3203A : 0xFF4A4F6A);
         wakeBar.setVisibility(state == WakeService.OFF ? View.GONE : View.VISIBLE);
     }

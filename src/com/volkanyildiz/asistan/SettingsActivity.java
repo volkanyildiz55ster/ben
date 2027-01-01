@@ -140,7 +140,7 @@ public class SettingsActivity extends Activity {
         check("\"Hey Yıldız\" ile uyandır (yalnızca uygulama açıkken)", "wake", false, null);
         nebula();
         check("Yalnızca \"Yıldız\" demek de uyandırsın (yanlışlıkla daha sık tetiklenebilir)", "tekYildiz", false, null);
-        check("\"Hey Nebula\" yalnızca şarjdayken dinlesin", "uyanSarj", true, null);
+        check("\"Hey Yıldız\" yalnızca şarjdayken dinlesin", "uyanSarj", true, null);
         section.addView(text("Arka planda dinleme pili tüketir (henüz ölçülmedi). Ses, telefonun ses tanıma servisine gider ve internete gönderilebilir. Uygulama kapalıyken söz duyulursa bildirime dokunmanız gerekir.", 12, theme.text));
         googleAndPc();
         check("İngilizce sesli mod (English voice mode)", "english", false, null);
@@ -518,7 +518,7 @@ public class SettingsActivity extends Activity {
 
     private void nebula() {
         nebulaBox = new CheckBox(this);
-        nebulaBox.setText("\"Hey Nebula\" arka planda dinleme");
+        nebulaBox.setText("\"Hey Yıldız\" arka planda dinleme");
         nebulaBox.setTextColor(theme.text);
         nebulaBox.setChecked(prefs.getBoolean("nebula", false));
         nebulaBox.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
