@@ -34,7 +34,7 @@ final class Google {
         for (int attempt = 0; ; attempt++) {
             Bundle result = am.getAuthToken(account, SCOPES, (Bundle) null, false, null, null).getResult(20, TimeUnit.SECONDS);
             String token = result.getString(AccountManager.KEY_AUTHTOKEN);
-            if (token == null) throw new SecurityException("izin");
+            if (token == null) throw new Problem("Google izni gerekiyor. Ayarlar'dan hesabı yeniden bağlayın.");
             HttpURLConnection h = (HttpURLConnection) new URL(address).openConnection();
             try {
                 h.setConnectTimeout(8000);
@@ -42,16 +42,39 @@ final class Google {
                 h.setRequestProperty("Authorization", "Bearer " + token);
                 int status = h.getResponseCode();
                 if (status == 401 && attempt == 0) { am.invalidateAuthToken("com.google", token); continue; }
-                if (status != 200) throw new java.io.IOException("Google " + status);
-                InputStream in = h.getInputStream();
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                try {
-                    byte[] buffer = new byte[4096];
-                    for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
-                } finally { in.close(); }
-                return out.toString("UTF-8");
+                if (status != 200) {
+                    // Eksik izinli anahtar önbellekte kalırsa yeniden bağlanmak izin ekranını açmaz
+                    if (status == 401 || status == 403) am.invalidateAuthToken("com.google", token);
+                    String body = "";
+                    try { body = read(h.getErrorStream()); } catch (java.io.IOException e) { /* durum kodu yeterli */ }
+                    throw new Problem(GoogleData.problem(status, body));
+                }
+                return read(h.getInputStream());
             } finally { h.disconnect(); }
         }
+    }
+
+    private static String read(InputStream in) throws java.io.IOException {
+        if (in == null) return "";
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try {
+            byte[] buffer = new byte[4096];
+            for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
+        } finally { in.close(); }
+        return out.toString("UTF-8");
+    }
+
+    /** İletisi kullanıcıya gösterilebilen hata. */
+    private static final class Problem extends Exception {
+        Problem(String text) { super(text); }
+    }
+
+    private static String reason(Exception e) {
+        if (e instanceof Problem) return e.getMessage();
+        // getResult(20 sn) süre dolunca OperationCanceledException atar; burada izin ekranı açılmaz
+        if (e instanceof java.io.IOException || e instanceof android.accounts.OperationCanceledException)
+            return "İnternet bağlantısını kontrol edip yeniden deneyin.";
+        return "Ayarlar'dan Google hesabını yeniden bağlayın.";
     }
 
     static String mail(Context c) {
@@ -62,7 +85,7 @@ final class Google {
                 out.append('\n').append(GoogleData.mail(get(c, base + "/" + java.net.URLEncoder.encode(id, "UTF-8")
                         + "?format=metadata&metadataHeaders=From&metadataHeaders=Subject")));
             return out.length() == 0 ? "Okunmamış e-posta yok." : "Okunmamış e-postalar:" + out;
-        } catch (Exception e) { return "Gmail okunamadı. Ayarlar'dan Google hesabını yeniden bağlayın."; }
+        } catch (Exception e) { return "Gmail okunamadı. " + reason(e); }
     }
 
     static String agenda(Context c, int day) {
@@ -81,6 +104,6 @@ final class Google {
                     + "?singleEvents=true&orderBy=startTime&maxResults=15&timeMin=" + utc.format(start.getTime())
                     + "&timeMax=" + utc.format(end.getTime())));
             return events.isEmpty() ? name + " takvimde etkinlik yok." : name + " takvimde:" + events;
-        } catch (Exception e) { return "Google Takvim okunamadı. Ayarlar'dan Google hesabını yeniden bağlayın."; }
+        } catch (Exception e) { return "Google Takvim okunamadı. " + reason(e); }
     }
 }

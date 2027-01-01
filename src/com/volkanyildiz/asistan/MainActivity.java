@@ -111,13 +111,17 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     /** Onay bekleyen güvenlik cihazı işlemi. */
     private HomeApi.Command pendingHome;
     private final ArrayList<String> chain = new ArrayList<String>();
+    /** Yapay zekânın seçtiği, onay bekleyen işlem; ekrandaki düğmeyle ya da sesle onaylanır. */
+    private Runnable pendingAction;
+    private AlertDialog actionDialog;
+    private long askedAction;
     private TextView wakeBar;
     private long askedHome;
     private LinearLayout chips;
     private final Mic wakeMic = new Mic();
     private final Handler handler = new Handler();
     private boolean listenRequested;
-    private String pendingCommand;
+    private Brain.Reply pendingPermission;
     private final Runnable wakeTick = new Runnable() {
         public void run() {
             if (!resumed) return;
@@ -467,7 +471,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 runOnUiThread(new Runnable() {
                     public void run() {
                         hud.setState(FxState.IDLE);
-                        if (resumed && !busy && (talking || byVoice && (prefs.getBoolean("loop", false) || pendingHome != null)) && !mic.listening()) listen();
+                        if (resumed && !busy && (talking || byVoice && (prefs.getBoolean("loop", false) || pendingHome != null || pendingAction != null)) && !mic.listening()) listen();
                     }
                 });
             }
@@ -746,7 +750,14 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         } finally { in.close(); }
     }
 
-    private void ask(final String question, final Uri image, final String mime) {
+    private void ask(String question, Uri image, String mime) { ask(question, image, mime, false); }
+
+    /** Serbest cümle: yapay zekâ yanıt verebilir ya da uygulamanın eylemlerinden birini seçebilir. */
+    private void askOrAct(String command) {
+        ask(command, null, "image/jpeg", prefs.getBoolean("serbest", true) && persona != Persona.WRITER && persona != Persona.TRANSLATOR);
+    }
+
+    private void ask(final String question, final Uri image, final String mime, final boolean actions) {
         final boolean toList = listNext, plain = plainNext || listNext || mime.startsWith("audio");
         final boolean copy = copyNext || persona == Persona.WRITER && !plain;
         final boolean translated = persona == Persona.TRANSLATOR && !plain;
@@ -760,27 +771,36 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         final String model = prefs.getString("model", Gemini.DEFAULT_MODEL);
         final ArrayList<String[]> turns = new ArrayList<String[]>(history);
         turns.add(new String[]{"user", question});
+        final boolean home = prefs.getBoolean("ev", true) && !HomeApi.devices(prefs.getString("evCihazlar", "")).isEmpty();
+        final boolean pc = !prefs.getString("pcAdres", "").trim().isEmpty();
         busy = true;
         hud.setState(FxState.THINKING);
         final long asked = System.currentTimeMillis();
         new Thread(new Runnable() {
             public void run() {
                 String text = null, error = null;
+                Gemini.Answer decision = null;
                 try {
                     Gemini.role = role;
                     Gemini.chatty = chatty;
                     Gemini.spoken = aloud;
-                    text = Gemini.ask(Gemini.BASE, key, model, turns,
+                    if (actions) {
+                        long now = System.currentTimeMillis();
+                        decision = Gemini.decide(Gemini.BASE, key, model, turns, Actions.tools(home, pc), Actions.instruction(now));
+                        text = decision.text;
+                    } else text = Gemini.ask(Gemini.BASE, key, model, turns,
                             image == null ? null : mime.startsWith("audio") ? bytes(image) : encode(image), mime);
                 } catch (Gemini.ApiException e) { error = e.getMessage(); }
                 catch (Exception e) { error = Gemini.explain(e, key); }
                 catch (OutOfMemoryError e) { error = "Görsel çok büyük."; }
                 final String reply = text, problem = error;
+                final Gemini.Answer chosen = decision;
                 runOnUiThread(new Runnable() {
                     public void run() {
                         if (isDestroyed()) return;
                         busy = false;
                         hud.setState(FxState.IDLE);
+                        if (chosen != null && chosen.action != null) { act(question, chosen); return; }
                         if (reply == null) { answer(problem); return; }
                         FxState.lastReplyMs = System.currentTimeMillis() - asked;
                         FxState.replies++;
@@ -887,10 +907,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             return;
         }
         if (request == PHONE && results.length > 0) {
-            String command = pendingCommand;
-            pendingCommand = null;
+            Brain.Reply waiting = pendingPermission;
+            pendingPermission = null;
             if (results[0] != PackageManager.PERMISSION_GRANTED) answer("İzin verilmedi. Telefonun uygulama ayarlarından açabilirsiniz.");
-            else if (command != null) withPermission(command, Brain.handle(command));
+            else if (waiting != null) withPermission(waiting);
             return;
         }
         if (request == MIC && results.length > 0) {
@@ -1386,6 +1406,15 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 return;
             }
         }
+        if (pendingAction != null) {
+            Runnable waiting = pendingAction;
+            closeConfirm();
+            if (System.currentTimeMillis() - askedAction < 30000) {
+                if (HomeApi.confirmed(command)) waiting.run();
+                else answer("Onaylanmadı, işlem yapılmadı.");
+                return;
+            }
+        }
         if (pendingReminder != null) {
             String first = pendingReminder;
             pendingReminder = null;
@@ -1403,25 +1432,122 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             return;
         }
         final PcLink.Command pc = PcLink.match(command);
-        if (pc != null) {
-            new Thread(new Runnable() {
-                public void run() {
-                    final String said = PcLink.send(prefs.getString("pcAdres", ""), 8756, prefs.getString("pcKod", ""), pc);
-                    runOnUiThread(new Runnable() { public void run() { answer(said); } });
-                }
-            }).start();
-            return;
-        }
+        if (pc != null) { computer(pc); return; }
         if (prefs.getBoolean("ev", true)) {
             HomeApi.Command device = HomeApi.match(command, HomeApi.devices(prefs.getString("evCihazlar", "")));
-            if (device != null) {
-                if (!device.security) { home(device); return; }
-                pendingHome = device;
-                askedHome = System.currentTimeMillis();
-                answer(device.device.name + (device.on ? " açılacak." : " kapatılacak.") + " Onaylıyorsanız \"onaylıyorum\" deyin.");
-                return;
-            }
+            if (device != null) { device(device); return; }
         }
+        // Sabit kalıp isteği anladı ama saati ya da süreyi okuyamadı
+        if (r.unclear && !prefs.getString("key", "").isEmpty() && prefs.getBoolean("serbest", true)
+                && persona != Persona.WRITER) { askOrAct(command); return; }
+        if (r.type == Brain.Type.APP && !prefs.getString("key", "").isEmpty()) {
+            if (!openApp(r.text)) askOrAct(command);
+            return;
+        }
+        // Anahtar varsa sohbeti yapay zekâ sürdürür; yoksa hazır karşılık
+        if (r.type == Brain.Type.SMALLTALK && !prefs.getString("key", "").isEmpty()) { askOrAct(command); return; }
+        perform(r);
+    }
+
+    private void computer(final PcLink.Command pc) {
+        new Thread(new Runnable() {
+            public void run() {
+                final String said = PcLink.send(prefs.getString("pcAdres", ""), 8756, prefs.getString("pcKod", ""), pc);
+                runOnUiThread(new Runnable() { public void run() { answer(said); } });
+            }
+        }).start();
+    }
+
+    /** Kilit, alarm gibi güvenlik cihazlarında önce onay ister. */
+    private void device(HomeApi.Command device) {
+        if (!device.security) { home(device); return; }
+        pendingHome = device;
+        askedHome = System.currentTimeMillis();
+        answer(device.device.name + (device.on ? " açılacak." : " kapatılacak.") + " Onaylıyorsanız \"onaylıyorum\" deyin.");
+    }
+
+    /** Yapay zekânın seçtiği eylemi denetler, gerekiyorsa onaylatır ve çalıştırır. Sonuç Gemini'ye gönderilmez. */
+    private void act(String command, Gemini.Answer chosen) {
+        final Actions.Call call = Actions.resolve(chosen.action, chosen.args, System.currentTimeMillis());
+        if (!resumed) { append("Asistan: Ekrandan ayrıldığınız için işlem yapılmadı."); return; }
+        if (chosen.others > 0) append("Tek seferde bir işlem yapabiliyorum; diğerlerini ayrıca söyleyin.");
+        if (call.problem != null) { answer(call.problem); return; }
+        if (call.pc != null) { computer(call.pc); return; }
+        if (call.home != null) {
+            HomeApi.Command device = HomeApi.match(call.home, HomeApi.devices(prefs.getString("evCihazlar", "")));
+            if (device == null) answer("Bu cihazı akıllı ev listenizde bulamadım.");
+            else device(device);
+            return;
+        }
+        if (call.reminder != null) {
+            if (!Reminders.enabled(this)) answer("Hatırlatıcılar ayarlardan kapalı.");
+            else if (call.reminder.question != null) question(command, call.reminder.question);
+            else confirmReminder(call.reminder);
+            return;
+        }
+        if (call.confirm == null) { performChosen(call); return; }
+        confirm(call.confirm, "Onayla", new Runnable() { public void run() { performChosen(call); } });
+    }
+
+    private void performChosen(Actions.Call call) {
+        Brain.Reply r = call.reply;
+        if (r.type == Brain.Type.ADD_EVENT) insertEvent(r.text, call.when);
+        else if (r.type == Brain.Type.NOTE_CLEAR && Notes.enabled(this)) clearNotes();
+        else if (r.type == Brain.Type.SHOP_CLEAR) clearShopping();
+        else if (r.type == Brain.Type.SHOP_ADD) {
+            String shopping = prefs.getString("shopping", "");
+            for (String item : r.text.split(",")) shopping = Info.add(shopping, item);
+            prefs.edit().putString("shopping", shopping).apply();
+            answer(r.text + " listeye eklendi.");
+        } else perform(r);
+    }
+
+    /** İşlem, düğmeye basılınca ya da 30 saniye içinde "onaylıyorum" denince çalışır. */
+    private void confirm(String question, String button, final Runnable action) {
+        closeConfirm();
+        pendingAction = action;
+        askedAction = System.currentTimeMillis();
+        actionDialog = new AlertDialog.Builder(this).setMessage(question)
+                .setPositiveButton(button, new DialogInterface.OnClickListener() {
+                    public void onClick(DialogInterface d, int w) {
+                        if (pendingAction != action) return;
+                        closeConfirm();
+                        if (mic.listening()) stopMic();
+                        action.run();
+                    }
+                })
+                .setNegativeButton("Vazgeç", new DialogInterface.OnClickListener() {
+                    public void onClick(DialogInterface d, int w) { d.cancel(); }
+                })
+                .setOnCancelListener(new DialogInterface.OnCancelListener() {
+                    public void onCancel(DialogInterface d) {
+                        if (pendingAction != action) return;
+                        closeConfirm();
+                        if (mic.listening()) stopMic();
+                        append("Asistan: Vazgeçildi, işlem yapılmadı.");
+                    }
+                }).show();
+        answer(question + " Onaylıyorsanız \"onaylıyorum\" deyin.");
+    }
+
+    private void closeConfirm() {
+        AlertDialog open = actionDialog;
+        pendingAction = null;
+        actionDialog = null;
+        if (open != null) open.dismiss();
+    }
+
+    private void clearNotes() {
+        Notes.clear(this, Notes.NOTES);
+        answer("Notlar silindi.");
+    }
+
+    private void clearShopping() {
+        prefs.edit().remove("shopping").apply();
+        answer("Liste temizlendi.");
+    }
+
+    private void perform(Brain.Reply r) {
         switch (r.type) {
             case TIME: answer("Saat " + new SimpleDateFormat("HH:mm", TR).format(new Date())); break;
             case DATE: answer("Bugün " + new SimpleDateFormat("d MMMM yyyy, EEEE", TR).format(new Date())); break;
@@ -1457,12 +1583,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             case SIM: answer(r.text); simulate(r.hour); break;
             case UPDATE: Updater.check(this, Updater.address(prefs), true); break;
             case APP:
-                if (openApp(r.text)) break;
-                if (prefs.getString("key", "").isEmpty()) answer("Bu adda bir uygulama bulamadım.");
-                else ask(command, null);
+                if (!openApp(r.text)) answer("Bu adda bir uygulama bulamadım.");
                 break;
             case AI:
-                if (!prefs.getString("key", "").isEmpty()) ask(r.text, null);
+                if (!prefs.getString("key", "").isEmpty()) askOrAct(r.text);
                 else open(web("https://www.google.com/search?q=" + Uri.encode(r.text)), "Anahtar girilmediği için internette arıyorum.");
                 break;
             case LOCATION: locate(r.hour == 1); break;
@@ -1498,17 +1622,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 new AlertDialog.Builder(this).setMessage("Alışveriş listesi silinsin mi?")
                         .setPositiveButton("Sil", new DialogInterface.OnClickListener() {
                             public void onClick(DialogInterface d, int w) {
-                                prefs.edit().remove("shopping").apply();
-                                answer("Liste temizlendi.");
+                                clearShopping();
                             }
                         }).setNegativeButton("Vazgeç", null).show();
                 break;
             case TALK: talk(true); break;
-            case SMALLTALK:
-                // Anahtar varsa sohbeti yapay zekâ sürdürür; yoksa hazır karşılık
-                if (prefs.getString("key", "").isEmpty()) answer(r.text);
-                else ask(command, null);
-                break;
             case PERSONA:
                 if (r.hour < 0) { models(); break; }
                 prefs.edit().putInt("persona", r.hour).apply();
@@ -1529,9 +1647,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             case HISTORY: startActivity(new Intent(this, HistoryActivity.class)); break;
             case AGENDA:
                 if (Google.connected(this)) google(r.hour);
-                else withPermission(command, r);
+                else withPermission(r);
                 break;
-            case CALL_CONTACT: case MESSAGE: withPermission(command, r); break;
+            case CALL_CONTACT: case MESSAGE: withPermission(r); break;
             case ADD_EVENT: addEvent(r); break;
             case REMIND: remind(r.text); break;
             case REMIND_LIST: reminderList(); break;
@@ -1567,8 +1685,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 new AlertDialog.Builder(this).setMessage("Tüm notlar silinsin mi?")
                         .setPositiveButton("Sil", new DialogInterface.OnClickListener() {
                             public void onClick(DialogInterface d, int w) {
-                                Notes.clear(MainActivity.this, Notes.NOTES);
-                                answer("Notlar silindi.");
+                                clearNotes();
                             }
                         }).setNegativeButton("Vazgeç", null).show();
         }
@@ -1652,18 +1769,17 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         hud.setState(FxState.IDLE);
                         if (r == null) answer(problem);
                         else if (r.question != null) question(command, r.question);
-                        else {
-                            String what = r.text + ": " + ReminderParser.describe(r.when, r.days);
-                            answer(what + ". Kurayım mı?");
-                            new AlertDialog.Builder(MainActivity.this).setMessage(what)
-                                    .setPositiveButton("Kur", new DialogInterface.OnClickListener() {
-                                        public void onClick(DialogInterface d, int w) { setReminder(r); }
-                                    }).setNegativeButton("Vazgeç", null).show();
-                        }
+                        else confirmReminder(r);
                     }
                 });
             }
         }).start();
+    }
+
+    /** Zamanı yapay zekâ çözdüyse yanlış kurulmasın diye önce gösterilir. */
+    private void confirmReminder(final ReminderParser.Result r) {
+        confirm(r.text + ": " + ReminderParser.describe(r.when, r.days) + ". Kurayım mı?", "Kur",
+                new Runnable() { public void run() { setReminder(r); } });
     }
 
     private void setReminder(ReminderParser.Result r) {
@@ -1700,7 +1816,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     /** Zincirin sıradaki komutu, öncekinin yanıtı bitince çalışır; onay sorulursa zincir durur. */
     private final Runnable chainStep = new Runnable() {
         public void run() {
-            if (!resumed || pendingHome != null || pendingReminder != null) { chain.clear(); return; }
+            if (!resumed || pendingHome != null || pendingAction != null || pendingReminder != null) { chain.clear(); return; }
             if (chain.isEmpty()) return;
             if (busy || tts != null && tts.isSpeaking()) { handler.postDelayed(this, 500); return; }
             MainActivity.this.run(chain.remove(0));
@@ -1757,10 +1873,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         } catch (RuntimeException e) { wakeMic.cancel(); }
     }
 
-    private void withPermission(String command, Brain.Reply r) {
+    private void withPermission(Brain.Reply r) {
         String needed = r.type == Brain.Type.AGENDA ? Manifest.permission.READ_CALENDAR : Manifest.permission.READ_CONTACTS;
         if (checkSelfPermission(needed) != PackageManager.PERMISSION_GRANTED) {
-            pendingCommand = command;
+            pendingPermission = r;
             requestPermissions(new String[]{needed}, PHONE);
             return;
         }
@@ -1790,14 +1906,17 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private void addEvent(Brain.Reply r) {
         Calendar begin = Calendar.getInstance();
         if (r.text.startsWith("1")) begin.add(Calendar.DAY_OF_MONTH, 1);
-        Intent i = new Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI).putExtra("title", r.text.substring(1));
-        if (r.hour >= 0) {
-            begin.set(Calendar.HOUR_OF_DAY, r.hour);
-            begin.set(Calendar.MINUTE, r.minute);
-            begin.set(Calendar.SECOND, 0);
-            i.putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, begin.getTimeInMillis())
-                    .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, begin.getTimeInMillis() + 3600000);
-        }
+        begin.set(Calendar.HOUR_OF_DAY, Math.max(0, r.hour));
+        begin.set(Calendar.MINUTE, r.minute);
+        begin.set(Calendar.SECOND, 0);
+        insertEvent(r.text.substring(1), r.hour < 0 ? -1 : begin.getTimeInMillis());
+    }
+
+    /** begin < 0: zaman takvimde seçilir. */
+    private void insertEvent(String title, long begin) {
+        Intent i = new Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI).putExtra("title", title);
+        if (begin >= 0) i.putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, begin)
+                .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, begin + 3600000);
         open(i, "Etkinlik hazır. Takvimde kaydedin.");
     }
 
@@ -1945,6 +2064,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
 
     @Override protected void onDestroy() {
+        closeConfirm();
         if (sound != null) sound.release();
         locator.cancel();
         mic.cancel();

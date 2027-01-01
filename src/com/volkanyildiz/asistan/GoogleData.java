@@ -44,6 +44,15 @@ public final class GoogleData {
         return out.toString();
     }
 
+    /** Google'ın hata yanıtından kullanıcının ne yapması gerektiğini çıkarır. */
+    public static String problem(int status, String body) {
+        if (body.contains("SERVICE_DISABLED") || body.contains("accessNotConfigured"))
+            return "Bu API Google Cloud projesinde açık değil. Açıp birkaç dakika sonra yeniden deneyin.";
+        if (status == 401 || body.contains("ACCESS_TOKEN_SCOPE_INSUFFICIENT") || body.contains("insufficientPermissions"))
+            return "Google izni eksik. Ayarlar'dan hesabı yeniden bağlayıp istenen izinlerin hepsini işaretleyin.";
+        return "Google hata verdi (" + status + "). Biraz sonra yeniden deneyin.";
+    }
+
     private static String hour(String iso) {
         try {
             String s = iso.replaceFirst("\\.\\d+", "").replaceFirst("Z$", "+0000").replaceFirst("([+-]\\d\\d):(\\d\\d)$", "$1$2");
