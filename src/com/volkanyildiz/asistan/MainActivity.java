@@ -67,8 +67,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private StageLayout stage;
     private HeaderView header;
     private FxCommandRing commandRow;
-    private GlowTabStrip tabStrip;
-    private View homeTab;
     private RateCard rateCard;
     private FxOverlay overlay;
     private FxSound sound;
@@ -161,14 +159,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         FrameLayout top = new FrameLayout(this);
         header = new HeaderView(this);
         top.addView(header, new FrameLayout.LayoutParams(-1, -1));
-        TextView gear = label("⚙", 22, accent);
-        gear.setContentDescription("Ayarlar");
-        gear.setPadding(dp(12), dp(6), dp(12), dp(10));
-        FxTouch.ripple(gear, null, FxDraw.TEAL);
-        gear.setOnClickListener(new View.OnClickListener() {
+        gear = new IconView(this, "ayarlar", "Ayarlar", false, 30, new View.OnClickListener() {
             public void onClick(View v) { FxTouch.tick(v); settings(); }
         });
-        FrameLayout.LayoutParams gearAt = new FrameLayout.LayoutParams(-2, -2, Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        gear.setVisibility(View.GONE);
+        FrameLayout.LayoutParams gearAt = new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         gearAt.rightMargin = dp(6);
         top.addView(gear, gearAt);
         root.addView(top, new LinearLayout.LayoutParams(-1, dp(72)));
@@ -277,88 +272,18 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 spark(v); FxSound.key(); if (!busy) listen(); }
         });
 
-        final GlowTabStrip strip = new GlowTabStrip(this);
-        tabStrip = strip;
-        int[] order = {TileView.CAMERA, TileView.TALK, 0, TileView.MONEY, TileView.PRAYER, TileView.NEWS, TileView.SHOP,
-                TileView.RECORD, TileView.SCAN, 1, 4, 5, 6, 7, 8};
-        for (int i = 0; i < order.length; i++) {
-            final int kind = order[i];
-            TileView tile = new TileView(this, kind, FxSkin.theme());
-            tile.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) {
-                    FxTouch.tick(v);
-                    spark(v);
-                    strip.select(v);
-                    tile(kind);
-                }
-            });
-            FxLiquid.attach(tile);
-            if (state == null && prefs.getBoolean("fx", true)) {
-                tile.setAlpha(0);
-                tile.setTranslationY(dp(60));
-                tile.animate().alpha(1).translationY(0).setStartDelay(200 + i * 40).setDuration(350);
-            }
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(72), dp(64));
-            lp.setMargins(dp(3), dp(3), dp(3), dp(6));
-            strip.tabs.addView(tile, lp);
-            if (kind == TileView.TALK) // uzun basınca geçmiş
-                tile.setOnLongClickListener(new View.OnLongClickListener() {
-                    public boolean onLongClick(View v) {
-                        startActivity(new Intent(MainActivity.this, HistoryActivity.class));
-                        return true;
-                    }
-                });
-            if (kind == TileView.TALK) {
-                homeTab = tile;
-                strip.select(tile);
-            }
-        }
-        more = new LinearLayout(this);
-        more.setOrientation(LinearLayout.VERTICAL);
-        more.addView(chipStrip);
-        more.addView(strip);
-
-        LinearLayout sheet = new LinearLayout(this);
-        sheet.setOrientation(LinearLayout.VERTICAL);
-        String[] actions = {"Telefon", "Haberler", "Sohbet", "Hatırlatıcı", "Notlar", "Kamera", "Tara", "Geçmiş"};
-        int[] icons = {Hud.PHONE, Hud.NEWS, Hud.CHAT, Hud.BELL, Hud.NOTE, Hud.CAMERA, Hud.SCAN, Hud.HISTORY};
-        LinearLayout quick = null;
-        for (int i = 0; i < actions.length; i++) {
-            final int item = i;
-            if (i % 4 == 0) {
-                quick = new LinearLayout(this);
-                quick.setPadding(dp(4), 0, dp(4), 0);
-                sheet.addView(quick, new LinearLayout.LayoutParams(-1, (int) (dp(78) * Access.text)));
-            }
-            HudButton card = new HudButton(this, HudButton.QUICK, icons[i], actions[i], new View.OnClickListener() {
-                public void onClick(View v) {
-                    FxTouch.tick(v);
-                    spark(v);
-                    if (item == 0) dial();
-                    else if (item == 1) tile(TileView.NEWS);
-                    else if (item == 2) { if (!busy) talk(true); }
-                    else if (item == 3) startActivity(new Intent(MainActivity.this, RemindersActivity.class));
-                    else if (item == 4) tile(TileView.NOTES);
-                    else if (item == 5) camera();
-                    else if (item == 6) scan();
-                    else startActivity(new Intent(MainActivity.this, HistoryActivity.class));
-                }
-            });
-            FxLiquid.attach(card);
-            quick.addView(card, new LinearLayout.LayoutParams(0, -1, 1));
-        }
-
-        sheet.addView(more);
-        menu = new ScrollView(this);
-        menu.addView(sheet);
+        menu = new MenuView(this, chipStrip, new MenuView.Pick() {
+            public void open(String item) { feature(item); }
+            public void category(int index) { stage.cards(index == MenuView.INFO); }
+        });
         menu.setVisibility(View.GONE);
 
         dock = new LinearLayout(this);
         dock.setPadding(dp(14), 0, dp(14), 0);
-        keyButton = new HudButton(this, HudButton.ROUND, Hud.KEYS, "Yazarak komut ver", new View.OnClickListener() {
+        keyButton = new IconView(this, "klavye", "Yazarak komut ver", false, 44, new View.OnClickListener() {
             public void onClick(View v) { FxTouch.tick(v); keyboard(commandRow.getVisibility() != View.VISIBLE); }
         });
-        menuButton = new HudButton(this, HudButton.ROUND, Hud.MORE, "Menü", new View.OnClickListener() {
+        menuButton = new IconView(this, "menu", "Menü", false, 40, new View.OnClickListener() {
             public void onClick(View v) { FxTouch.tick(v); drawer(menu.getVisibility() != View.VISIBLE); }
         });
         dock.addView(keyButton, new LinearLayout.LayoutParams(0, -1, 1));
@@ -374,6 +299,17 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         LinearLayout bar = new LinearLayout(this);
         bar.addView(past, new LinearLayout.LayoutParams(0, -2, 1));
         bar.addView(finish, new LinearLayout.LayoutParams(0, -2, 1));
+        for (Button b : new Button[]{past, finish}) {
+            GradientDrawable pill = new GradientDrawable();
+            pill.setCornerRadius(dp(24));
+            pill.setColor(FxSkin.bar);
+            FxTouch.ripple(b, pill, FxDraw.TEAL);
+            b.setAllCaps(false);
+            b.setTypeface(FxDraw.SANS);
+            b.setTextSize(16);
+            b.setTextColor(Hud.TEXT);
+            ((LinearLayout.LayoutParams) b.getLayoutParams()).setMargins(dp(8), dp(4), dp(8), dp(12));
+        }
         bar.setVisibility(View.GONE);
         root.addView(bar);
         talkBar = bar;
@@ -416,7 +352,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         for (HoloPanel panel : stage.panels) clock.add(panel);
         clock.add(commandRow);
         clock.add(micButton);
-        clock.add(tabStrip);
         if (state == null && prefs.getBoolean("fx", true) && !listenRequested && !Access.still) {
             boot = new BootView(this, new Runnable() {
                 public void run() { stage.arrive(); }
@@ -517,7 +452,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if (fx) clock.start(); else clock.stop();
         overlay.enabled = fx && !Access.still;
         sound.resume();
-        tabStrip.select(homeTab);
         handler.removeCallbacks(deviceTick);
         handler.post(deviceTick);
         caption();
@@ -641,14 +575,14 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
 
     private boolean swallow;
-    private LinearLayout more, dock;
-    private ScrollView menu;
-    private View menuButton, keyButton;
+    private LinearLayout dock;
+    private MenuView menu;
+    private View menuButton, keyButton, gear;
     private FrameLayout talkArea;
     private CaptionView caption;
     private WaveView wave;
 
-    /** Menü: bilgi kartları, hızlı düğmeler, tüm kategoriler ve asistan kısayolları. */
+    /** Menüyü kategorilerden başlayarak açar ya da kapatır. */
     /** Telefonun arama ekranını açar; aramayı kullanıcı başlatır. */
     private void dial() {
         try { startActivity(new Intent(Intent.ACTION_DIAL)); }
@@ -659,7 +593,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         menu.setVisibility(show ? View.VISIBLE : View.GONE);
         talkArea.setVisibility(show ? View.GONE : View.VISIBLE);
         wave.setVisibility(show ? View.GONE : View.VISIBLE);
-        stage.cards(show);
+        if (show) menu.show(-1); else stage.cards(false);
+        // Kurucu yazısı ve ayarlar yalnızca menü açıkken görünür
+        gear.setVisibility(show ? View.VISIBLE : View.GONE);
+        header.full(show);
         menuButton.setSelected(show);
     }
 
@@ -956,31 +893,44 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         startActivity(new Intent(this, WeatherActivity.class).putExtra("city", city).putExtra("tab", tab));
     }
 
-    private void tile(int kind) {
-        switch (kind) {
-            case TileView.WEATHER: weather("", 0); break;
-            case TileView.LOCATION: locate(false); break;
-            case TileView.SHARE: locate(true); break;
-            case TileView.SIM: simulate(0); break;
-            case TileView.IMAGE: pickImage(); break;
-            case TileView.CAMERA: camera(); break;
-            case TileView.VOICE: voiceSettings(); break;
-            case TileView.THEME: themes(); break;
-            case TileView.NOTES:
+    private void feature(String item) {
+        switch (item) {
+            case "sohbet": if (!busy) talk(true); break;
+            case "telefon": dial(); break;
+            case "ceviri": translator(""); break;
+            case "konum_paylas": locate(true); break;
+            case "ozet": command("günlük özet"); break;
+            case "hava": weather("", 0); break;
+            case "haber": command("haberler"); break;
+            case "doviz": command("döviz"); break;
+            case "namaz": command("namaz vakitleri"); break;
+            case "hatirlatici": startActivity(new Intent(this, RemindersActivity.class)); break;
+            case "notlar":
                 if (Notes.enabled(this)) startActivity(new Intent(this, NotesActivity.class));
                 else answer("Notlar özelliği ayarlardan kapalı.");
                 break;
-            case TileView.MONEY: if (!busy) { byVoice = false; run("döviz"); } break;
-            case TileView.PRAYER: if (!busy) { byVoice = false; run("namaz vakitleri"); } break;
-            case TileView.NEWS: if (!busy) { byVoice = false; run("haberler"); } break;
-            case TileView.SHOP: startActivity(new Intent(this, ShoppingActivity.class)); break;
-            case TileView.TALK: talk(true); break;
-            case TileView.MODELS: models(); break;
-            case TileView.RECORD: record(); break;
-            case TileView.SCAN: scan(); break;
-            case TileView.WALL: wallpaper(); break;
-            default: settings();
+            case "liste": startActivity(new Intent(this, ShoppingActivity.class)); break;
+            case "kayit": record(); break;
+            case "gecmis": startActivity(new Intent(this, HistoryActivity.class)); break;
+            case "kamera": camera(); break;
+            case "belge": scan(); break;
+            case "gorsel": pickImage(); break;
+            case "duvar": wallpaper(); break;
+            case "akilli_ev": startActivity(new Intent(this, HomeActivity.class)); break;
+            case "konum": locate(false); break;
+            case "simulasyon": simulate(0); break;
+            case "modeller": models(); break;
+            case "ses": voiceSettings(); break;
+            case "tema": themes(); break;
+            case "ayarlar": settings(); break;
+            default: throw new IllegalArgumentException(item);
         }
+    }
+
+    private void command(String command) {
+        if (busy) return;
+        byVoice = false;
+        run(command);
     }
 
     private Button button(String text, View.OnClickListener l) {
@@ -1260,7 +1210,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     @Override public void onBackPressed() {
         if (FxOrbitMenu.close() || closePanel()) return;
-        if (menu.getVisibility() == View.VISIBLE) { drawer(false); return; }
+        if (menu.getVisibility() == View.VISIBLE) { if (!menu.back()) drawer(false); return; }
         if (commandRow.getVisibility() == View.VISIBLE) { keyboard(false); return; }
         if (talking) talk(false);
         else super.onBackPressed();
@@ -2010,13 +1960,14 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         FxState.accent = color & 0x00FFFFFF;
         FxState.founder = "Kurucu: Volkan Yıldız" + (chosen == 0 ? "" : "  •  " + m.name);
         chips.removeAllViews();
+        chipBar.setVisibility(chosen == 0 ? View.GONE : View.VISIBLE); // Yıldız'ın kısayolları Bilgi kategorisinde
         for (int i = 0; i < m.actions.length; i++) {
             final String action = m.actions[i][1];
             boolean selected = action.startsWith("lang:") && action.endsWith("|" + prefs.getString("langCode", "en"));
             TextView chip = label(m.actions[i][0], 13, selected ? 0xFF06121C : 0xFFDDEBFF);
             chip.setPadding(dp(14), dp(8), dp(14), dp(8));
             GradientDrawable shape = new GradientDrawable();
-            shape.setCornerRadii(new float[]{dp(14), dp(14), dp(3), dp(3), dp(14), dp(14), dp(3), dp(3)});
+            shape.setCornerRadius(dp(18));
             shape.setColor(selected ? color : (color & 0x00FFFFFF) | 0x22000000);
             shape.setStroke(dp(1), (color & 0x00FFFFFF) | 0xAA000000);
             FxTouch.ripple(chip, shape, color);

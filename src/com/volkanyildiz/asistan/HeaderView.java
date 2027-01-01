@@ -4,10 +4,11 @@ import android.content.Context;
 import android.graphics.*;
 import android.view.View;
 
-/** Üst başlık: solda ad ve kurucu, sağda saat ve asistanın durumu. */
+/** Üst başlık: ad ve saat. Kurucu yazısı menü açıkken, durum yalnızca söyleyecek bir şey varken görünür. */
 final class HeaderView extends View {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float d;
+    private boolean full;
     private int taps;
     private long lastTap;
     Runnable secret;
@@ -16,6 +17,12 @@ final class HeaderView extends View {
         super(c);
         d = c.getResources().getDisplayMetrics().density;
         setContentDescription("Yıldız Asistan, Kurucu: Volkan Yıldız");
+    }
+
+    /** Menü açıkken kurucu yazısı ve ayarlar düğmesinin yeri açılır. */
+    void full(boolean on) {
+        full = on;
+        invalidate();
     }
 
     /** Ada art arda 5 dokunuş. */
@@ -44,13 +51,13 @@ final class HeaderView extends View {
         p.setTypeface(FxDraw.SANS_BOLD);
         line(c, "Yıldız", 20 * d, h * .46f, 22 * k, split - 24 * d, 0xFF000000 | FxDraw.ICE);
         p.setTypeface(FxDraw.SANS);
-        line(c, FxState.founder, 20 * d, h * .74f, 12 * k, split - 24 * d, FxSkin.dim);
+        if (full) line(c, FxState.founder, 20 * d, h * .74f, 12 * k, split - 24 * d, FxSkin.dim);
 
-        float right = w - 54 * d, room = right - split - 6 * d;
+        float right = w - (full ? 54 : 20) * d, room = right - split - 6 * d;
         boolean idle = FxState.state == FxState.IDLE;
         p.setTextAlign(Paint.Align.RIGHT);
         line(c, FxState.clock, right, h * .46f, 18 * k, room, 0xFF000000 | FxDraw.ICE);
-        line(c, !FxState.online ? "Çevrimdışı" : idle ? "Çevrimiçi" : FxState.NAMES[FxState.state], right, h * .74f, 12 * k, room,
+        if (full || !idle || !FxState.online) line(c, !FxState.online ? "Çevrimdışı" : idle ? "Çevrimiçi" : FxState.NAMES[FxState.state], right, h * .74f, 12 * k, room,
                 FxState.online ? 0xFF000000 | FxState.color() : 0xFFFF7A6B);
     }
 

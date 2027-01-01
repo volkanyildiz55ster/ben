@@ -6,14 +6,16 @@ import android.view.View;
 
 /** Mikrofon düğmesi: dinlerken nabız gibi atar ve çevresine ses dalgası halkaları yayar. */
 public class MicButton extends View {
-    private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final RectF box = new RectF();
+    private final Bitmap icon;
     private LinearGradient calm, hot;
     private boolean active;
     private float level;
 
     public MicButton(Context c) {
         super(c);
+        icon = IconView.load(c, "mikrofon");
         setClickable(true);
         setFocusable(true);
         setContentDescription("Mikrofon");
@@ -55,15 +57,6 @@ public class MicButton extends View {
         p.setShader(active ? hot : calm);
         c.drawCircle(x, y, b, p);
         p.setShader(null);
-        p.setColor(0xFF050B22);
-        b *= .62f; // simge
-        box.set(x - b * .19f, y - b * .5f, x + b * .19f, y + b * .12f);
-        c.drawRoundRect(box, b * .19f, b * .19f, p);
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(b * .1f);
-        p.setStrokeCap(Paint.Cap.ROUND);
-        box.set(x - b * .36f, y - b * .37f, x + b * .36f, y + b * .29f);
-        c.drawArc(box, 0, 180, false, p);
-        c.drawLine(x, y + b * .29f, x, y + b * .5f, p);
+        IconView.draw(c, p, box, icon, x, y, b * .6f);
     }
 }

@@ -131,7 +131,7 @@ public class SettingsActivity extends Activity {
         check("Buton sesleri", "sndKeys", true, null);
         check("Hafif uzay ambiyansı", "sndAmbient", false, null);
         section.addView(text("Telefon sessizde veya titreşimdeyken efekt sesleri çalmaz.", 12, theme.text));
-        section.addView(text("Konuşma hızı, ton ve ses seçimi ana ekrandaki \"Ses\" bölümündedir.", 13, theme.text));
+        section.addView(text("Konuşma hızı, ton ve ses seçimi menüdeki Asistan, Ses bölümündedir.", 13, theme.text));
 
         section("Asistan");
         button(section, "Asistan modelleri (Atlas, Bekçi, Titan…)", new View.OnClickListener() {
