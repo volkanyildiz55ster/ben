@@ -40,7 +40,7 @@ final class FxWeather {
                 p.setColor(FxDraw.argb(110 + (i % 4) * 35, 0xFFFFFF));
                 c.drawCircle(x, fall * h, (1 + (i % 4) * .7f) * d, p);
             }
-        } else if (kind == Weather.CLEAR && FxState.day) {
+        } else if (kind == Weather.CLEAR && FxState.day && FxSkin.skin != FxSkin.ORB) {
             if (sun == null || sunHeight != h) {
                 sunHeight = h;
                 sun = new LinearGradient(0, 0, 0, h * .7f, 0x55FFE9A8, 0x00FFE9A8, Shader.TileMode.CLAMP);

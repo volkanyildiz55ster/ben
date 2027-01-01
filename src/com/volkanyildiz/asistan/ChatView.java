@@ -84,7 +84,8 @@ public class ChatView extends ScrollView {
         boolean mine = line.startsWith("Siz: "), bot = line.startsWith("Asistan: ");
         final String text = mine ? line.substring(5) : bot ? line.substring(9) : line;
         final TextView t = new TextView(getContext());
-        t.setTextSize(15);
+        t.setTypeface(FxDraw.SANS);
+        t.setTextSize(16);
         t.setTextColor(mine ? (theme.light ? Color.WHITE : 0xFF06121C) : theme.text);
         t.setPadding(dp(14), dp(8), dp(14), dp(8));
         t.setTextIsSelectable(true);

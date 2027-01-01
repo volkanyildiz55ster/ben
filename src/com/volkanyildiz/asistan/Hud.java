@@ -4,7 +4,7 @@ import android.graphics.*;
 
 /** Çizgi simgeler: ana ekranın ortak görünümü. */
 final class Hud {
-    static final int HOME = 0, SCAN = 1, NEWS = 2, CHAT = 3, BELL = 4, NOTE = 5, GEAR = 6, APPS = 7, CAMERA = 8, HISTORY = 9, MORE = 10, PHONE = 11;
+    static final int HOME = 0, SCAN = 1, NEWS = 2, CHAT = 3, BELL = 4, NOTE = 5, GEAR = 6, APPS = 7, CAMERA = 8, HISTORY = 9, MORE = 10, PHONE = 11, KEYS = 12;
     static final int TEXT = 0xFFEAF6FF;
     private static final RectF box = new RectF();
 
@@ -78,6 +78,12 @@ final class Hud {
                 c.drawCircle(x, y + s * .12f, s * .35f, p);
                 path.moveTo(x - s * .4f, y - s * .55f); path.lineTo(x - s * .22f, y - s * .85f);
                 path.lineTo(x + s * .22f, y - s * .85f); path.lineTo(x + s * .4f, y - s * .55f);
+                break;
+            case KEYS:
+                box.set(x - s, y - s * .65f, x + s, y + s * .65f);
+                c.drawRoundRect(box, s * .2f, s * .2f, p);
+                for (int i = 0; i < 4; i++) c.drawPoint(x + (i - 1.5f) * s * .44f, y - s * .2f, p);
+                path.moveTo(x - s * .4f, y + s * .25f); path.lineTo(x + s * .4f, y + s * .25f);
                 break;
             case HISTORY:
                 c.drawCircle(x, y, s * .85f, p);

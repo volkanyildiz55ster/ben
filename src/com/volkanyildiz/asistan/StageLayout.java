@@ -4,9 +4,9 @@ import android.content.Context;
 import android.view.View;
 import android.view.ViewGroup;
 
-/** Ortada çekirdek, dört köşede ona bağlanan bilgi kartları. */
+/** Ortada ses küresi; menü açılınca küre küçülür, dört köşeye bilgi kartları gelir. */
 final class StageLayout extends ViewGroup {
-    final CoreView core;
+    final SphereView core;
     /** Sol üst, sağ üst, sol alt, sağ alt. */
     final HoloPanel[] panels;
 
@@ -14,15 +14,22 @@ final class StageLayout extends ViewGroup {
         super(c);
         setClipChildren(false);
         HoloPanel.open = null; // ekran yeniden kurulunca eski panel başvurusu kalmasın
-        core = new CoreView(c);
+        core = new SphereView(c);
         panels = new HoloPanel[]{new SystemCard(c), new SkyCard(c), new ActivityCard(c), new TodayCard(c)};
         addView(core);
         for (HoloPanel p : panels) addView(p);
     }
 
-    void arrive(long start) {
-        core.arrive();
-        for (int i = 0; i < panels.length; i++) panels[i].arrive(start + 350 + i * 110, i % 2 == 0 ? -1 : 1);
+    void arrive() { core.arrive(); }
+
+    private boolean cards;
+
+    void cards(boolean show) {
+        if (cards == show) return;
+        cards = show;
+        if (!show) HoloPanel.closeOpen();
+        else for (int i = 0; i < panels.length; i++) panels[i].arrive(i * 50, i % 2 == 0 ? -1 : 1);
+        requestLayout();
     }
 
     @Override protected void onMeasure(int wm, int hm) {
@@ -36,16 +43,16 @@ final class StageLayout extends ViewGroup {
 
     @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
         float w = r - l, h = b - t, d = getResources().getDisplayMetrics().density;
-        float cx = w / 2, cy = h / 2, radius = Math.min(w * .47f, h / 2 - 8 * d);
-        boolean room = h > 220 * d;
+        float cx = w / 2, cy = h / 2, radius = Math.min(w * .33f, h * .36f);
+        boolean room = cards && h > 220 * d;
         place(core, 0, 0, w, h);
         for (HoloPanel p : panels) p.setVisibility(room ? VISIBLE : GONE);
         if (!room) {
             HoloPanel.closeOpen();
-            core.place(cx, cy, radius, new float[0]);
+            core.place(cx, cy, radius);
             return;
         }
-        // Kısa ekranda yalnızca üst kartlar kalır, çekirdek altta büyür; diğerlerinde dört köşe dolar
+        // Kısa ekranda yalnızca üst kartlar kalır, küre altta kalır; diğerlerinde dört köşe dolar
         int shown = h < 300 * d ? 2 : 4;
         for (int i = shown; i < 4; i++) {
             if (HoloPanel.open == panels[i]) HoloPanel.closeOpen();
@@ -54,7 +61,7 @@ final class StageLayout extends ViewGroup {
         float pad = 8 * d, gap = 10 * d;
         float tall = shown == 2 ? panels[0].units() : Math.max(panels[0].units() + panels[2].units(), panels[1].units() + panels[3].units());
         float pw = Math.min(Math.min(w * .335f, 200 * d), (h - 2 * pad - gap) * 100 / tall);
-        float[] x = new float[shown], y = new float[shown]; // kartların çekirdeğe bakan köşeleri
+        float[] x = new float[shown], y = new float[shown]; // kartların küreye bakan köşeleri
         for (int i = 0; i < shown; i++) {
             boolean left = i % 2 == 0, top = i < 2;
             float ph = panels[i].units() * pw / 100, px = left ? pad : w - pad - pw, py = top ? pad : h - pad - ph;
@@ -64,19 +71,11 @@ final class StageLayout extends ViewGroup {
         }
         // Köşelere değmeyen en büyük yarıçap
         for (; radius > 30 * d; radius -= d) {
-            if (shown == 2) cy = h - 8 * d - radius;
+            if (shown == 2) cy = h - radius * 1.25f;
             float near = Float.MAX_VALUE;
             for (int i = 0; i < shown; i++) near = Math.min(near, (float) Math.hypot(x[i] - cx, y[i] - cy));
-            if (near - 12 * d >= radius) break;
+            if (near - 6 * d >= radius * 1.25f) break; // dalgalanma payı
         }
-        float[] leads = new float[shown * 4];
-        for (int i = 0; i < shown; i++) {
-            float dx = x[i] - cx, dy = y[i] - cy, k = (radius + 4 * d) / (float) Math.hypot(dx, dy);
-            leads[i * 4] = x[i];
-            leads[i * 4 + 1] = y[i];
-            leads[i * 4 + 2] = cx + dx * k;
-            leads[i * 4 + 3] = cy + dy * k;
-        }
-        core.place(cx, cy, radius, leads);
+        core.place(cx, cy, radius);
     }
 }

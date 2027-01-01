@@ -48,7 +48,7 @@ final class SpaceView extends View {
         if (!picture && skin == FxSkin.SPACE && Fx.on(Fx.DAYTIME)) c.drawColor(FxState.day ? 0x162F8CFF : 0x1E3A0A6E);
         if (!picture && skin == FxSkin.JARVIS) grid(c, w, h);
         aurora.draw(c, w, h, t);
-        if (Fx.on(Fx.STARS) && skin != FxSkin.JARVIS) {
+        if (Fx.on(Fx.STARS) && skin != FxSkin.JARVIS && skin != FxSkin.ORB) {
             stars.draw(c, w, h, t, FxState.tiltX, FxState.tiltY, density);
             if (FxLevel.level > 0 && skin != FxSkin.MINIMAL) shooting.draw(c, w, h, t);
         }

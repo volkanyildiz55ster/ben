@@ -110,7 +110,7 @@ abstract class HoloPanel extends View {
 
     protected void text(Canvas c, String s, float x, float y, float size, int argb, boolean bold) {
         p.setStyle(Paint.Style.FILL);
-        p.setTypeface(bold ? FxDraw.SANS_BOLD : Typeface.SANS_SERIF);
+        p.setTypeface(bold ? FxDraw.SANS_BOLD : FxDraw.SANS);
         p.setTextSize(size);
         p.setColor(argb);
         c.drawText(s, x, y, p);

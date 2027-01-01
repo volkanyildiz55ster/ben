@@ -31,15 +31,16 @@ public class MicButton extends View {
     }
 
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
-        calm = new LinearGradient(0, 0, w, h, 0xFF000000 | FxDraw.ICE, 0xFF000000 | FxDraw.TEAL, Shader.TileMode.CLAMP);
+        calm = new LinearGradient(0, 0, w, h, new int[]{0xFF000000 | FxDraw.TEAL, 0xFF000000 | FxDraw.VIOLET,
+                0xFF000000 | FxDraw.FUCHSIA}, new float[]{.1f, .6f, 1}, Shader.TileMode.CLAMP);
         hot = new LinearGradient(0, 0, w, h, 0xFF000000 | FxDraw.FUCHSIA, 0xFFFF8A4D, Shader.TileMode.CLAMP);
     }
 
     @Override protected void onDraw(Canvas c) {
         float x = getWidth() / 2f, y = getHeight() / 2f, u = Math.min(x, y);
         if (u <= 0) return;
-        float beat = active ? 1 + .08f * (float) Math.sin(FxState.t * 9) + .1f * level : 1;
-        float b = u * (isPressed() ? .55f : .6f) * beat;
+        float beat = active ? 1 + .03f * (float) Math.sin(FxState.t * 9) + .05f * level : 1;
+        float b = u * (isPressed() ? .72f : .78f) * beat;
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeCap(Paint.Cap.BUTT);
         if (active)
@@ -47,23 +48,15 @@ public class MicButton extends View {
                 float k = (FxState.t * 1.1f + i / 3f) % 1;
                 p.setStrokeWidth(u * .05f);
                 p.setColor(((int) (220 * (1 - k)) << 24) | FxDraw.FUCHSIA);
-                c.drawCircle(x, y, u * (.6f + .38f * k + .02f * level), p);
+                c.drawCircle(x, y, u * (.78f + .2f * k), p);
             }
-        else {
-            p.setStrokeWidth(u * .035f);
-            p.setColor(0x77000000 | FxDraw.TEAL);
-            c.drawCircle(x, y, b * 1.34f, p);
-            box.set(x - b * 1.34f, y - b * 1.34f, x + b * 1.34f, y + b * 1.34f);
-            p.setStrokeWidth(u * .07f);
-            p.setColor(0xFF000000 | FxDraw.TEAL);
-            for (int i = 0; i < 3; i++) c.drawArc(box, FxState.phase * 20 % 360 + i * 120, 48, false, p);
-        }
         p.setStyle(Paint.Style.FILL);
         p.setColor(0xFFFFFFFF);
         p.setShader(active ? hot : calm);
         c.drawCircle(x, y, b, p);
         p.setShader(null);
         p.setColor(0xFF050B22);
+        b *= .62f; // simge
         box.set(x - b * .19f, y - b * .5f, x + b * .19f, y + b * .12f);
         c.drawRoundRect(box, b * .19f, b * .19f, p);
         p.setStyle(Paint.Style.STROKE);

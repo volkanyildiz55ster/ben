@@ -2,10 +2,10 @@ package com.volkanyildiz.asistan;
 
 import android.content.SharedPreferences;
 
-/** Ana ekran temaları: Uzay, Siberpunk, Minimal, Retro oyun, Jarvis. Ekran kurulmadan önce apply() çağrılır. */
+/** Ana ekran temaları: Uzay, Siberpunk, Minimal, Retro oyun, Jarvis, Ses küresi. Ekran kurulmadan önce apply() çağrılır. */
 final class FxSkin {
-    static final int SPACE = 0, CYBER = 1, MINIMAL = 2, RETRO = 3, JARVIS = 4;
-    static final String[] NAMES = {"Uzay", "Siberpunk", "Minimal", "Retro oyun", "Jarvis"};
+    static final int SPACE = 0, CYBER = 1, MINIMAL = 2, RETRO = 3, JARVIS = 4, ORB = 5;
+    static final String[] NAMES = {"Uzay", "Siberpunk", "Minimal", "Retro oyun", "Jarvis", "Ses küresi"};
     static final String[] ACCENT_NAMES = {"Temanın rengi", "Camgöbeği", "Mor", "Pembe", "Sarı", "Yeşil", "Turuncu", "Mavi"};
     private static final int[] ACCENTS = {0, 0x2CF5E0, 0xA46BFF, 0xFF4FC8, 0xFFE14D, 0x4DFF8A, 0xFF9A3C, 0x4AA8FF};
 
@@ -44,6 +44,11 @@ final class FxSkin {
             a = 0x62DDFF; b = 0x1C86C4; c = 0x14506F; d = 0xFFB257; ice = 0xEAFBFF; listen = 0x7DFFD0;
             background = new int[]{0xFF01060B, 0xFF041521, 0xFF031019, 0xFF01060B};
             panel = 0x8C06202F; dim = 0xFF9CC3D6; bar = 0xE0051723;
+        } else if (skin == ORB) {
+            // Turkuazdan mora ve pembeye geçen ses küresi
+            a = 0x6FE3FF; b = 0x6C6BFF; c = 0xA07BFF; d = 0xFF7AC8; ice = 0xF3F0FF; listen = a;
+            background = new int[]{0xFF090618, 0xFF110C30, 0xFF080618, 0xFF04030C};
+            panel = 0xB3140F36; dim = 0xFFB9B2DD; bar = 0xE61A1540;
         } else {
             a = 0x2CF5E0; b = 0x2F8CFF; c = 0x8A4DFF; d = 0xFF3FC8; ice = 0xE6FCFF;
             background = new int[]{0xFF010208, 0xFF050B22, 0xFF090A20, 0xFF01020A};
@@ -63,8 +68,8 @@ final class FxSkin {
 
     static int accent(int choice) { return ACCENTS[Math.max(0, Math.min(ACCENTS.length - 1, choice))]; }
 
-    /** Parlak geniş ışık yalnızca Uzay, Siberpunk ve Jarvis'te. */
-    static boolean glows() { return skin == SPACE || skin == CYBER || skin == JARVIS; }
+    /** Parlak geniş ışık Minimal ve Retro dışında. */
+    static boolean glows() { return skin != MINIMAL && skin != RETRO; }
 
     /** Sohbet balonları ve sekme tuşları için renk kümesi. */
     static Theme theme() {

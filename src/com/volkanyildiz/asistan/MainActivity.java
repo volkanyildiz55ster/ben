@@ -62,7 +62,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private MicButton micButton;
     private final Mic mic = new Mic();
     private EditText input;
-    private CoreView hud;
+    private SphereView hud;
     private SpaceView space;
     private StageLayout stage;
     private HeaderView header;
@@ -136,8 +136,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if (!prefs.getBoolean("look13", false)) prefs.edit().putInt("theme", 5).putBoolean("look13", true).apply();
         // 22. sürümün bilim kurgu görünümü için mavi hologram teması bir kez seçilir
         if (!prefs.getBoolean("look22", false)) prefs.edit().putInt("theme", 1).putBoolean("look22", true).apply();
-        // 48. sürümün Jarvis görünümü bir kez seçilir; kullanıcı Ayarlar'dan değiştirebilir
-        if (!prefs.getBoolean("look48", false)) prefs.edit().putInt("skin", FxSkin.JARVIS).putBoolean("look48", true).apply();
+        // 48. sürümün ses küresi görünümü bir kez seçilir; kullanıcı Ayarlar'dan değiştirebilir
+        if (!prefs.getBoolean("lookKure", false)) prefs.edit().putInt("skin", FxSkin.ORB).putBoolean("lookKure", true).apply();
         theme = Theme.get(prefs.getInt("theme", 0));
         setTheme(theme.light ? android.R.style.Theme_Material_Light_NoActionBar : android.R.style.Theme_Material_NoActionBar);
         super.onCreate(state);
@@ -156,6 +156,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         skinKey = FxSkin.key(prefs) + Access.key(this, prefs);
         FxPrefs.read(prefs);
         FxSkin.apply(prefs);
+        FxDraw.fonts(this);
         final int accent = 0xFF000000 | FxDraw.TEAL;
         FrameLayout top = new FrameLayout(this);
         header = new HeaderView(this);
@@ -204,7 +205,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         });
         core.setOnTouchListener(new View.OnTouchListener() {
             public boolean onTouch(View v, MotionEvent e) {
-                // Sürükleyince çekirdek döner; dokunma (sürüklemeden) mikrofonu açar
+                // Sürükleyince küre döner; dokunma (sürüklemeden) mikrofonu açar
                 int action = e.getActionMasked();
                 if (action == MotionEvent.ACTION_DOWN) { touchX = e.getX(); touchY = e.getY(); moved = 0; }
                 else {
@@ -228,11 +229,15 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 return false;
             }
         });
-        root.addView(stage, new LinearLayout.LayoutParams(-1, 0, 68));
-        root.addView(chat, new LinearLayout.LayoutParams(-1, 0, 24));
+        caption = new CaptionView(this);
+        talkArea = new FrameLayout(this);
+        talkArea.addView(chat, new FrameLayout.LayoutParams(-1, -1));
+        talkArea.addView(caption, new FrameLayout.LayoutParams(-1, -1));
+        wave = new WaveView(this);
 
         input = new EditText(this);
         input.setHint("Komutunuzu girin…");
+        input.setTypeface(FxDraw.SANS);
         input.setTextColor(0xFFEAF6FF);
         input.setHintTextColor(FxSkin.dim);
         input.setTextSize(16);
@@ -271,7 +276,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             public void onClick(View v) {
                 spark(v); FxSound.key(); if (!busy) listen(); }
         });
-        root.addView(row);
 
         final GlowTabStrip strip = new GlowTabStrip(this);
         tabStrip = strip;
@@ -313,17 +317,19 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         more.setOrientation(LinearLayout.VERTICAL);
         more.addView(chipStrip);
         more.addView(strip);
-        more.setVisibility(View.GONE);
-        LinearLayout drawer = new LinearLayout(this);
-        drawer.setOrientation(LinearLayout.VERTICAL);
-        drawer.addView(more);
 
-        quick = new LinearLayout(this);
-        quick.setPadding(dp(4), dp(2), dp(4), dp(2));
-        String[] actions = {"Telefon", "Haberler", "Sohbet", "Hatırlatıcı", "Notlar", "Kamera"};
-        int[] icons = {Hud.PHONE, Hud.NEWS, Hud.CHAT, Hud.BELL, Hud.NOTE, Hud.CAMERA};
+        LinearLayout sheet = new LinearLayout(this);
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        String[] actions = {"Telefon", "Haberler", "Sohbet", "Hatırlatıcı", "Notlar", "Kamera", "Tara", "Geçmiş"};
+        int[] icons = {Hud.PHONE, Hud.NEWS, Hud.CHAT, Hud.BELL, Hud.NOTE, Hud.CAMERA, Hud.SCAN, Hud.HISTORY};
+        LinearLayout quick = null;
         for (int i = 0; i < actions.length; i++) {
             final int item = i;
+            if (i % 4 == 0) {
+                quick = new LinearLayout(this);
+                quick.setPadding(dp(4), 0, dp(4), 0);
+                sheet.addView(quick, new LinearLayout.LayoutParams(-1, (int) (dp(78) * Access.text)));
+            }
             HudButton card = new HudButton(this, HudButton.QUICK, icons[i], actions[i], new View.OnClickListener() {
                 public void onClick(View v) {
                     FxTouch.tick(v);
@@ -333,37 +339,32 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     else if (item == 2) { if (!busy) talk(true); }
                     else if (item == 3) startActivity(new Intent(MainActivity.this, RemindersActivity.class));
                     else if (item == 4) tile(TileView.NOTES);
-                    else camera();
+                    else if (item == 5) camera();
+                    else if (item == 6) scan();
+                    else startActivity(new Intent(MainActivity.this, HistoryActivity.class));
                 }
             });
             FxLiquid.attach(card);
             quick.addView(card, new LinearLayout.LayoutParams(0, -1, 1));
         }
 
-        nav = new LinearLayout(this);
-        nav.setBackgroundColor(FxSkin.bar);
-        String[] places = {"Ana", "Tara", null, "Geçmiş", "Daha"};
-        int[] marks = {Hud.HOME, Hud.SCAN, 0, Hud.HISTORY, Hud.MORE};
-        for (int i = 0; i < places.length; i++) {
-            final int item = i;
-            if (places[i] == null) {
-                nav.addView(micButton, new LinearLayout.LayoutParams(0, -1, 1.25f));
-                continue;
-            }
-            HudButton tab = new HudButton(this, HudButton.NAV, marks[i], places[i], new View.OnClickListener() {
-                public void onClick(View v) {
-                    FxTouch.tick(v);
-                    if (item == 0) { HoloPanel.closeOpen(); drawer(false); }
-                    else if (item == 1) scan();
-                    else if (item == 3) startActivity(new Intent(MainActivity.this, HistoryActivity.class));
-                    else drawer(more.getVisibility() != View.VISIBLE);
-                }
-            });
-            if (i == 0) tab.setSelected(true);
-            if (i == 4) moreTab = tab;
-            nav.addView(tab, new LinearLayout.LayoutParams(0, -1, 1));
-        }
-        drawerBox = drawer;
+        sheet.addView(more);
+        menu = new ScrollView(this);
+        menu.addView(sheet);
+        menu.setVisibility(View.GONE);
+
+        dock = new LinearLayout(this);
+        dock.setPadding(dp(14), 0, dp(14), 0);
+        keyButton = new HudButton(this, HudButton.ROUND, Hud.KEYS, "Yazarak komut ver", new View.OnClickListener() {
+            public void onClick(View v) { FxTouch.tick(v); keyboard(commandRow.getVisibility() != View.VISIBLE); }
+        });
+        menuButton = new HudButton(this, HudButton.ROUND, Hud.MORE, "Menü", new View.OnClickListener() {
+            public void onClick(View v) { FxTouch.tick(v); drawer(menu.getVisibility() != View.VISIBLE); }
+        });
+        dock.addView(keyButton, new LinearLayout.LayoutParams(0, -1, 1));
+        dock.addView(micButton, new LinearLayout.LayoutParams(0, -1, 1.1f));
+        dock.addView(menuButton, new LinearLayout.LayoutParams(0, -1, 1));
+        row.setVisibility(View.GONE);
         Button finish = button("Sohbeti bitir", new View.OnClickListener() {
             public void onClick(View v) { talk(false); }
         });
@@ -376,7 +377,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         bar.setVisibility(View.GONE);
         root.addView(bar);
         talkBar = bar;
-        talkHidden = new View[]{row, quick, drawer, nav};
+        talkHidden = new View[]{dock};
         rateCard = new RateCard(this);
         screenRoot = root;
         topBar = top;
@@ -411,13 +412,14 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         clock.add(space);
         clock.add(header);
         clock.add(hud);
+        clock.add(wave);
         for (HoloPanel panel : stage.panels) clock.add(panel);
         clock.add(commandRow);
         clock.add(micButton);
         clock.add(tabStrip);
         if (state == null && prefs.getBoolean("fx", true) && !listenRequested && !Access.still) {
             boot = new BootView(this, new Runnable() {
-                public void run() { stage.arrive(0); }
+                public void run() { stage.arrive(); }
             });
             frame.addView(boot);
         }
@@ -432,10 +434,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         hud.changed = new Runnable() {
             public void run() {
                 chat.waiting(FxState.state == FxState.THINKING && Fx.on(Fx.SKELETON) && prefs.getBoolean("fx", true));
+                wave.invalidate();
+                caption();
             }
         };
         setContentView(frame);
-        HoloPanel.scrim = new FxScrim(new View[]{space, topBar, hud, chat, commandRow, quick, drawerBox, nav, talkBar, rateCard},
+        HoloPanel.scrim = new FxScrim(new View[]{space, topBar, hud, talkArea, commandRow, menu, dock, talkBar, rateCard},
                 stage.panels, getResources().getDisplayMetrics().density);
         // Ana ekran her temada koyu: durum çubuğu simgeleri açık renk kalır
         getWindow().getDecorView().setSystemUiVisibility(0);
@@ -516,6 +520,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         tabStrip.select(homeTab);
         handler.removeCallbacks(deviceTick);
         handler.post(deviceTick);
+        caption();
         hud.invalidate();
     }
 
@@ -571,11 +576,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             space.invalidate();
             header.invalidate();
             hud.invalidate();
+            wave.invalidate();
             for (HoloPanel panel : stage.panels) panel.invalidate();
         }
     }
 
-    /** Dikeyde her şey alt alta; yatay ekranda solda başlık ve kristal, sağda sohbet, komut ve sekmeler. */
+    /** Dikeyde her şey alt alta; yatay ekranda solda başlık ve küre, sağda sohbet, menü ve düğmeler. */
     private void arrange(android.content.res.Configuration config) {
         boolean wide = config.screenWidthDp > config.screenHeightDp;
         screenRoot.removeAllViews();
@@ -584,14 +590,14 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         screenRoot.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         LinearLayout upper = wide ? leftColumn : screenRoot, lower = wide ? rightColumn : screenRoot;
         upper.addView(topBar, new LinearLayout.LayoutParams(-1, (int) (dp(70) * Access.text)));
-        upper.addView(stage, new LinearLayout.LayoutParams(-1, 0, wide ? 1 : 74));
+        upper.addView(stage, new LinearLayout.LayoutParams(-1, 0, wide ? 1 : 58));
         lower.addView(rateCard, new LinearLayout.LayoutParams(-1, (int) (dp(58) * Access.text)));
-        lower.addView(chat, new LinearLayout.LayoutParams(-1, 0, wide ? 1 : 18));
+        lower.addView(talkArea, new LinearLayout.LayoutParams(-1, 0, wide ? 1 : 42));
+        lower.addView(wave, new LinearLayout.LayoutParams(-1, dp(wide ? 28 : 40)));
+        lower.addView(menu, wide ? new LinearLayout.LayoutParams(-1, 0, 1) : new LinearLayout.LayoutParams(-1, -2));
         lower.addView(commandRow, new LinearLayout.LayoutParams(-1, -2));
-        lower.addView(quick, new LinearLayout.LayoutParams(-1, (int) (dp(wide ? 70 : 82) * Access.text)));
-        lower.addView(drawerBox, new LinearLayout.LayoutParams(-1, -2));
         lower.addView(talkBar, new LinearLayout.LayoutParams(-1, -2));
-        lower.addView(nav, new LinearLayout.LayoutParams(-1, (int) (dp(62) * Access.text)));
+        lower.addView(dock, new LinearLayout.LayoutParams(-1, dp(wide ? 84 : 104)));
         if (wide) {
             screenRoot.addView(leftColumn, new LinearLayout.LayoutParams(0, -1, 55));
             screenRoot.addView(rightColumn, new LinearLayout.LayoutParams(0, -1, 45));
@@ -635,10 +641,14 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
 
     private boolean swallow;
-    private LinearLayout more, quick, nav, drawerBox;
-    private View moreTab;
+    private LinearLayout more, dock;
+    private ScrollView menu;
+    private View menuButton, keyButton;
+    private FrameLayout talkArea;
+    private CaptionView caption;
+    private WaveView wave;
 
-    /** "Daha" çekmecesi: tüm kategoriler ve asistan kısayolları. */
+    /** Menü: bilgi kartları, hızlı düğmeler, tüm kategoriler ve asistan kısayolları. */
     /** Telefonun arama ekranını açar; aramayı kullanıcı başlatır. */
     private void dial() {
         try { startActivity(new Intent(Intent.ACTION_DIAL)); }
@@ -646,9 +656,32 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
 
     private void drawer(boolean show) {
-        more.setVisibility(show ? View.VISIBLE : View.GONE);
-        quick.setVisibility(show ? View.GONE : View.VISIBLE);
-        moreTab.setSelected(show);
+        menu.setVisibility(show ? View.VISIBLE : View.GONE);
+        talkArea.setVisibility(show ? View.GONE : View.VISIBLE);
+        wave.setVisibility(show ? View.GONE : View.VISIBLE);
+        stage.cards(show);
+        menuButton.setSelected(show);
+    }
+
+    /** Komut satırını ve klavyeyi açar ya da kapatır. */
+    private void keyboard(boolean show) {
+        android.view.inputmethod.InputMethodManager ime = (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        commandRow.setVisibility(show ? View.VISIBLE : View.GONE);
+        keyButton.setSelected(show);
+        if (!show) { ime.hideSoftInputFromWindow(input.getWindowToken(), 0); return; }
+        drawer(false);
+        input.requestFocus();
+        ime.showSoftInput(input, 0);
+    }
+
+    /** Dinlerken söylenenler, sohbet boşken karşılama, diğer durumlarda sohbet görünür. */
+    private void caption() {
+        boolean hearing = FxState.state == FxState.LISTENING;
+        if (hearing && menu.getVisibility() == View.VISIBLE) drawer(false);
+        if (hearing) caption.listening(); else caption.rest();
+        boolean show = hearing || ChatView.empty() && FxState.state == FxState.IDLE;
+        caption.setVisibility(show ? View.VISIBLE : View.GONE);
+        chat.setVisibility(show ? View.INVISIBLE : View.VISIBLE);
     }
     private android.widget.FrameLayout screen;
 
@@ -1205,9 +1238,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
     }
 
-    /** Kesintisiz sohbet: yalnızca çekirdek ve konuşma görünür, her yanıttan sonra yeniden dinler. */
+    /** Kesintisiz sohbet: yalnızca küre ve konuşma görünür, her yanıttan sonra yeniden dinler. */
     private void talk(boolean on) {
         drawer(false);
+        keyboard(false);
         if (on && prefs.getString("key", "").isEmpty()) answer("Not: serbest sohbet için Ayarlar'dan API anahtarı girin.");
         talking = on;
         for (View v : talkHidden) v.setVisibility(on ? View.GONE : View.VISIBLE);
@@ -1226,7 +1260,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     @Override public void onBackPressed() {
         if (FxOrbitMenu.close() || closePanel()) return;
-        if (more.getVisibility() == View.VISIBLE && !talking) { drawer(false); return; }
+        if (menu.getVisibility() == View.VISIBLE) { drawer(false); return; }
+        if (commandRow.getVisibility() == View.VISIBLE) { keyboard(false); return; }
         if (talking) talk(false);
         else super.onBackPressed();
     }
@@ -1282,7 +1317,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     FxState.level = level;
                     micButton.set(true, level);
                 }
-                public void partial(String text) { input.setHint(text); }
+                public void partial(String text) { input.setHint(text); caption.partial(text); }
                 public void done(String text) {
                     stopMic();
                     if (!busy) { byVoice = true; run(text); }
@@ -2003,6 +2038,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         String value = action.substring(action.indexOf(':') + 1);
         if (action.startsWith("cmd:")) run(value);
         else if (action.startsWith("fill:")) {
+            keyboard(true);
             input.setText(value);
             input.setSelection(input.length());
             input.requestFocus();
@@ -2026,6 +2062,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private void append(String s) {
         chat.add(s);
+        if (menu.getVisibility() == View.VISIBLE) drawer(false); // yanıt menünün arkasında kalmasın
+        caption();
     }
 
     private TextView label(String s, int size, int color) {
