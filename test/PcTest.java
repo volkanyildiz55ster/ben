@@ -30,10 +30,6 @@ public class PcTest {
         java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Europe/Istanbul"));
         eq(GoogleData.events("{\"items\":[{\"summary\":\"Toplantı\",\"start\":{\"dateTime\":\"2027-01-02T09:30:00+03:00\"}},{\"start\":{\"date\":\"2027-01-02\"}}]}"),
                 "\n09:30  Toplantı\nTüm gün  (başlıksız)");
-        eq(GoogleData.problem(403, "{\"error\":{\"status\":\"PERMISSION_DENIED\",\"details\":[{\"reason\":\"SERVICE_DISABLED\"}]}}").startsWith("Bu API"), true);
-        eq(GoogleData.problem(403, "{\"error\":{\"details\":[{\"reason\":\"ACCESS_TOKEN_SCOPE_INSUFFICIENT\"}]}}").startsWith("Google izni eksik"), true);
-        eq(GoogleData.problem(401, "").startsWith("Google izni eksik"), true);
-        eq(GoogleData.problem(503, "").contains("503"), true);
         System.out.println("bilgisayar, uyandırma ve google testleri geçti");
     }
 }

@@ -21,7 +21,7 @@ public final class Theme {
     };
 
     /** Ana ekranın sabit görünümü (NEBULA X); tema listesinde yer almaz. */
-    static final Theme NEBULA = new Theme("Nebula X", 0xFF2CF5E0, 0xFF2CF5E0, 0xC0081231, 0xFFE2F1FF, 0xFF01020A, 0x99091633, false);
+    static final Theme NEBULA = new Theme("Yıldız", 0xFF2CF5E0, 0xFF2CF5E0, 0xC0081231, 0xFFE2F1FF, 0xFF01020A, 0x99091633, false);
 
     public static Theme get(int i) { return ALL[i < 0 || i >= ALL.length ? 0 : i]; }
 }

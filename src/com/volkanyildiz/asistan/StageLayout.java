@@ -4,11 +4,17 @@ import android.content.Context;
 import android.view.View;
 import android.view.ViewGroup;
 
-/** Kristali ortaya, panelleri köşelere, enerji çubuğunu alta yerleştirir; dar alanda panelleri gizler. */
+/** Robot arkada; solda menü, üstte karşılama, sağda durum kartları. */
 final class StageLayout extends ViewGroup {
     final CrystalView crystal;
     final HoloPanel[] panels;
     final EnergyBar energy;
+    final HudButton[] rail = new HudButton[7];
+    private static final String[] RAIL = {"Ana sayfa", "Tara", "Haberler", "Sohbet", "Hatırlatıcı", "Notlar", "Ayarlar"};
+    private static final int[] ICON = {Hud.HOME, Hud.SCAN, Hud.NEWS, Hud.CHAT, Hud.BELL, Hud.NOTE, Hud.GEAR};
+    /** Menü satırına dokunulduğunda sıra numarasıyla çağrılır. */
+    interface Menu { void pick(int item); }
+    Menu menu;
 
     StageLayout(Context c) {
         super(c);
@@ -16,9 +22,18 @@ final class StageLayout extends ViewGroup {
         HoloPanel.open = null; // ekran yeniden kurulunca eski panel başvurusu kalmasın
         crystal = new CrystalView(c);
         energy = new EnergyBar(c);
-        panels = new HoloPanel[]{new StatusPanel(c), new NeuralPanel(c), new DataPanel(c), new LinkPanel(c)};
+        energy.setVisibility(GONE);
+        panels = new HoloPanel[]{new GreetCard(c), new SystemCard(c), new SkyCard(c), new ActivityCard(c)};
         addView(crystal);
         addView(energy);
+        for (int i = 0; i < rail.length; i++) {
+            final int item = i;
+            rail[i] = new HudButton(c, HudButton.RAIL, ICON[i], RAIL[i], "", Hud.EDGE, new OnClickListener() {
+                public void onClick(View v) { FxSound.key(); if (menu != null) menu.pick(item); }
+            });
+            addView(rail[i]);
+        }
+        rail[0].setSelected(true);
         for (HoloPanel p : panels) addView(p);
     }
 
@@ -35,31 +50,23 @@ final class StageLayout extends ViewGroup {
         v.layout((int) x, (int) y, (int) x + (int) w, (int) y + (int) h);
     }
 
-    /** Dikeyde paneller köşelerde; yatay ekran ve geniş tablette kristalin iki yanında sütun olur. */
     @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
-        float w = r - l, h = b - t, density = getResources().getDisplayMetrics().density;
-        boolean tall = h > w * .7f, sides = !tall && h > 170 * density && w > h;
+        float w = r - l, h = b - t, d = getResources().getDisplayMetrics().density;
+        boolean room = h > 220 * d;
         place(crystal, 0, 0, w, h);
-        for (HoloPanel p : panels) p.setVisibility(tall || sides ? VISIBLE : GONE);
-        energy.setVisibility(tall || sides ? VISIBLE : GONE);
-        if (tall) {
-            float pw = Math.min(w * .285f, h * .55f) * (1 + (Access.text - 1) * .5f), u = pw / 100;
-            place(panels[0], w * .02f, h * .02f, pw, panels[0].units() * u);
-            place(panels[1], w - w * .02f - pw, h * .01f, pw, panels[1].units() * u);
-            place(panels[2], w * .015f, h - 84 * u, pw, panels[2].units() * u);
-            place(panels[3], w - w * .015f - pw, h - 80 * u, pw, panels[3].units() * u);
-            // Büyük yazıda paneller genişlese de enerji çubuğu aralarında kalır
-            float ex = Math.max(w * .315f, w * .015f + pw), ew = w - 2 * ex;
-            place(energy, ex, h - ew * .25f, ew, ew * .22f);
-        } else if (sides) {
-            // Sütun yüksekliği 162 birim: iki panel ve aradaki boşluk
-            float pw = Math.min(w * .24f, h / 1.66f), u = pw / 100;
-            place(panels[0], w * .01f, h * .01f, pw, panels[0].units() * u);
-            place(panels[2], w * .01f, h - 84 * u, pw, panels[2].units() * u);
-            place(panels[1], w * .99f - pw, h * .01f, pw, panels[1].units() * u);
-            place(panels[3], w * .99f - pw, h - 80 * u, pw, panels[3].units() * u);
-            float ew = Math.min(w * .4f, w - 2.2f * pw);
-            place(energy, (w - ew) / 2, h - ew * .17f, ew, ew * .17f);
-        } else HoloPanel.closeOpen();
+        for (HoloPanel p : panels) p.setVisibility(room ? VISIBLE : GONE);
+        for (View v : rail) v.setVisibility(room ? VISIBLE : GONE);
+        if (!room) { HoloPanel.closeOpen(); return; }
+        float railW = Math.min(w * .29f, 132 * d), row = Math.min(h * .098f, 42 * d);
+        for (int i = 0; i < rail.length; i++) place(rail[i], 2 * d, 4 * d + i * row, railW, row);
+        // Sağ sütun: üç kart toplam 240 birim + iki boşluk
+        float pw = Math.min(w * .36f, (h - 16 * d) / 2.4f), u = pw / 100, x = w - pw - 4 * d, y = 4 * d;
+        for (int i = 1; i < panels.length; i++) {
+            place(panels[i], x, y, pw, panels[i].units() * u);
+            y += panels[i].units() * u + 6 * d;
+        }
+        float gx = railW + 6 * d, gw = Math.min(x - gx - 6 * d, w * .36f);
+        place(panels[0], gx, 4 * d, gw, panels[0].units() * gw / 100);
+        crystal.headroom = 8 * d + panels[0].units() * gw / 100;
     }
 }

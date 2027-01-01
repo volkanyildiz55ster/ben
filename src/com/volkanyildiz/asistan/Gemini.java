@@ -55,10 +55,7 @@ public final class Gemini {
     /** turns: {"user"|"model", metin}. image: son mesaja eklenecek base64 JPEG veya null. */
     static JSONObject body(List<String[]> turns, String image) throws Exception { return body(turns, image, "image/jpeg"); }
 
-    static JSONObject body(List<String[]> turns, String image, String mime) throws Exception { return body(turns, image, mime, null, ""); }
-
-    /** tools: modelin çağırabileceği eylemler veya null; note: yalnızca eylemlerle birlikte giden yönerge. */
-    private static JSONObject body(List<String[]> turns, String image, String mime, JSONArray tools, String note) throws Exception {
+    static JSONObject body(List<String[]> turns, String image, String mime) throws Exception {
         JSONArray contents = new JSONArray();
         for (int i = 0; i < turns.size(); i++) {
             JSONArray parts = new JSONArray().put(new JSONObject().put("text", turns.get(i)[1]));
@@ -67,9 +64,8 @@ public final class Gemini {
                         new JSONObject().put("mime_type", mime).put("data", image)));
             contents.put(new JSONObject().put("role", turns.get(i)[0]).put("parts", parts));
         }
-        JSONObject out = new JSONObject().put("contents", contents).put("system_instruction",
-                new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", instruction() + (tools == null ? "" : " " + note)))));
-        return tools == null ? out : out.put("tools", tools);
+        return new JSONObject().put("contents", contents).put("system_instruction",
+                new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", instruction()))));
     }
 
     static String parse(String json) throws Exception {
@@ -86,31 +82,6 @@ public final class Gemini {
         String s = out.toString().replace("**", "").trim();
         if (s.isEmpty()) throw new ApiException("Bu isteğe yanıt alınamadı.");
         return s;
-    }
-
-    /** Modelin kararı: action doluysa bir eylem seçmiştir, değilse text yanıttır. */
-    public static final class Answer {
-        public String text, action;
-        public JSONObject args;
-        /** Aynı yanıtta seçilen, çalıştırılmayacak diğer eylemlerin sayısı. */
-        public int others;
-    }
-
-    static Answer answer(String json) throws Exception {
-        Answer out = new Answer();
-        JSONArray candidates = new JSONObject(json).optJSONArray("candidates");
-        JSONObject content = candidates == null || candidates.length() == 0 ? null : candidates.getJSONObject(0).optJSONObject("content");
-        JSONArray parts = content == null ? null : content.optJSONArray("parts");
-        for (int i = 0; parts != null && i < parts.length(); i++) {
-            JSONObject call = parts.getJSONObject(i).optJSONObject("functionCall");
-            if (call == null) continue;
-            if (out.action != null) { out.others++; continue; }
-            out.action = call.optString("name");
-            out.args = call.optJSONObject("args");
-            if (out.args == null) out.args = new JSONObject();
-        }
-        if (out.action == null) out.text = parse(json);
-        return out;
     }
 
     static String error(int code) {
@@ -146,38 +117,18 @@ public final class Gemini {
 
     /** data: base64 ek (görsel veya ses), mime: türü. */
     public static String ask(String base, String key, String model, List<String[]> turns, String image, String mime) throws Exception {
-        return parse(send(base, key, model, turns, image, mime, null, ""));
-    }
-
-    /** Modelin metinle yanıt vermesine ya da verilen eylemlerden birini seçmesine izin verir. Eylemi çalıştırmaz. */
-    public static Answer decide(String base, String key, String model, List<String[]> turns, JSONArray tools, String note) throws Exception {
-        return answer(send(base, key, model, turns, null, "image/jpeg", tools, note));
-    }
-
-    private static String send(String base, String key, String model, List<String[]> turns, String image, String mime,
-                               JSONArray tools, String note) throws Exception {
         ApiException first;
-        try { return once(base, key, model, turns, image, mime, tools, note); }
+        try { return once(base, key, model, turns, image, mime); }
         catch (ApiException e) { first = e; }
         if (first.busy()) {
             Thread.sleep(1500);
-            try { return once(base, key, model, turns, image, mime, tools, note); }
+            try { return once(base, key, model, turns, image, mime); }
             catch (ApiException e) { first = e; }
         }
         // Kota model başına ayrıdır, yedek modelde hak kalmış olabilir
         if ((!first.busy() && first.code != 429) || model.equals(FALLBACK_MODEL)) throw first;
-        try { return once(base, key, FALLBACK_MODEL, turns, image, mime, tools, note); }
+        try { return once(base, key, FALLBACK_MODEL, turns, image, mime); }
         catch (ApiException other) { throw first; }
-    }
-
-    /** Eylem desteklemeyen modeller 400 döndürür; sohbet bozulmasın diye bir kez de eylemsiz denenir. */
-    private static String once(String base, String key, String model, List<String[]> turns, String image, String mime,
-                               JSONArray tools, String note) throws Exception {
-        try { return post(base, key, model, body(turns, image, mime, tools, note), mime); }
-        catch (ApiException e) {
-            if (tools == null || e.code != 400) throw e;
-            return post(base, key, model, body(turns, image, mime), mime);
-        }
     }
 
     /** Google'ın hata açıklaması; yalnızca kota hatasında gösterilir, anahtar gizlenir. */
@@ -195,7 +146,7 @@ public final class Gemini {
         } catch (Exception e) { return ""; }
     }
 
-    private static String post(String base, String key, String model, JSONObject body, String mime) throws Exception {
+    private static String once(String base, String key, String model, List<String[]> turns, String image, String mime) throws Exception {
         if (!model.matches("[A-Za-z0-9._-]+")) throw new ApiException(error(404));
         if (!key.matches("[!-~]+")) throw new ApiException(error(401));
         HttpURLConnection c = (HttpURLConnection) new URL(base + model + ":generateContent").openConnection();
@@ -207,7 +158,7 @@ public final class Gemini {
         c.setRequestProperty("x-goog-api-key", key);
         c.setDoOutput(true);
         OutputStream os = c.getOutputStream();
-        try { os.write(body.toString().getBytes("UTF-8")); } finally { os.close(); }
+        try { os.write(body(turns, image, mime).toString().getBytes("UTF-8")); } finally { os.close(); }
         int code = c.getResponseCode();
         if (code != 200) throw new ApiException(code, code == 429 ? detail(c, key) : "");
         InputStream in = c.getInputStream();
@@ -216,6 +167,6 @@ public final class Gemini {
             byte[] buf = new byte[4096];
             for (int n; (n = in.read(buf)) > 0;) out.write(buf, 0, n);
         } finally { in.close(); }
-        return out.toString("UTF-8");
+        return parse(out.toString("UTF-8"));
     }
 }

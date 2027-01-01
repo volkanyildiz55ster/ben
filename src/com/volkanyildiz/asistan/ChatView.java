@@ -31,6 +31,7 @@ public class ChatView extends ScrollView {
     }
 
     static void reset() { lines.clear(); }
+    static ArrayList<String> lines() { return lines; }
 
     public static boolean empty() { return lines.isEmpty(); }
 

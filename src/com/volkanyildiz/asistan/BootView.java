@@ -5,7 +5,7 @@ import android.graphics.*;
 import android.view.View;
 import android.view.ViewGroup;
 
-/** Açılış (2 sn, dokununca geçilir): parçacıklar "NEBULA X" yazısında toplanır, sonra panel çizgileri çizilir. */
+/** Açılış (2 sn, dokununca geçilir): parçacıklar "YILDIZ ASİSTAN" yazısında toplanır, sonra panel çizgileri çizilir. */
 final class BootView extends View {
     private static final float LENGTH = 2f;
     private static final int MAX = 900;
@@ -48,8 +48,8 @@ final class BootView extends View {
         text.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
         text.setTextAlign(Paint.Align.CENTER);
         text.setColor(0xFFFFFFFF);
-        text.setTextSize(w * .16f);
-        new Canvas(b).drawText("NEBULA X", w / 2f, bh * .7f, text);
+        text.setTextSize(w * .11f);
+        new Canvas(b).drawText("YILDIZ ASİSTAN", w / 2f, bh * .7f, text);
         int[] px = new int[w * bh];
         b.getPixels(px, 0, w, 0, 0, w, bh);
         int gap = Math.max(3, w / (FxLevel.level == 0 ? 110 : 170)), filled = 0;

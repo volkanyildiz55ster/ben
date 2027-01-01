@@ -218,14 +218,13 @@ public class SettingsActivity extends Activity {
         button(section, "Ana ekran desteğini kapat", new View.OnClickListener() {
             public void onClick(View v) {
                 LauncherSetup.set(SettingsActivity.this, false);
-                toast("Nebula X artık ana ekran olarak önerilmez.");
+                toast("Yıldız Asistan artık ana ekran olarak önerilmez.");
             }
         });
 
         section("Veriler");
         check("Sohbet geçmişini sakla", "gecmis", true, null);
         check("Notlar ve yapılacaklar", "notlar", true, null);
-        check("Serbest cümleyle komut (yapay zekâ eylem seçer)", "serbest", true, null);
         check("Akıllı ev komutları", "ev", true, null);
         button(section, "Akıllı ev: adres, anahtar ve cihazlar", new View.OnClickListener() {
             public void onClick(View v) { startActivity(new Intent(SettingsActivity.this, HomeActivity.class)); }
@@ -507,11 +506,7 @@ public class SettingsActivity extends Activity {
                             prefs.edit().putString("google", name).apply();
                             toast("Google hesabı bağlandı.");
                             recreate();
-                        } catch (android.accounts.OperationCanceledException e) { toast("Google izni verilmedi."); }
-                        catch (java.io.IOException e) { toast("Google'a ulaşılamadı. İnterneti kontrol edip yeniden deneyin."); }
-                        catch (Exception e) {
-                            toast("İzin alınamadı. Google Cloud kurulumu tamamlanmış olmalı." + (e.getMessage() == null ? "" : " (" + e.getMessage() + ")"));
-                        }
+                        } catch (Exception e) { toast("İzin alınamadı. Google Cloud kurulumu tamamlanmış olmalı."); }
                     }
                 }, null);
     }
