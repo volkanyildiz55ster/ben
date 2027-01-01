@@ -4,36 +4,21 @@ import android.content.Context;
 import android.view.View;
 import android.view.ViewGroup;
 
-/** Robot arkada; solda menü, üstte karşılama, sağda durum kartları. */
+/** Robot ortada; solda menü, üstte karşılama, sağda durum panelleri. Dar alanda yalnızca robot kalır. */
 final class StageLayout extends ViewGroup {
     final CrystalView crystal;
     final HoloPanel[] panels;
-    final EnergyBar energy;
-    final HudButton[] rail = new HudButton[7];
-    private static final String[] RAIL = {"Ana sayfa", "Tara", "Haberler", "Sohbet", "Hatırlatıcı", "Notlar", "Ayarlar"};
-    private static final int[] ICON = {Hud.HOME, Hud.SCAN, Hud.NEWS, Hud.CHAT, Hud.BELL, Hud.NOTE, Hud.GEAR};
-    /** Menü satırına dokunulduğunda sıra numarasıyla çağrılır. */
-    interface Menu { void pick(int item); }
-    Menu menu;
+    final SideMenu menu;
 
-    StageLayout(Context c) {
+    StageLayout(Context c, SideMenu menu) {
         super(c);
+        this.menu = menu;
         setClipChildren(false);
         HoloPanel.open = null; // ekran yeniden kurulunca eski panel başvurusu kalmasın
         crystal = new CrystalView(c);
-        energy = new EnergyBar(c);
-        energy.setVisibility(GONE);
-        panels = new HoloPanel[]{new GreetCard(c), new SystemCard(c), new SkyCard(c), new ActivityCard(c)};
+        panels = ArmorPanels.all(c);
         addView(crystal);
-        addView(energy);
-        for (int i = 0; i < rail.length; i++) {
-            final int item = i;
-            rail[i] = new HudButton(c, HudButton.RAIL, ICON[i], RAIL[i], "", Hud.EDGE, new OnClickListener() {
-                public void onClick(View v) { FxSound.key(); if (menu != null) menu.pick(item); }
-            });
-            addView(rail[i]);
-        }
-        rail[0].setSelected(true);
+        addView(menu);
         for (HoloPanel p : panels) addView(p);
     }
 
@@ -50,23 +35,45 @@ final class StageLayout extends ViewGroup {
         v.layout((int) x, (int) y, (int) x + (int) w, (int) y + (int) h);
     }
 
+    /** Solda menü, sağda panel sütunu, ortada selamlama ve robot. Yer azsa harita paneli gizlenir. */
     @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
         float w = r - l, h = b - t, d = getResources().getDisplayMetrics().density;
-        boolean room = h > 220 * d;
+        float gap = 5 * d, edge = 8 * d;
+        boolean room = h > 190 * d;
         place(crystal, 0, 0, w, h);
         for (HoloPanel p : panels) p.setVisibility(room ? VISIBLE : GONE);
-        for (View v : rail) v.setVisibility(room ? VISIBLE : GONE);
-        if (!room) { HoloPanel.closeOpen(); return; }
-        float railW = Math.min(w * .29f, 132 * d), row = Math.min(h * .098f, 42 * d);
-        for (int i = 0; i < rail.length; i++) place(rail[i], 2 * d, 4 * d + i * row, railW, row);
-        // Sağ sütun: üç kart toplam 240 birim + iki boşluk
-        float pw = Math.min(w * .36f, (h - 16 * d) / 2.4f), u = pw / 100, x = w - pw - 4 * d, y = 4 * d;
-        for (int i = 1; i < panels.length; i++) {
-            place(panels[i], x, y, pw, panels[i].units() * u);
-            y += panels[i].units() * u + 6 * d;
+        menu.setVisibility(room ? VISIBLE : GONE);
+        ArmorScene scene = crystal.scene;
+        scene.orb.setEmpty();
+        if (!room) {
+            HoloPanel.closeOpen();
+            scene.room.set(0, 0, w, h);
+            return;
         }
-        float gx = railW + 6 * d, gw = Math.min(x - gx - 6 * d, w * .36f);
-        place(panels[0], gx, 4 * d, gw, panels[0].units() * gw / 100);
-        crystal.headroom = 8 * d + panels[0].units() * gw / 100;
+        float status = panels[1].units(), where = panels[2].units(), recent = panels[3].units();
+        float most = Math.min(w * .335f, 300 * d), pw = Math.min(most, (h - 2 * gap) / (status + where + recent) * 100);
+        boolean map = pw > 112 * d;
+        if (!map) {
+            pw = Math.min(most, (h - gap) / (status + recent) * 100);
+            panels[2].setVisibility(GONE);
+            if (HoloPanel.open == panels[2]) HoloPanel.closeOpen();
+        }
+        float u = pw / 100, x = w - edge - pw, used = u * (status + recent + (map ? where : 0));
+        float space = Math.min(14 * d, (h - used) / (map ? 2 : 1)), y = 0;
+        place(panels[1], x, y, pw, status * u);
+        y += status * u + space;
+        if (map) {
+            place(panels[2], x, y, pw, where * u);
+            y += where * u + space;
+        }
+        place(panels[3], x, y, pw, recent * u);
+
+        float mw = Math.min(w * .262f, 150 * d) * (1 + (Access.text - 1) * .3f), full = 7 * 46 * d;
+        float mh = h - Math.min(full, h - 104 * d) > 100 * d && h - 104 * d > 7 * 34 * d ? Math.min(full, h - 104 * d) : Math.min(full, h);
+        place(menu, edge, 0, mw, mh);
+        if (h - mh > 90 * d) scene.orb.set(edge, mh + 6 * d, edge + mw, h);
+        float left = edge + mw + gap, right = x - gap, gw = Math.min(right - left, 200 * d);
+        place(panels[0], (left + right - gw) / 2, 0, gw, panels[0].units() * gw / 100);
+        scene.room.set(left, panels[0].units() * gw / 100 + 4 * d, right, h);
     }
 }

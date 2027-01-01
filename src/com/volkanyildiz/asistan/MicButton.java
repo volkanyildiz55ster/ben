@@ -46,9 +46,39 @@ public class MicButton extends View {
         path.close();
     }
 
+    /** Robot teması: iç içe halkalar içinde yuvarlak mikrofon. */
+    private void armor(Canvas c, float x, float y, float u) {
+        int tone = active ? FxSkin.listen : FxDraw.TEAL;
+        float beat = active ? 1 + .05f * FxDraw.sin(FxState.t * 9) + .08f * level : 1, b = u * (isPressed() ? .66f : .7f) * beat;
+        p.setShader(null);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0xFF03102A);
+        c.drawCircle(x, y, u * .95f, p);
+        p.setColor((active ? 0x66000000 : 0x50000000) | (active ? FxSkin.listen : FxDraw.BLUE));
+        c.drawCircle(x, y, b, p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeCap(Paint.Cap.BUTT);
+        p.setStrokeWidth(u * .05f);
+        p.setColor(0xFF000000 | tone);
+        c.drawCircle(x, y, b, p);
+        box.set(x - u * .88f, y - u * .88f, x + u * .88f, y + u * .88f);
+        p.setStrokeWidth(u * .07f);
+        p.setColor(0xC0000000 | (active ? FxSkin.listen : FxDraw.BLUE));
+        for (int i = 0; i < 4; i++) c.drawArc(box, FxState.phase * 24 % 360 + i * 90, 66, false, p);
+        if (active) for (int i = 0; i < 2; i++) {
+            float k = (FxState.t * 1.1f + i / 2f) % 1;
+            p.setColor(((int) (200 * (1 - k)) << 24) | tone);
+            c.drawCircle(x, y, b + (u * .97f - b) * k, p);
+        }
+        icon.draw(c, p, TileView.VOICE, x, y, b * .52f, 0xFF000000 | FxDraw.mix(tone, 0xFFFFFF, .45f));
+    }
+
+    private final LineIcons icon = new LineIcons();
+
     @Override protected void onDraw(Canvas c) {
         float x = getWidth() / 2f, y = getHeight() / 2f, u = Math.min(x, y);
         if (u <= 0) return;
+        if (FxSkin.skin == FxSkin.ARMOR) { armor(c, x, y, u); return; }
         float beat = active ? 1 + .08f * (float) Math.sin(FxState.t * 9) + .1f * level : 1;
         float b = u * (isPressed() ? .55f : .6f) * beat;
         p.setStyle(Paint.Style.STROKE);

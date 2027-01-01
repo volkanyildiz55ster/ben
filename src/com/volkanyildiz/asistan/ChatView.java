@@ -31,7 +31,6 @@ public class ChatView extends ScrollView {
     }
 
     static void reset() { lines.clear(); }
-    static ArrayList<String> lines() { return lines; }
 
     public static boolean empty() { return lines.isEmpty(); }
 
@@ -73,7 +72,40 @@ public class ChatView extends ScrollView {
         c.save();
         c.clipRect(getScrollX(), getScrollY(), getScrollX() + getWidth(), getScrollY() + getHeight());
         super.draw(c);
+        if (box.getChildCount() == 0) hello(c);
         c.restore();
+    }
+
+    private final android.graphics.Paint ink = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
+    /** Sohbet boşken karşılama satırı ve ses dalgası. */
+    private void hello(Canvas c) {
+        float d = getResources().getDisplayMetrics().density, h = Math.min(getHeight() - 8 * d, 64 * d), w = getWidth();
+        float top = (getHeight() - h) / 2, mid = top + h / 2, l = 8 * d, x = l + 16 * d;
+        if (h < 34 * d) return;
+        ink.setStyle(android.graphics.Paint.Style.FILL);
+        ink.setColor(FxSkin.bar);
+        c.drawRoundRect(l, top, w - l, top + h, 12 * d, 12 * d, ink);
+        ink.setStyle(android.graphics.Paint.Style.STROKE);
+        ink.setStrokeWidth(d);
+        ink.setColor(0xB0000000 | FxDraw.BLUE);
+        c.drawRoundRect(l, top, w - l, top + h, 12 * d, 12 * d, ink);
+        ink.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+        ink.setStrokeWidth(3 * d);
+        for (int i = 0; i < 9; i++) {
+            float tall = h * (.06f + .26f * FxDraw.sin((i + 1) * .314f) * (.45f + .55f * Math.abs(FxDraw.sin(i * 1.9f))));
+            ink.setColor(0xFF000000 | FxDraw.mix(0xC45CFF, FxDraw.TEAL, i / 8f));
+            c.drawLine(x + i * 6 * d, mid - tall, x + i * 6 * d, mid + tall, ink);
+        }
+        ink.setStyle(android.graphics.Paint.Style.FILL);
+        ink.setTypeface(FxDraw.SANS_BOLD);
+        ink.setTextSize(15 * d * Access.text);
+        ink.setColor(0xFFF4FAFF);
+        c.drawText("Merhaba,", x + 66 * d, mid - 4 * d, ink);
+        ink.setTypeface(android.graphics.Typeface.DEFAULT);
+        ink.setTextSize(13 * d * Access.text);
+        ink.setColor(FxSkin.dim);
+        c.drawText("Nasıl yardımcı olabilirim?", x + 66 * d, mid + 15 * d * Access.text, ink);
     }
 
     private void toEnd() {

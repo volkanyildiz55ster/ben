@@ -110,6 +110,11 @@ final class Db extends SQLiteOpenHelper {
                 : db.rawQuery(select + " WHERE instr(kucuk, ?) > 0 ORDER BY zaman DESC, _id DESC", new String[]{lower(query)});
     }
 
+    /** Kullanıcının son komutları: zaman, metin. */
+    synchronized Cursor commands(int limit) {
+        return open().rawQuery("SELECT zaman, metin FROM gecmis WHERE metin LIKE 'Siz: %' ORDER BY zaman DESC, _id DESC LIMIT " + limit, null);
+    }
+
     synchronized void deleteChat(long id) { open().delete("gecmis", "_id=?", new String[]{String.valueOf(id)}); }
 
     /** Seçilen mesajın ait olduğu konuşmayı (arada uzun boşluk olmayan mesajları) siler. */
